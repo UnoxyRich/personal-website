@@ -54,16 +54,16 @@ const doveP = computed(() => (reduced.value ? 1 : easeOutExpo(clamp((progress.va
 const moonMask = computed(() => (reduced.value ? undefined : conicRevealMask(moonP.value, 46)))
 const moonBlur = computed(() => (reduced.value || moonP.value >= 0.995 ? 'none' : `blur(${fmt((1 - moonP.value) * 9, 2)}px)`))
 
-/** Pinprick constellation stars framed strictly inside the obsidian void */
+/** Pinprick constellation stars framed strictly inside the obsidian void with staggered living twinkle */
 const stars = [
-  { cx: 12, cy: 14, r: 0.95, op: 0.8 },
-  { cx: 24, cy: 22, r: 0.65, op: 0.55 },
-  { cx: 36, cy: 11, r: 0.75, op: 0.7 },
-  { cx: 18, cy: 68, r: 0.8, op: 0.65 },
-  { cx: 31, cy: 84, r: 0.9, op: 0.75 },
-  { cx: 47, cy: 18, r: 0.6, op: 0.5 },
-  { cx: 88, cy: 16, r: 0.85, op: 0.7 },
-  { cx: 92, cy: 78, r: 0.7, op: 0.6 },
+  { cx: 12, cy: 14, r: 0.95, op: 0.85, dur: '3.6s', delay: '0s' },
+  { cx: 24, cy: 22, r: 0.65, op: 0.6, dur: '4.4s', delay: '-1.2s' },
+  { cx: 36, cy: 11, r: 0.78, op: 0.75, dur: '3.1s', delay: '-0.6s' },
+  { cx: 18, cy: 68, r: 0.82, op: 0.7, dur: '4.8s', delay: '-2.1s' },
+  { cx: 31, cy: 84, r: 0.92, op: 0.8, dur: '3.9s', delay: '-1.5s' },
+  { cx: 47, cy: 18, r: 0.65, op: 0.55, dur: '5.1s', delay: '-2.8s' },
+  { cx: 88, cy: 16, r: 0.88, op: 0.75, dur: '3.4s', delay: '-0.9s' },
+  { cx: 92, cy: 78, r: 0.72, op: 0.65, dur: '4.2s', delay: '-1.9s' },
 ]
 </script>
 
@@ -92,15 +92,17 @@ const stars = [
           <line x1="0" y1="34" x2="100" y2="34" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.22" />
           <line x1="0" y1="50" x2="100" y2="50" stroke="#ffffff" stroke-opacity="0.16" stroke-width="0.22" />
           <line x1="88" y1="50" x2="100" y2="50" stroke="#1938e6" stroke-width="0.85" />
-          <!-- Pinprick constellation stars -->
+          <!-- Pinprick twinkling constellation stars -->
           <circle
             v-for="(st, idx) in stars"
             :key="idx"
             :cx="st.cx"
             :cy="st.cy"
-            :r="st.r * 0.42"
+            :r="st.r * 0.45"
             fill="#ffffff"
             :fill-opacity="st.op"
+            class="anim-star-twinkle"
+            :style="{ animationDuration: st.dur, animationDelay: st.delay }"
           />
         </svg>
 
@@ -125,19 +127,19 @@ const stars = [
           />
         </div>
 
-        <!-- Luminous Pure-White Solar Node framed 100% inside the dark cosmic void -->
+        <!-- Luminous Pure-White Solar Node framed 100% inside the dark cosmic void with breathing glow -->
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute left-[35%] top-[46%] h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          class="anim-solar-node pointer-events-none absolute left-[35%] top-[46%] h-6 w-6 rounded-full"
           :style="{
             opacity: fmt(doveP, 3),
             background:
               'radial-gradient(circle, #ffffff 0%, #ffffff 36%, rgba(255, 255, 255, 0.36) 62%, rgba(255, 255, 255, 0) 100%)',
-            boxShadow: '0 0 22px 6px rgba(255, 255, 255, 0.28)',
+            boxShadow: '0 0 24px 7px rgba(255, 255, 255, 0.3)',
           }"
         />
 
-        <!-- Giant Silver-Gelatin Lunar Sphere (measured exact limb r = 44.0% at cx=50%, cy=50%) -->
+        <!-- Giant Silver-Gelatin Lunar Sphere (measured exact limb r = 44.0% at cx=50%, cy=50%) + orbiting satellite -->
         <div
           class="pointer-events-none absolute right-[4%] top-1/2 isolate aspect-square w-[54%] -translate-y-1/2 sm:right-[5%] sm:w-[52%]"
           :style="{
@@ -146,6 +148,11 @@ const stars = [
             maskImage: moonMask,
           }"
         >
+          <!-- Orbiting satellite ring around the lunar limb -->
+          <svg viewBox="0 0 100 100" aria-hidden="true" class="anim-orbit-fast absolute -inset-[5%] h-[110%] w-[110%] overflow-visible">
+            <circle cx="50" cy="50" r="48" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="0.3" stroke-dasharray="1.5 4" />
+            <circle cx="50" cy="2" r="1.25" fill="#ffffff" />
+          </svg>
           <img
             :src="outroLunarImg"
             alt="High-detail silver-gelatin full moon partially eclipsed in Klein Blue"

@@ -18,6 +18,7 @@ const props = withDefaults(
 const targets = [-0.95, -0.58, -0.22, 0.22, 0.62, 1.05]
 
 const progress = ref(0)
+const idleTime = ref(0)
 const reduced = ref(false)
 let raf = 0
 
@@ -32,15 +33,11 @@ function startAnim() {
 
   const tick = (now: number) => {
     const raw = (now - start) / durMs
-    if (raw <= 0) {
-      progress.value = 0
-      raf = requestAnimationFrame(tick)
-      return
+    if (raw > 0) {
+      progress.value = clamp(raw)
+      idleTime.value = Math.max(0, (now - start) / 1000)
     }
-    progress.value = clamp(raw)
-    if (progress.value < 1) {
-      raf = requestAnimationFrame(tick)
-    }
+    raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
 }
@@ -57,7 +54,7 @@ onMounted(() => {
 watch(
   () => props.active,
   (val) => {
-    if (val && progress.value < 1) startAnim()
+    if (val && progress.value < 0.01) startAnim()
   },
 )
 
@@ -70,7 +67,12 @@ const moons = computed(() => {
     const rim = easeOutExpo(local)
     const shadowSweep = easeOutExpo(clamp((local - 0.16) / 0.84))
     const startOffset = 2.25 * r
-    const targetOffset = phase * (1.85 * r)
+    // Subtle continuous living orbital micro-oscillation once settled
+    const livePhase =
+      reduced.value || progress.value < 0.98
+        ? phase
+        : phase + Math.sin(idleTime.value * 0.65 + i * 0.85) * 0.14
+    const targetOffset = livePhase * (1.85 * r)
     const dx = startOffset + (targetOffset - startOffset) * shadowSweep
     return {
       id: `moon-clip-${i}`,

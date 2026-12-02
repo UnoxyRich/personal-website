@@ -2,15 +2,18 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { allTools, toolGroups } from '../content/tools'
+import { allTools, hardwareRig, toolGroups } from '../content/tools'
 import { useInView } from '../composables/useInView'
 import BrushReveal from '../components/BrushReveal.vue'
 import cobaltVeinImg from '../assets/art/cobalt-vein.jpg'
+import cobaltBloomImg from '../assets/art/cobalt-bloom.png'
+import butterflySwallowtailSmImg from '../assets/art/butterfly-swallowtail-sm.png'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const sectionRef = ref<HTMLElement | null>(null)
 const veinImgRef = ref<HTMLImageElement | null>(null)
+const bloomBgRef = ref<HTMLDivElement | null>(null)
 const { entered } = useInView(sectionRef, { threshold: 0.12 })
 
 const activeGroup = ref<string>('all')
@@ -28,22 +31,41 @@ let ctx: gsap.Context | null = null
 
 onMounted(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  if (!sectionRef.value || !veinImgRef.value) return
+  if (!sectionRef.value) return
   ctx = gsap.context(() => {
-    gsap.fromTo(
-      veinImgRef.value,
-      { xPercent: 0 },
-      {
-        xPercent: -10,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: sectionRef.value,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: true,
+    if (veinImgRef.value) {
+      gsap.fromTo(
+        veinImgRef.value,
+        { xPercent: 0 },
+        {
+          xPercent: -10,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.value,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
         },
-      },
-    )
+      )
+    }
+    if (bloomBgRef.value) {
+      gsap.fromTo(
+        bloomBgRef.value,
+        { yPercent: -10, rotate: -6 },
+        {
+          yPercent: 10,
+          rotate: 10,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.value,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        },
+      )
+    }
   }, sectionRef)
 })
 
@@ -57,9 +79,39 @@ onBeforeUnmount(() => {
   <section
     id="tools"
     ref="sectionRef"
-    class="relative w-full border-t border-archival-ink/15 py-20 md:py-32"
+    class="relative w-full overflow-x-clip border-t border-archival-ink/15 py-20 md:py-28"
   >
-    <div class="mx-auto max-w-[1440px] px-5 md:px-10 lg:px-14">
+    <!-- Unboxed Half-Bleeding Botanical Cobalt Bloom drifting off far-right margin -->
+    <div
+      ref="bloomBgRef"
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-24 top-12 z-0 hidden w-[320px] opacity-25 lg:block xl:opacity-35 2xl:w-[390px]"
+    >
+      <img
+        :src="cobaltBloomImg"
+        alt=""
+        loading="lazy"
+        class="anim-bloom-breathe h-auto w-full object-contain"
+      />
+    </div>
+
+    <!-- Subtle free-floating sumi butterfly near top-right air -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute right-[18%] top-20 z-10 hidden w-[92px] lg:block"
+    >
+      <div class="anim-butterfly-b">
+        <img
+          :src="butterflySwallowtailSmImg"
+          alt=""
+          loading="lazy"
+          class="anim-wing-flutter h-auto w-full object-contain"
+          style="animation-delay: -1.1s"
+        />
+      </div>
+    </div>
+
+    <div class="swiss-canvas relative z-10">
       <!-- Stacked masthead -->
       <div class="max-w-[60ch]">
         <div class="flex flex-wrap items-baseline gap-x-5 gap-y-2">
@@ -75,7 +127,7 @@ onBeforeUnmount(() => {
           />
         </div>
         <p class="mt-4 text-[15px] leading-relaxed text-archival-slate">
-          Daily software across engineering, visual editing, local AI inference, and systems work.
+          Daily software across cross-platform engineering, visual editing, agentic AI workflows, and three-OS systems work.
         </p>
       </div>
 
@@ -109,7 +161,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <!-- Grouped Typographic Specimen Cabinet (sparse top hairlines, unboxed gallery breathing room) -->
+      <!-- Grouped Typographic Specimen Cabinet -->
       <div
         class="mt-10 grid grid-cols-1 gap-x-14 gap-y-12"
         :class="visibleGroups.length > 1 ? 'lg:grid-cols-2' : 'lg:grid-cols-1'"
@@ -149,8 +201,39 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <!-- Daily Hardware & Lab Ledger -->
+      <div class="mt-14 border-t border-archival-ink/20 pt-8">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div class="flex items-baseline gap-3">
+            <h3 class="font-editorial text-2xl font-normal text-archival-ink">
+              Workstations &amp; Lab
+            </h3>
+            <span class="font-cjk text-sm text-archival-slate">硬件环境</span>
+          </div>
+          <span class="text-[11px] font-medium uppercase tracking-[0.2em] text-archival-slate">
+            macOS · Windows · Arch Linux
+          </span>
+        </div>
+
+        <dl class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            v-for="hw in hardwareRig"
+            :key="hw.name"
+            class="border-l border-archival-ink/20 pl-4"
+          >
+            <dt class="font-editorial text-xl text-archival-ink">{{ hw.name }}</dt>
+            <dd class="tabular-nums mt-1 text-xs font-medium tracking-[0.12em] text-archival-klein">
+              {{ hw.spec }}
+            </dd>
+            <dd class="mt-1 text-xs leading-relaxed text-archival-slate">
+              {{ hw.role }}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
       <!-- Architectural Cobalt-Vein Mineral Datum Strip with slow horizontal scroll scrub -->
-      <div class="mt-16 overflow-hidden border-y border-archival-ink/25 bg-archival-void">
+      <div class="mt-12 overflow-hidden border-y border-archival-ink/25 bg-archival-void">
         <div class="relative h-9 w-full overflow-hidden sm:h-11">
           <img
             ref="veinImgRef"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { PhArrowRight } from '@phosphor-icons/vue'
 import MoonPhaseRow from '../components/MoonPhaseRow.vue'
 import ScrambleStamp from '../components/ScrambleStamp.vue'
@@ -13,22 +13,55 @@ const emit = defineEmits<{
   (e: 'navigate', target: string): void
 }>()
 
+const heroRef = ref<HTMLElement | null>(null)
 const active = ref(false)
+
+let raf = 0
+let targetX = 0
+let targetY = 0
+let curX = 0
+let curY = 0
+
+function onPointerMove(e: PointerEvent) {
+  if (e.pointerType !== 'mouse') return
+  targetX = (e.clientX / window.innerWidth - 0.5) * 2
+  targetY = (e.clientY / window.innerHeight - 0.5) * 2
+}
 
 onMounted(() => {
   requestAnimationFrame(() => {
     active.value = true
   })
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+
+  const loop = () => {
+    curX += (targetX - curX) * 0.06
+    curY += (targetY - curY) * 0.06
+    if (heroRef.value) {
+      heroRef.value.style.setProperty('--px', curX.toFixed(4))
+      heroRef.value.style.setProperty('--py', curY.toFixed(4))
+    }
+    raf = requestAnimationFrame(loop)
+  }
+  raf = requestAnimationFrame(loop)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pointermove', onPointerMove)
+  cancelAnimationFrame(raf)
 })
 </script>
 
 <template>
   <section
     id="hero"
-    class="relative min-h-[100dvh] w-full pt-[4.6rem] pb-8 md:pt-20 md:pb-10"
+    ref="heroRef"
+    class="relative min-h-[100dvh] w-full overflow-x-clip pt-[4.5rem] pb-8 md:pt-[5rem] md:pb-10"
   >
-    <div class="mx-auto flex min-h-[calc(100dvh-5.5rem)] max-w-[1440px] flex-col justify-between px-5 md:px-10 lg:px-14">
-      <!-- Top Datum: 6 live-eclipse Lunar Phase glyphs + telemetry stamp -->
+    <div class="swiss-canvas relative flex min-h-[calc(100dvh-5.4rem)] flex-col justify-between">
+      <!-- Top Datum: 6 living-eclipse Lunar Phase glyphs + telemetry stamp -->
       <div class="flex flex-wrap items-center justify-between gap-4 pb-3.5">
         <div class="flex flex-col gap-1.5">
           <MoonPhaseRow :active="active" :delay="0.06" />
@@ -39,13 +72,16 @@ onMounted(() => {
             class-name="text-[11px] font-medium uppercase tracking-[0.28em] text-archival-klein"
           />
         </div>
-        <div class="hidden items-center gap-3 sm:flex">
+        <div class="hidden items-center gap-4 sm:flex">
+          <span class="tabular-nums text-[11px] uppercase tracking-[0.24em] text-archival-slate">
+            Arch Linux · macOS · Windows
+          </span>
           <RegistrationMark />
         </div>
       </div>
 
-      <!-- Horizon Datum: Continuous archival double hairline -->
-      <div aria-hidden="true" class="relative mb-5 w-full md:mb-6">
+      <!-- Horizon Datum: Continuous edge-to-edge archival double hairline -->
+      <div aria-hidden="true" class="relative mb-5 w-full md:mb-7">
         <div
           class="h-[0.85px] w-full origin-center bg-archival-ink/25 transition-transform duration-1000 ease-out"
           :class="active ? 'scale-x-100' : 'scale-x-0'"
@@ -56,54 +92,60 @@ onMounted(() => {
         />
       </div>
 
-      <!-- Core 38% / 62% Asymmetric Swiss Exhibition Grid -->
-      <div class="grid flex-1 items-stretch gap-8 lg:grid-cols-[minmax(0,0.40fr)_minmax(0,0.60fr)] lg:gap-12 xl:gap-16">
-        <!-- Left Typographic Monolith (3-point vertical anchor) -->
-        <div class="flex flex-col justify-between lg:pt-5 lg:pb-1">
-          <div>
-            <!-- Two-line monumental Newsreader display lockup via 22-strip Slit-Scan -->
+      <!-- Full-Canvas 42% / 58% Swiss Exhibition Grid locked onto shared horizontal X-axis -->
+      <div class="relative grid flex-1 items-center gap-10 lg:grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] lg:gap-10 xl:gap-14">
+        <!-- Subtle full-width horizontal Equator X-axis drafting datum tying Left Masthead to Right Sculpture -->
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-x-0 top-1/2 hidden h-[0.75px] -translate-y-1/2 bg-archival-ink/10 lg:block"
+        />
+
+        <!-- Left Typographic Monolith (Bigger, X-Axis Aligned, Anchored to Fluid Left Spine) -->
+        <div class="relative z-10 flex flex-col justify-between lg:min-h-[540px] lg:py-2">
+          <div class="my-auto">
+            <!-- Monumental fluid-scaled Newsreader lockup via 22-strip Slit-Scan -->
             <SlitScanTitle
               tag="h1"
               text="UnoxyRich"
               :active="active"
-              :delay="0.22"
+              :delay="0.2"
               :duration="0.92"
-              class-name="font-editorial optical-hang-lg text-[3.4rem] font-normal leading-[0.94] tracking-[-0.03em] text-archival-ink sm:text-[4.5rem] lg:text-[4.9rem] xl:text-[5.7rem]"
+              class-name="font-editorial optical-hang-lg text-[clamp(3.6rem,6.3vw,7.4rem)] font-normal leading-[0.92] tracking-[-0.032em] text-archival-ink"
             />
             <SlitScanTitle
               tag="div"
               text="Builder & Editor"
               :active="active"
-              :delay="0.38"
+              :delay="0.36"
               :duration="0.88"
               italic
-              class-name="font-editorial optical-hang-md mt-1 text-[2.2rem] font-light tracking-[-0.02em] text-archival-ink/90 sm:text-[2.85rem] lg:text-[3.05rem] xl:text-[3.5rem]"
+              class-name="font-editorial optical-hang-md mt-1 text-[clamp(2.2rem,3.8vw,4.45rem)] font-light tracking-[-0.02em] text-archival-ink/90"
             />
 
-            <!-- Signature Klein-Blue Punctuation Bar + hairline extension -->
-            <div class="my-5 flex items-center gap-3 md:my-6">
+            <!-- Signature Klein-Blue X-Axis Punctuation Rule extending cleanly across the column -->
+            <div class="my-6 flex items-center gap-3.5 md:my-7">
               <span
-                class="block h-[2.5px] w-[72px] origin-left bg-archival-klein transition-transform delay-300 duration-700 ease-out"
+                class="block h-[2.5px] w-[84px] origin-left bg-archival-klein transition-transform delay-300 duration-700 ease-out"
                 :class="active ? 'scale-x-100' : 'scale-x-0'"
               />
-              <span class="block h-[0.75px] flex-1 bg-archival-ink/20" />
+              <span class="block h-[0.85px] flex-1 bg-archival-ink/22" />
             </div>
 
             <!-- Bilingual Noto Serif SC editorial subtitle via feathered BrushReveal -->
-            <div class="text-[1.4rem] leading-snug text-archival-ink sm:text-[1.65rem]">
-              <BrushReveal text="构筑 · 剪辑 · 游艺" :active="active" :delay="0.52" :end-tracking="10" />
+            <div class="text-[clamp(1.4rem,2.1vw,2.35rem)] leading-snug text-archival-ink">
+              <BrushReveal text="构筑 · 剪辑 · 游艺" :active="active" :delay="0.5" :end-tracking="11" />
             </div>
 
-            <!-- Concise subtext (<= 18 words) -->
-            <p class="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-archival-slate">
-              Turning rough ideas into clean web pages, practical tools, motion edits, and experiments built for real use.
+            <!-- Larger Editorial Short Intro aligned razor-flush on the Left X-Axis -->
+            <p class="font-editorial mt-5 max-w-[42ch] text-[clamp(1.18rem,1.5vw,1.68rem)] font-normal leading-[1.42] tracking-[-0.01em] text-archival-ink/82">
+              Building agentic apps, cross-platform tools, and motion edits across macOS, Windows, and Arch Linux.
             </p>
 
-            <!-- Primary + Quiet Secondary CTA -->
-            <div class="mt-7 flex flex-wrap items-center gap-5">
+            <!-- Primary + Secondary CTA -->
+            <div class="mt-8 flex flex-wrap items-center gap-6">
               <a
                 href="#projects"
-                class="archival-press inline-flex items-center gap-3 whitespace-nowrap bg-archival-ink px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-archival-ivory-warm hover:bg-archival-klein hover:text-archival-white"
+                class="archival-press inline-flex items-center gap-3 whitespace-nowrap bg-archival-ink px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-archival-ivory-warm hover:bg-archival-klein hover:text-archival-white"
                 @click.prevent="emit('navigate', '#projects')"
               >
                 <span>Selected works</span>
@@ -112,7 +154,7 @@ onMounted(() => {
 
               <a
                 href="#contact"
-                class="archival-press inline-flex items-center gap-2 whitespace-nowrap border-b border-archival-ink/35 pb-1 text-xs font-medium uppercase tracking-[0.2em] text-archival-ink hover:border-archival-klein hover:text-archival-klein"
+                class="archival-press inline-flex items-center gap-2 whitespace-nowrap border-b border-archival-ink/40 pb-1 text-xs font-medium uppercase tracking-[0.2em] text-archival-ink hover:border-archival-klein hover:text-archival-klein"
                 @click.prevent="emit('navigate', '#contact')"
               >
                 <span>Direct contact</span>
@@ -123,21 +165,21 @@ onMounted(() => {
           <!-- Left-column bottom credit anchor (3-point vertical spine) -->
           <div class="mt-8 hidden border-t border-archival-ink/15 pt-3.5 lg:block">
             <div class="text-[11.5px] font-medium uppercase tracking-[0.22em] text-archival-ink/85">
-              Web Design / Software / Motion Graphics
+              Full-Stack / Cross-Platform / Motion Graphics
             </div>
             <div class="mt-1 text-[12px] tracking-[0.18em] text-archival-slate">
-              个人作品与创作档案
+              跨端开发 · 个人作品与创作档案
             </div>
           </div>
         </div>
 
-        <!-- Right Column (62%): Museum Alabaster Plate Sculpture + Obsidian Flight Strip -->
-        <div class="relative flex flex-col justify-center">
+        <!-- Right Column (56%): Completely Unboxed Free-Floating Archival Sculpture -->
+        <div class="relative z-10 flex flex-col justify-center">
           <ChromeOrbitalPlate :active="active" />
         </div>
       </div>
 
-      <!-- Baseline Datum: Continuous Klein-Blue Rail terminating in StarFlare -->
+      <!-- Baseline Datum: Full-width Klein-Blue Rail terminating in StarFlare -->
       <div class="mt-6 flex items-center gap-5 md:mt-7">
         <div
           class="h-[1.2px] flex-1 origin-left bg-archival-klein transition-transform delay-500 duration-1000 ease-out"

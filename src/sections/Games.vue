@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { PhArrowUpRight, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
-import { coverUrl, otherGames, steamGames, storeUrl, type Game } from '../content/games'
+import { coverUrl, otherGames, recentlyPlayed, steamGames, storeUrl, type Game } from '../content/games'
 import { useInView } from '../composables/useInView'
 import BrushReveal from '../components/BrushReveal.vue'
 import RegistrationMark from '../components/RegistrationMark.vue'
+import archivalMoonCrescentImg from '../assets/art/archival-moon-crescent.png'
 
 const sectionRef = ref<HTMLElement | null>(null)
 const { entered } = useInView(sectionRef, { threshold: 0.1 })
@@ -84,9 +85,22 @@ function onImgError(title: string) {
   <section
     id="games"
     ref="sectionRef"
-    class="relative w-full border-t border-archival-ink/15 py-20 md:py-32"
+    class="relative w-full overflow-x-clip border-t border-archival-ink/15 py-20 md:py-28"
   >
-    <div class="mx-auto max-w-[1440px] px-5 md:px-10 lg:px-14">
+    <!-- Unconstrained floating silver-Klein lunar accent drifting softly in open top-center-right space -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-20 top-12 z-0 hidden w-[210px] opacity-25 xl:block"
+    >
+      <img
+        :src="archivalMoonCrescentImg"
+        alt=""
+        loading="lazy"
+        class="anim-moon-float h-auto w-full object-contain"
+      />
+    </div>
+
+    <div class="swiss-canvas relative z-10">
       <!-- Stacked Header + Accessible Search & View Controls -->
       <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,460px)] lg:items-end">
         <div>
@@ -145,6 +159,45 @@ function onImgError(title: string) {
               <PhX :size="15" weight="light" />
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Recently Played Steam Telemetry Strip (synced from live steam-metrics.svg) -->
+      <div class="mt-8 border-t border-archival-ink/20 pt-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+          <div class="flex items-baseline gap-3">
+            <h3 class="font-editorial text-xl font-normal text-archival-ink">
+              Recently Played
+            </h3>
+            <span class="font-cjk text-xs text-archival-slate">近期游玩</span>
+          </div>
+          <span class="text-[11px] uppercase tracking-[0.18em] text-archival-slate">
+            Steam activity log
+          </span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <component
+            :is="item.appid ? 'a' : 'div'"
+            v-for="item in recentlyPlayed"
+            :key="item.title"
+            :href="item.appid ? storeUrl(item.appid) : undefined"
+            :target="item.appid ? '_blank' : undefined"
+            :rel="item.appid ? 'noreferrer' : undefined"
+            class="group border-l border-archival-ink/20 pl-3.5 transition-colors hover:border-archival-klein"
+          >
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="truncate text-sm font-medium text-archival-ink transition-colors group-hover:text-archival-klein">
+                {{ item.title }}
+              </span>
+              <span v-if="item.hours" class="tabular-nums shrink-0 text-xs font-medium text-archival-klein">
+                {{ item.hours }}
+              </span>
+            </div>
+            <div class="mt-0.5 text-[11px] text-archival-slate">
+              {{ item.note }}
+            </div>
+          </component>
         </div>
       </div>
 

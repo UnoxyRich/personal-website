@@ -52,6 +52,13 @@
   }
 }
 
+/* Fluid edge-to-edge Swiss canvas rails (matches LEFT_X = 5.2% -> RIGHT_RAIL_X = 95.4%) */
+.swiss-canvas {
+  width: 100%;
+  padding-left: clamp(1.25rem, 5vw, 5.8rem);
+  padding-right: clamp(1.25rem, 4.4vw, 5rem);
+}
+
 /* Archival editorial typography utilities */
 .font-editorial {
   font-family: 'Newsreader Variable', 'Noto Serif SC', 'Songti SC', Georgia, serif;
@@ -68,7 +75,7 @@
 
 /* Optical left-edge hanging for monumental serif capitals */
 .optical-hang-lg {
-  margin-left: -0.03em;
+  margin-left: -0.032em;
 }
 
 .optical-hang-md {
@@ -88,13 +95,16 @@
   border-color: rgba(255, 255, 255, 0.14);
 }
 
-/* Continuous subtle living gallery motions (GPU composited only) */
+/* ============================================================
+   CONTINUOUS LIVING GALLERY MOTION (Active even without scroll)
+   Exclusively GPU-composited transform & opacity keyframes
+   ============================================================ */
 @keyframes slow-wave-pan {
   0% {
     transform: translate3d(0%, 0, 0);
   }
   50% {
-    transform: translate3d(-6.5%, 0, 0);
+    transform: translate3d(-7.5%, 0, 0);
   }
   100% {
     transform: translate3d(0%, 0, 0);
@@ -104,10 +114,10 @@
 @keyframes gentle-bloom-breathe {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
   50% {
-    transform: translate3d(0, 0, 0) scale(1.018);
+    transform: translate3d(0, -3px, 0) scale(1.024) rotate(2.2deg);
   }
 }
 
@@ -120,23 +130,127 @@
   }
 }
 
+@keyframes slow-ring-counter {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes sun-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 12px rgba(241, 205, 50, 0.32));
+  }
+  50% {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 22px rgba(241, 205, 50, 0.52));
+  }
+}
+
+@keyframes solar-node-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.12);
+    opacity: 1;
+  }
+}
+
 @keyframes dove-drift {
   0%,
   100% {
-    transform: translate3d(0px, 0px, 0) rotate(-0.6deg);
+    transform: translate3d(0px, 0px, 0) rotate(-0.8deg) scale(1);
   }
   50% {
-    transform: translate3d(6px, -7px, 0) rotate(0.9deg);
+    transform: translate3d(8px, -9px, 0) rotate(1.4deg) scale(1.018);
   }
 }
 
 @keyframes star-breathe {
   0%,
   100% {
-    transform: scale(0.93);
+    transform: scale(0.92) rotate(0deg);
   }
   50% {
-    transform: scale(1.03);
+    transform: scale(1.06) rotate(4deg);
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes butterfly-flight-a {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(-3deg) scale(1);
+  }
+  25% {
+    transform: translate3d(11px, -13px, 0) rotate(2deg) scale(0.97, 1.02);
+  }
+  50% {
+    transform: translate3d(20px, -4px, 0) rotate(5deg) scale(1.02, 0.96);
+  }
+  75% {
+    transform: translate3d(8px, 9px, 0) rotate(-1deg) scale(0.96, 1.02);
+  }
+}
+
+@keyframes butterfly-flight-b {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(4deg) scale(1);
+  }
+  33% {
+    transform: translate3d(-14px, -11px, 0) rotate(-3deg) scale(0.95, 1.03);
+  }
+  66% {
+    transform: translate3d(-6px, 10px, 0) rotate(2deg) scale(1.02, 0.97);
+  }
+}
+
+@keyframes butterfly-wing-flutter {
+  0%,
+  100% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  50% {
+    transform: scaleX(0.87) skewY(1.6deg);
+  }
+}
+
+@keyframes moon-float {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(-6px, -12px, 0) rotate(1.8deg);
+  }
+}
+
+@keyframes crest-drift {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-8px, 0px, 0) scale(1.015);
   }
 }
 
@@ -150,29 +264,83 @@
 }
 
 .anim-wave-pan {
-  animation: slow-wave-pan 26s ease-in-out infinite;
+  animation: slow-wave-pan 22s ease-in-out infinite;
   will-change: transform;
 }
 
 .anim-bloom-breathe {
-  animation: gentle-bloom-breathe 7.5s ease-in-out infinite;
+  animation: gentle-bloom-breathe 7.2s ease-in-out infinite;
   will-change: transform;
 }
 
 .anim-ring-rotate {
-  animation: slow-ring-rotate 38s linear infinite;
+  animation: slow-ring-rotate 34s linear infinite;
   transform-origin: center;
   will-change: transform;
 }
 
+.anim-ring-counter {
+  animation: slow-ring-counter 52s linear infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.anim-orbit-fast {
+  animation: slow-ring-rotate 22s linear infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.anim-sun-breathe {
+  animation: sun-breathe 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-solar-node {
+  animation: solar-node-pulse 4.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .anim-dove-drift {
-  animation: dove-drift 6.4s ease-in-out infinite;
+  animation: dove-drift 6.2s ease-in-out infinite;
   will-change: transform;
 }
 
 .anim-star-breathe {
-  animation: star-breathe 2.24s ease-in-out infinite;
+  animation: star-breathe 2.4s ease-in-out infinite;
   transform-origin: center;
+}
+
+.anim-star-twinkle {
+  animation: star-twinkle 3.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-butterfly-a {
+  animation: butterfly-flight-a 11.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-butterfly-b {
+  animation: butterfly-flight-b 9.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-wing-flutter {
+  animation: butterfly-wing-flutter 2.3s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.anim-moon-float {
+  animation: moon-float 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-crest-drift {
+  animation: crest-drift 18s ease-in-out infinite;
+  will-change: transform;
 }
 
 .anim-contact-sheet {
@@ -216,8 +384,18 @@
   .anim-wave-pan,
   .anim-bloom-breathe,
   .anim-ring-rotate,
+  .anim-ring-counter,
+  .anim-orbit-fast,
+  .anim-sun-breathe,
+  .anim-solar-node,
   .anim-dove-drift,
   .anim-star-breathe,
+  .anim-star-twinkle,
+  .anim-butterfly-a,
+  .anim-butterfly-b,
+  .anim-wing-flutter,
+  .anim-moon-float,
+  .anim-crest-drift,
   .anim-contact-sheet {
     animation: none !important;
   }

@@ -1,3 +1,8 @@
+export interface ProjectSubLink {
+  label: string
+  url: string
+}
+
 export interface Project {
   title: string
   zhSubtitle?: string
@@ -5,62 +10,112 @@ export interface Project {
   description: string
   url: string
   repoLabel: string
+  liveUrl?: string
+  liveLabel?: string
+  award?: string
+  stars?: number
+  language?: string
+  pinned?: boolean
   featured?: boolean
   surface?: 'alabaster' | 'obsidian'
+  subLinks?: ProjectSubLink[]
 }
 
 export const projects: Project[] = [
   {
-    title: 'SyntaxSenpai',
-    category: 'AI Agent Companion',
+    title: 'ReHoYo',
+    zhSubtitle: '发行方案 Agent + 角色共生式发行系统',
+    category: 'AI Publishing System',
+    award: 'AdventureX 2026 miHoYo Track · First Prize',
     description:
-      'A dating app for coders where you pick your waifu, and she becomes your AI agent living on your device, completing tasks, and interacting in her own personality.',
-    url: 'https://github.com/404-Waifu-Not-Found/SyntaxSenpai',
-    repoLabel: '404-Waifu-Not-Found / SyntaxSenpai',
+      'An integrated global release-strategy agent and character-symbiotic distribution platform, turning version assets into localized publishing plans and interactive character touchpoints.',
+    url: 'https://github.com/MihYux/ReHoYo',
+    repoLabel: 'MihYux / ReHoYo',
+    liveUrl: 'https://rehoyo.ccwu.cc',
+    liveLabel: 'rehoyo.ccwu.cc',
+    stars: 5,
+    language: 'TypeScript',
+    pinned: true,
     featured: true,
     surface: 'alabaster',
   },
   {
-    title: 'Egresslyzer',
-    category: 'Network Diagnostics',
+    title: 'SyntaxSenpai',
+    category: 'AI Agent Companion',
     description:
-      'A network diagnostics tool for inspecting your local IP, outbound IPs, DNS egress, routing behavior, CDN hit nodes, WebRTC UDP exposure, and IP intelligence in one place.',
-    url: 'https://github.com/TheKetchupBottle/Egresslyzer',
-    repoLabel: 'TheKetchupBottle / Egresslyzer',
+      'A dating app for coders where you pick your waifu, and she becomes a local AI agent on your device with computer-use and browser automation in her own personality.',
+    url: 'https://github.com/404-Waifu-Not-Found/SyntaxSenpai',
+    repoLabel: '404-Waifu-Not-Found / SyntaxSenpai',
+    stars: 7,
+    language: 'TypeScript',
+    pinned: true,
     featured: true,
     surface: 'obsidian',
   },
   {
     title: 'Lingo Stream',
     category: 'Language Immersion',
+    award: 'HackMIT China 2026 · First Place',
     description:
-      'Turns YouTube videos into a lightweight language learning experience through subtitle-based micro-immersion.',
+      'Chrome extension that turns YouTube videos into a lightweight language learning workflow through subtitle-based micro-immersion.',
     url: 'https://github.com/404-Waifu-Not-Found/HackMITChina2026',
     repoLabel: '404-Waifu-Not-Found / HackMITChina2026',
+    stars: 4,
+    language: 'JavaScript',
   },
   {
-    title: 'LPTI',
-    zhSubtitle: '谁是你的二次元老婆？',
-    category: 'Interactive Quiz',
+    title: 'AnimeHeaven Suite',
+    category: 'Cross-Platform Streaming',
     description:
-      'A personality quiz that outputs your anime waifu match based on your watch profile.',
-    url: 'https://github.com/404-Waifu-Not-Found/whoisyourwaifu',
-    repoLabel: '404-Waifu-Not-Found / whoisyourwaifu',
+      'Native anime streaming clients across iOS, iPadOS, Android phones, and Android TV, built around a shared 6-pillar streaming engine in Swift 6 and Kotlin.',
+    url: 'https://github.com/UnoxyRich/animeheaven-ios',
+    repoLabel: 'UnoxyRich / animeheaven-*',
+    language: 'Swift / Kotlin',
+    pinned: true,
+    subLinks: [
+      { label: 'iOS', url: 'https://github.com/UnoxyRich/animeheaven-ios' },
+      { label: 'Android', url: 'https://github.com/UnoxyRich/animeheaven-android' },
+      { label: 'Android TV', url: 'https://github.com/UnoxyRich/animeheaven-tv' },
+    ],
   },
   {
-    title: 'yet-another-file-converter',
-    category: 'Local Browser Utility',
+    title: 'CC Westward',
+    category: 'Developer CLI',
     description:
-      'A file converter that runs fully locally inside the browser, with zero file uploads.',
-    url: 'https://github.com/UnoxyRich/yet-another-file-converter',
-    repoLabel: 'UnoxyRich / yet-another-file-converter',
+      'Lightweight open-source CLI wrapper (npm i -g cc-westward) that launches Claude Code inside a sticky random US IANA timezone without altering system time.',
+    url: 'https://github.com/UnoxyRich/cc-westward',
+    repoLabel: 'UnoxyRich / cc-westward',
+    stars: 4,
+    language: 'JavaScript',
+    pinned: true,
   },
   {
-    title: 'Port Forward Login',
-    category: 'Authentication Proxy',
+    title: 'ClipQuest',
+    category: 'Interactive Learning',
     description:
-      'Mirror one local HTTP or HTTPS website behind username and password authentication with separate admin login and user management.',
-    url: 'https://github.com/UnoxyRich/port-forward-login',
-    repoLabel: 'UnoxyRich / port-forward-login',
+      'Paste any public YouTube lesson to build an evidence-based interactive quiz right in the browser with immediate feedback.',
+    url: 'https://github.com/404-Waifu-Not-Found/HHCC2026',
+    repoLabel: '404-Waifu-Not-Found / HHCC2026',
+    liveUrl: 'https://clipquest.ccwu.cc',
+    liveLabel: 'clipquest.ccwu.cc',
+    language: 'TypeScript',
+  },
+  {
+    title: 'NetAtlas',
+    category: 'Network Topology',
+    description:
+      'Live terminal map of connected and reachable routed IPv4 networks, running continuous discovery across ARP, nmap, and NetBIOS.',
+    url: 'https://github.com/UnoxyRich/NetAtlas',
+    repoLabel: 'UnoxyRich / NetAtlas',
+    language: 'Rust',
+  },
+  {
+    title: 'Egresslyzer',
+    category: 'Network Diagnostics',
+    description:
+      'Inspect local and outbound IPs, DNS egress, routing behavior, CDN hit nodes, WebRTC UDP exposure, and IP intelligence in one workspace.',
+    url: 'https://github.com/TheKetchupBottle/Egresslyzer',
+    repoLabel: 'TheKetchupBottle / Egresslyzer',
+    language: 'JavaScript',
   },
 ]

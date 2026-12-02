@@ -6,27 +6,41 @@ export interface ToolGroup {
   items: string[]
 }
 
+export interface HardwareSpec {
+  name: string
+  spec: string
+  role: string
+}
+
 export const toolGroups: ToolGroup[] = [
   {
     id: 'code',
     label: 'Code',
-    zhLabel: '编码',
-    summary: 'Languages, runtimes, and frontend frameworks for shipping fast web tools.',
+    zhLabel: '编码与跨端',
+    summary: 'Languages, native mobile SDKs, desktop shells, and web frameworks for shipping fast tools.',
     items: [
       'VS Code',
       'TypeScript',
       'JavaScript',
       'Python',
-      'HTML',
-      'CSS',
+      'Rust',
+      'Swift',
+      'Kotlin',
+      'C',
+      'Dart',
       'Vue',
       'React',
+      'Next.js',
       'Astro',
+      'Electron',
+      'Tailwind CSS',
       'Node.js',
       'Bun',
       'Go',
       'Ruby',
       'Java',
+      'HTML',
+      'CSS',
       'SQLite',
       'AutoHotkey',
     ],
@@ -35,20 +49,20 @@ export const toolGroups: ToolGroup[] = [
     id: 'create',
     label: 'Create',
     zhLabel: '视觉与剪辑',
-    summary: 'Motion graphics, 3D modeling, compositing, audio production, and capture.',
+    summary: 'Motion graphics, 3D modeling, compositing, audio production, and capture (8M+ cross-platform views).',
     items: [
-      'Blender',
       'After Effects',
       'Premiere Pro',
+      'Blender',
       'Photoshop',
       'Illustrator',
       'Media Encoder',
-      'Audacity',
-      'OBS Studio',
-      'Krita',
-      'Live2D Cubism',
       'Cinema 4D',
+      'Live2D Cubism',
+      'Krita',
+      'OBS Studio',
       'FL Studio',
+      'Audacity',
       'HandBrake',
       'Upscayl',
       'Video2X',
@@ -58,14 +72,15 @@ export const toolGroups: ToolGroup[] = [
     id: 'ai',
     label: 'AI / Local',
     zhLabel: '智能与本地模型',
-    summary: 'Frontier models, local inference runners, and agentic coding workflows.',
+    summary: 'Agentic coding CLIs, frontier models, and local-first inference workflows (5.1B Codex tokens).',
     items: [
-      'ChatGPT',
+      'Codex',
+      'Claude Code',
       'Claude',
+      'ChatGPT',
       'DeepSeek',
       'LM Studio',
       'AIRI',
-      'Claude CLI',
       'GitHub Copilot',
     ],
   },
@@ -73,12 +88,19 @@ export const toolGroups: ToolGroup[] = [
     id: 'ops',
     label: 'Ops',
     zhLabel: '系统与网络',
-    summary: 'Containers, packet inspection, tunnels, shells, and multi-OS environments.',
+    summary: 'Edge deployments, CI automation, packet diagnostics, tunnels, and daily three-OS rotation.',
     items: [
+      'Arch Linux',
+      'macOS',
+      'Windows',
+      'Cloudflare Workers',
+      'Cloudflare D1 / R2',
+      'GitHub Actions',
       'GitHub',
       'Git',
       'GitHub CLI',
       'GitHub Desktop',
+      'Cargo',
       'Docker',
       'Google Cloud SDK',
       'WezTerm',
@@ -89,11 +111,15 @@ export const toolGroups: ToolGroup[] = [
       'Nmap',
       'WireGuard',
       'OpenVPN',
-      'Linux',
-      'macOS',
-      'Windows',
     ],
   },
+]
+
+export const hardwareRig: HardwareSpec[] = [
+  { name: 'Mac Studio', spec: 'M4 Max · 128GB RAM', role: 'Primary workstation / local AI & AE' },
+  { name: 'ASUS TX5 Pro', spec: 'RTX 4070 · 32GB RAM', role: 'Windows & Arch Linux / GPU & gaming' },
+  { name: 'MacBook Neo', spec: '8GB RAM', role: 'Portable coding & hackathons' },
+  { name: 'Raspberry Pi 5', spec: '8GB RAM', role: 'Always-on edge & network lab' },
 ]
 
 export const allTools: string[] = toolGroups.flatMap((g) => g.items)

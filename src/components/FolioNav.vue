@@ -38,10 +38,10 @@ function go(id: string) {
   </a>
 
   <header
-    class="fixed inset-x-0 top-0 h-16 border-b border-archival-ink/15 bg-archival-ivory/90 backdrop-blur-sm md:pl-[8px] xl:pl-[10px]"
+    class="fixed inset-x-0 top-0 h-16 border-b border-archival-ink/15 bg-archival-ivory/88 backdrop-blur-sm md:pl-[8px] xl:pl-[10px]"
     :style="{ zIndex: Z_INDEX.nav }"
   >
-    <div class="mx-auto flex h-full max-w-[1440px] items-center justify-between px-5 md:px-10 lg:px-14">
+    <div class="swiss-canvas flex h-full items-center justify-between">
       <!-- Wordmark + live 6-phase lunar scroll progress -->
       <div class="flex items-center gap-5">
         <a
