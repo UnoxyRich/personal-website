@@ -1,9 +1,11 @@
-import { palette } from '../theme/palette'
-
-export interface Contact { label: string; value: string; color: string }
+export interface Contact {
+  label: string
+  value: string
+  href?: string
+}
 
 export const contacts: Contact[] = [
-  { label: 'Discord', value: 'unoxyrich',        color: palette.primary },
-  { label: 'WeChat',  value: 'unoxyrich',        color: palette.secondary },
-  { label: 'Email',   value: 'unoxyrich@qq.com', color: palette.tertiary },
+  { label: 'Discord', value: 'unoxyrich' },
+  { label: 'WeChat', value: 'unoxyrich' },
+  { label: 'Email', value: 'unoxyrich@qq.com', href: 'mailto:unoxyrich@qq.com' },
 ]

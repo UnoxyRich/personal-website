@@ -5,25 +5,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: {
-          0: '#000000',
-          50: '#050505',
-          100: '#0a0a0a',
-          200: '#111111',
-          300: '#1a1a1a',
-          400: '#222222',
-          500: '#333333',
-          600: '#555555',
-          700: '#888888',
-          800: '#cccccc',
-          900: '#f5f5f5',
-          950: '#ffffff',
+        archival: {
+          ivory: '#f4f3ef',
+          'ivory-warm': '#f5f4ef',
+          plate: '#ecebe4',
+          ink: '#14161c',
+          slate: '#525663',
+          klein: '#1938e6',
+          'klein-deep': '#1428eb',
+          gold: '#f1cd32',
+          void: '#090a0f',
+          white: '#ffffff',
         },
       },
       fontFamily: {
-        display: ['Roboto', 'system-ui', 'sans-serif'],
-        sans: ['Roboto', 'system-ui', 'sans-serif'],
-        mono: ['"Roboto Mono"', 'ui-monospace', 'monospace'],
+        serif: ['"Newsreader Variable"', '"Noto Serif SC"', '"Songti SC"', 'Georgia', 'serif'],
+        sans: ['"Helvetica Neue"', '"IBM Plex Sans"', '"PingFang SC"', '-apple-system', 'BlinkMacSystemFont', 'Arial', 'sans-serif'],
+      },
+      borderRadius: {
+        none: '0px',
       },
     },
   },

@@ -1,6 +1,8 @@
-# UnoxyRich — Personal Site
+# UnoxyRich - Personal Site
 
-Vue 3 + Vite + TypeScript + TresJS. Pure black-and-white, animated, dark mode only.
+Vue 3 + Vite + TypeScript + Tailwind CSS + Lenis + GSAP ScrollTrigger.
+
+Designed in an **Archival Fine-Art Editorial** aesthetic (warm cotton-rag ivory ground, sumi ink typography in self-hosted `Newsreader` and `Noto Serif SC`, alabaster and obsidian exhibition plates, electric Klein Blue focal accents, pre-baked deterministic archival grain, and custom art-directed raster plates).
 
 ## Develop
 
@@ -18,8 +20,8 @@ npm run preview
 
 ## Deploy
 
-Pushes to `main` auto-deploy via GitHub Actions to GitHub Pages. Enable Pages → "GitHub Actions" in repo settings.
+Pushes to `main` auto-deploy via GitHub Actions to GitHub Pages.
 
 ## Edit content
 
-All copy lives in `src/content/*.ts`. The repo-root `*.md` files are the source notes — keep them in sync if you edit them.
+All copy and links live in `src/content/*.ts` (`about.ts`, `projects.ts`, `tools.ts`, `games.ts`, `socials.ts`, `contact.ts`). The repo-root `*.md` files remain as source notes.

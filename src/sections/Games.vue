@@ -1,341 +1,343 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { steamGames, otherGames, coverUrl, storeUrl, type Game } from '../content/games'
+import { computed, reactive, ref } from 'vue'
+import { PhArrowUpRight, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
+import { coverUrl, otherGames, steamGames, storeUrl, type Game } from '../content/games'
+import { useInView } from '../composables/useInView'
+import BrushReveal from '../components/BrushReveal.vue'
+import RegistrationMark from '../components/RegistrationMark.vue'
+
+const sectionRef = ref<HTMLElement | null>(null)
+const { entered } = useInView(sectionRef, { threshold: 0.1 })
 
 const query = ref('')
-const shuffleSeed = ref(1)
+const viewMode = ref<'strip' | 'grid'>('strip')
+const gridLimit = ref(24)
+const failedImages = reactive<Record<string, boolean>>({})
 
-function seededShuffle<T>(arr: T[], seed: number): T[] {
-  const a = arr.slice()
-  let s = seed || 1
-  for (let i = a.length - 1; i > 0; i--) {
-    s = (s * 9301 + 49297) % 233280
-    const j = Math.floor((s / 233280) * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
+const totalGamesCount = steamGames.length + otherGames.length
+
+/** Curated featured subset for the single kinetic dark-room contact sheet */
+const contactSheetGames = computed<Array<Game & { appid: number }>>(() => {
+  const priorityTitles = [
+    'ELDEN RING',
+    'Sekiro: Shadows Die Twice',
+    'NieR:Automata',
+    'Hollow Knight',
+    'Clair Obscur: Expedition 33',
+    'Black Myth: Wukong',
+    'Cyberpunk 2077',
+    'Persona 5 Royal',
+    'Hades',
+    'Control Ultimate Edition',
+    'Devil May Cry 5',
+    'Portal 2',
+    'Red Dead Redemption 2',
+    'The Witcher 3: Wild Hunt',
+    'Stellar Blade',
+    'Ori and the Will of the Wisps',
+    'Ghostrunner',
+    'Subnautica',
+    'Slay the Spire',
+    'Undertale',
+  ]
+  const byTitle = new Map(steamGames.map((g) => [g.title, g]))
+  const picked: Array<Game & { appid: number }> = []
+  for (const t of priorityTitles) {
+    const found = byTitle.get(t)
+    if (found?.appid) picked.push(found as Game & { appid: number })
   }
-  return a
+  return picked
+})
+
+const filteredSteam = computed<Game[]>(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return steamGames
+  return steamGames.filter((g) => g.title.toLowerCase().includes(q))
+})
+
+const filteredOther = computed<string[]>(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return otherGames
+  return otherGames.filter((g) => g.toLowerCase().includes(q))
+})
+
+const showGrid = computed(() => viewMode.value === 'grid' || query.value.trim().length > 0)
+
+const displayedGrid = computed(() =>
+  query.value.trim().length > 0 ? filteredSteam.value : filteredSteam.value.slice(0, gridLimit.value),
+)
+
+const hasMoreGrid = computed(
+  () => query.value.trim().length === 0 && gridLimit.value < filteredSteam.value.length,
+)
+
+function clearSearch() {
+  query.value = ''
 }
 
-const filtered = computed<Game[]>(() => {
-  const q = query.value.trim().toLowerCase()
-  let list = steamGames.filter((g) => g.title.toLowerCase().includes(q))
-  return seededShuffle(list, shuffleSeed.value)
-})
-
-const rows = computed(() => {
-  const list = filtered.value
-  if (list.length === 0) return [[], [], []] as Game[][]
-  return [
-    seededShuffle(list, shuffleSeed.value + 1),
-    seededShuffle(list, shuffleSeed.value + 2),
-    seededShuffle(list, shuffleSeed.value + 3),
-  ]
-})
-
-const backdropGames = computed(() => {
-  const withCovers = steamGames.filter((g): g is Game & { appid: number } => Boolean(g.appid))
-  return seededShuffle(withCovers, 42).slice(0, 24)
-})
-
+function onImgError(title: string) {
+  failedImages[title] = true
+}
 </script>
 
 <template>
-  <section class="relative h-full w-full flex flex-col justify-start overflow-hidden pt-8 md:pt-12">
-    <div class="game-backdrop" aria-hidden="true">
-      <div class="backdrop-track backdrop-track--top">
-        <img
-          v-for="(g, i) in [...backdropGames, ...backdropGames]"
-          :key="'top-' + g.appid + '-' + i"
-          :src="coverUrl(g.appid)"
-          alt=""
-          loading="lazy"
-          draggable="false"
-        />
-      </div>
-      <div class="backdrop-track backdrop-track--bottom">
-        <img
-          v-for="(g, i) in [...backdropGames.slice().reverse(), ...backdropGames.slice().reverse()]"
-          :key="'bottom-' + g.appid + '-' + i"
-          :src="coverUrl(g.appid)"
-          alt=""
-          loading="lazy"
-          draggable="false"
-        />
-      </div>
-    </div>
-
-    <div class="relative z-10 px-6 md:px-16 w-full max-w-7xl mx-auto">
-      <header class="reveal grid gap-5 border-b hairline pb-5 mb-7 md:grid-cols-[minmax(220px,1fr)_minmax(360px,520px)] md:items-start">
+  <section
+    id="games"
+    ref="sectionRef"
+    class="relative w-full border-t border-archival-ink/15 py-20 md:py-32"
+  >
+    <div class="mx-auto max-w-[1440px] px-5 md:px-10 lg:px-14">
+      <!-- Stacked Header + Accessible Search & View Controls -->
+      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,460px)] lg:items-end">
         <div>
-          <div class="font-mono text-[10px] uppercase tracking-widest text-white/50">04 · games</div>
-          <h2 class="font-display text-4xl md:text-6xl leading-[1.05] mt-1 color-glow" style="--glow: var(--tone-primary)">Library.</h2>
-          <p class="mt-3 max-w-sm font-mono text-[10px] uppercase tracking-widest text-white/40">
-            {{ steamGames.length }} on Steam · color, covers, motion
+          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+            <h2 class="font-editorial optical-hang-md text-5xl font-normal leading-[1.04] tracking-[-0.025em] text-archival-ink md:text-6xl">
+              Game Vault
+            </h2>
+            <BrushReveal
+              text="游艺馆藏"
+              :active="entered"
+              :delay="0.14"
+              :end-tracking="8"
+              class-name="text-2xl text-archival-slate md:text-3xl"
+            />
+          </div>
+          <p class="mt-4 max-w-[54ch] text-[15px] leading-relaxed text-archival-slate">
+            {{ steamGames.length }} Steam library titles and {{ otherGames.length }} off-Steam favorites. Hover a plate to bring the silver-gelatin contact print into color.
           </p>
         </div>
 
-        <div class="flex flex-col gap-3 md:pt-2">
-          <div class="relative">
+        <!-- Search Input with explicit label above input (WCAG AA compliant) -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label
+              for="game-vault-search"
+              class="text-[11px] font-medium uppercase tracking-[0.2em] text-archival-ink"
+            >
+              Search archive
+            </label>
+            <span class="tabular-nums text-[11px] tracking-[0.16em] text-archival-slate">
+              {{ filteredSteam.length + filteredOther.length }} / {{ totalGamesCount }}
+            </span>
+          </div>
+
+          <div class="relative flex items-center">
+            <PhMagnifyingGlass
+              :size="16"
+              weight="light"
+              aria-hidden="true"
+              class="pointer-events-none absolute left-3.5 text-archival-ink/60"
+            />
             <input
+              id="game-vault-search"
               v-model="query"
               type="search"
-              placeholder="search 130+ games…"
-              class="w-full bg-white/[0.04] border hairline px-4 py-4 pr-24 font-mono text-xs placeholder:text-white/30 focus:outline-none focus:border-[color:var(--tone-primary)] focus:shadow-[0_0_28px_rgba(255,255,255,0.2)]"
+              placeholder="Filter by title, e.g. Elden Ring, Hollow Knight"
+              class="w-full border border-archival-ink/30 bg-archival-ivory-warm py-3 pl-10 pr-10 text-sm text-archival-ink placeholder:text-archival-slate/75 focus:border-archival-klein focus:outline-none"
             />
-            <span class="absolute right-4 top-1/2 -translate-y-1/2 font-mono text-[11px] text-white/45">{{ filtered.length }} / {{ steamGames.length }}</span>
+            <button
+              v-if="query"
+              type="button"
+              aria-label="Clear game search"
+              class="absolute right-2 inline-flex h-7 w-7 items-center justify-center text-archival-ink/70 hover:text-archival-klein"
+              @click="clearSearch"
+            >
+              <PhX :size="15" weight="light" />
+            </button>
           </div>
         </div>
-      </header>
-    </div>
+      </div>
 
-    <!-- Auto-scrolling lanes with V-shaped god rays -->
-    <div class="lanes reveal relative z-10">
-      <div
-        v-for="(row, ri) in rows"
-        :key="ri"
-        class="lane"
-        :class="ri % 2 === 1 ? 'lane--reverse' : ''"
-      >
-        <div class="lane-track" v-if="row.length">
-          <a
-            v-for="(g, gi) in [...row, ...row]"
-            :key="g.title + '-' + ri + '-' + gi"
-            :href="g.appid ? storeUrl(g.appid) : undefined"
-            :target="g.appid ? '_blank' : undefined"
-            rel="noreferrer"
-            data-magnetic
-            class="game-card relative block shrink-0 w-[88px] sm:w-[100px] md:w-[112px] aspect-[2/3] border hairline overflow-hidden bg-ink-100"
+      <!-- Mode Switcher Bar -->
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-archival-ink/15 pb-4">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="archival-press whitespace-nowrap border px-4 py-2 text-xs font-medium uppercase tracking-[0.18em]"
+            :class="
+              !showGrid
+                ? 'border-archival-ink bg-archival-ink text-archival-ivory-warm'
+                : 'border-archival-ink/20 text-archival-ink hover:border-archival-ink'
+            "
+            @click="
+              query = '';
+              viewMode = 'strip'
+            "
           >
-            <img
-              v-if="g.appid"
-              :src="coverUrl(g.appid)"
-              :alt="g.title"
-              loading="lazy"
-              draggable="false"
-              class="absolute inset-0 w-full h-full object-cover"
-              @error="($event.target as HTMLImageElement).style.display='none'"
-            />
-            <div class="absolute inset-0 flex flex-col justify-between p-3 bg-gradient-to-br from-ink-300 via-ink-100 to-black" :class="g.appid ? 'opacity-0' : 'opacity-100'">
-              <div class="font-mono text-[10px] uppercase tracking-widest text-white/40">No cover</div>
-              <div class="font-display text-xl leading-tight">{{ g.title }}</div>
+            Contact sheet
+          </button>
+          <button
+            type="button"
+            class="archival-press whitespace-nowrap border px-4 py-2 text-xs font-medium uppercase tracking-[0.18em]"
+            :class="
+              showGrid
+                ? 'border-archival-ink bg-archival-ink text-archival-ivory-warm'
+                : 'border-archival-ink/20 text-archival-ink hover:border-archival-ink'
+            "
+            @click="viewMode = 'grid'"
+          >
+            Full archive ({{ steamGames.length }})
+          </button>
+        </div>
+
+        <a
+          href="https://steamcommunity.com/id/UnoxyRich/"
+          target="_blank"
+          rel="noreferrer"
+          class="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-archival-ink transition-colors hover:text-archival-klein"
+        >
+          <span>Steam profile</span>
+          <PhArrowUpRight :size="14" weight="light" />
+        </a>
+      </div>
+
+      <!-- Mode 1: Framed Obsidian Dark-Room Contact Sheet (single horizontal marquee on entire site) -->
+      <div
+        v-if="!showGrid"
+        class="contact-sheet-wrap relative mt-8 overflow-hidden border border-archival-ink/25 bg-archival-void py-8 sm:py-10"
+      >
+        <RegistrationMark color="#ffffff" class="absolute left-3 top-3 z-20" />
+        <RegistrationMark color="#ffffff" class="absolute right-3 top-3 z-20" />
+        <RegistrationMark color="#ffffff" class="absolute bottom-3 left-3 z-20" />
+        <RegistrationMark color="#ffffff" class="absolute bottom-3 right-3 z-20" />
+
+        <!-- Subtle edge masks matching #090a0f void -->
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-archival-void to-transparent sm:w-24"
+        />
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-archival-void to-transparent sm:w-24"
+        />
+
+        <div class="anim-contact-sheet flex w-max gap-4 px-4 sm:gap-5">
+          <a
+            v-for="(g, i) in [...contactSheetGames, ...contactSheetGames]"
+            :key="`${g.appid}-${i}`"
+            :href="storeUrl(g.appid)"
+            target="_blank"
+            rel="noreferrer"
+            class="group block w-[144px] shrink-0 sm:w-[168px]"
+          >
+            <div class="relative aspect-[2/3] w-full overflow-hidden border border-archival-white/15 bg-archival-ink">
+              <div
+                class="absolute inset-0 flex items-end bg-archival-void p-3 font-editorial text-sm leading-snug text-archival-ivory-warm/80"
+              >
+                {{ g.title }}
+              </div>
+              <img
+                v-if="!failedImages[g.title]"
+                :src="coverUrl(g.appid)"
+                :alt="g.title"
+                :loading="i < 12 ? 'eager' : 'lazy'"
+                decoding="async"
+                draggable="false"
+                class="relative z-10 h-full w-full object-cover grayscale contrast-110 transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:grayscale-0"
+                @error="onImgError(g.title)"
+              />
+            </div>
+            <div class="mt-2.5 truncate text-xs text-archival-ivory-warm/75 transition-colors group-hover:text-archival-white">
+              {{ g.title }}
             </div>
           </a>
         </div>
       </div>
 
-      <!-- Soft cone of light cast from the top-left corner. -->
-      <div class="veil" aria-hidden="true" />
+      <!-- Mode 2: Searchable & Expandable Full Exhibition Grid -->
+      <div v-else class="mt-8">
+        <div
+          v-if="displayedGrid.length > 0"
+          class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+        >
+          <component
+            :is="g.appid ? 'a' : 'div'"
+            v-for="g in displayedGrid"
+            :key="g.title"
+            :href="g.appid ? storeUrl(g.appid) : undefined"
+            :target="g.appid ? '_blank' : undefined"
+            :rel="g.appid ? 'noreferrer' : undefined"
+            class="group flex flex-col"
+          >
+            <div class="relative aspect-[2/3] w-full overflow-hidden border border-archival-ink/20 bg-archival-plate">
+              <img
+                v-if="g.appid && !failedImages[g.title]"
+                :src="coverUrl(g.appid)"
+                :alt="g.title"
+                loading="lazy"
+                class="h-full w-full object-cover grayscale contrast-105 transition-all duration-500 group-hover:scale-[1.03] group-hover:grayscale-0"
+                @error="onImgError(g.title)"
+              />
+              <div
+                v-else
+                class="flex h-full w-full flex-col justify-between bg-archival-plate p-3.5 text-archival-ink"
+              >
+                <span class="h-[2px] w-7 bg-archival-klein" />
+                <span class="font-editorial text-lg leading-snug">{{ g.title }}</span>
+              </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="truncate text-xs text-archival-ink group-hover:text-archival-klein">
+                {{ g.title }}
+              </span>
+              <PhArrowUpRight
+                v-if="g.appid"
+                :size="12"
+                weight="light"
+                class="shrink-0 text-archival-slate group-hover:text-archival-klein"
+              />
+            </div>
+          </component>
+        </div>
 
-      <!-- Visible god-ray beams fanning out from the same corner -->
-      <div class="rays" aria-hidden="true">
-        <span class="ray ray-1" />
-        <span class="ray ray-2" />
-        <span class="ray ray-3" />
-        <span class="ray ray-4" />
-        <span class="ray ray-5" />
-        <span class="ray ray-6" />
-        <span class="ray ray-7" />
+        <!-- Empty state -->
+        <div
+          v-else-if="filteredOther.length === 0"
+          class="border border-archival-ink/20 bg-archival-plate px-6 py-14 text-center"
+        >
+          <p class="font-editorial text-2xl text-archival-ink">
+            No title matched "{{ query }}".
+          </p>
+          <p class="mt-2 text-sm text-archival-slate">
+            Clear the filter to browse all {{ totalGamesCount }} games in the vault.
+          </p>
+          <button
+            type="button"
+            class="archival-press mt-6 bg-archival-ink px-5 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-archival-ivory-warm hover:bg-archival-klein"
+            @click="clearSearch"
+          >
+            Reset search
+          </button>
+        </div>
+
+        <!-- Progressive disclosure button for full 128-game library -->
+        <div v-if="hasMoreGrid" class="mt-10 flex justify-center">
+          <button
+            type="button"
+            class="archival-press border border-archival-ink/30 bg-archival-ivory-warm px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-archival-ink hover:border-archival-klein hover:bg-archival-klein hover:text-archival-white"
+            @click="gridLimit = Math.min(filteredSteam.length, gridLimit + 36)"
+          >
+            Load more titles ({{ displayedGrid.length }} of {{ filteredSteam.length }})
+          </button>
+        </div>
       </div>
-      <!-- Bright bloom at the source corner -->
-      <div class="bloom" aria-hidden="true" />
 
-      <div v-if="!filtered.length" class="px-6 md:px-16 font-mono text-white/40 py-20">no match · try another title</div>
-
-      <!-- Edge fades -->
-      <div class="pointer-events-none absolute inset-y-0 left-0 w-16 md:w-32 bg-gradient-to-r from-black to-transparent z-20" />
-      <div class="pointer-events-none absolute inset-y-0 right-0 w-16 md:w-32 bg-gradient-to-l from-black to-transparent z-20" />
-    </div>
-
-    <div class="relative z-10 px-6 md:px-16 max-w-7xl mx-auto mt-3 reveal">
-      <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/40">
-        <span>elsewhere ·</span>
-        <span v-for="g in otherGames" :key="g" class="pill border hairline px-2 py-1 text-xs text-white/80" data-magnetic>{{ g }}</span>
+      <!-- Elsewhere (Non-Steam favorites) -->
+      <div
+        v-if="filteredOther.length > 0"
+        class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-archival-ink/15 pt-5"
+      >
+        <span class="text-[11px] font-medium uppercase tracking-[0.2em] text-archival-slate">
+          Off-Steam
+        </span>
+        <span
+          v-for="title in filteredOther"
+          :key="title"
+          class="border border-archival-ink/20 bg-archival-plate px-3 py-1 text-xs font-medium text-archival-ink"
+        >
+          {{ title }}
+        </span>
       </div>
     </div>
   </section>
 </template>
-
-<style scoped>
-.game-backdrop {
-  position: absolute;
-  inset: -18% -12%;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0.36;
-  filter: saturate(1.2) contrast(1.05);
-}
-
-.game-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: -2%;
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.72) 44%, rgba(0, 0, 0, 0.86)),
-    radial-gradient(ellipse at 50% 20%, rgba(255, 255, 255, 0.12), transparent 46%);
-}
-
-.backdrop-track {
-  position: absolute;
-  left: -8%;
-  display: flex;
-  width: max-content;
-  gap: 0.8rem;
-  transform: rotate(-8deg);
-  animation: cover-drift 120s linear infinite;
-}
-
-.backdrop-track--top {
-  top: 2%;
-}
-
-.backdrop-track--bottom {
-  bottom: -2%;
-  animation-direction: reverse;
-}
-
-.backdrop-track img {
-  width: clamp(74px, 8vw, 132px);
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  opacity: 0.58;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
-}
-
-.lanes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  position: relative;
-}
-
-.lane { overflow: hidden; width: 100%; }
-.lane-track {
-  display: flex;
-  gap: 0.5rem;
-  width: max-content;
-  animation: scroll-x 160s linear infinite;
-}
-.lane--reverse .lane-track { animation-direction: reverse; }
-
-@keyframes scroll-x {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-50%, 0, 0); }
-}
-
-@keyframes cover-drift {
-  from { translate: 0 0; }
-  to { translate: -50% 0; }
-}
-
-.game-card { transition: transform .4s ease; }
-.game-card:hover { transform: translateY(-6px); z-index: 5; }
-
-/* Soft cone of light from the top-left corner.
-   The conic-gradient mask defines an angular wedge with feathered edges,
-   giving a rounded, organic cone instead of a hard triangle. */
-.veil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: brightness(0.56) contrast(0.98);
-  -webkit-backdrop-filter: brightness(0.56) contrast(0.98);
-  /* CONIC mask centered at the top-left corner (0% 0%).
-     CSS conic-gradient: 0deg points up, 90deg right, 180deg down.
-     We let the cone open into the down-right quadrant.
-     Wedge of "no veil" (transparent) sits between ~80° and ~165°,
-     with 25° feathered transitions on each side for the rounded look. */
-  -webkit-mask:
-    conic-gradient(
-      from 0deg at 8% -4%,
-      black 0deg,
-      black 60deg,
-      transparent 95deg,
-      transparent 150deg,
-      black 185deg,
-      black 360deg
-    );
-          mask:
-    conic-gradient(
-      from 0deg at 8% -4%,
-      black 0deg,
-      black 60deg,
-      transparent 95deg,
-      transparent 150deg,
-      black 185deg,
-      black 360deg
-    );
-}
-
-/* Visible god-ray beams streaming out of the same corner */
-.rays {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 11;
-  overflow: hidden;
-  mix-blend-mode: screen;
-}
-.ray {
-  position: absolute;
-  top: -14%;
-  left: 3%;
-  width: 7%;
-  height: 180%;
-  background: radial-gradient(
-    ellipse at 50% 0%,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.12) 18%,
-    rgba(255, 255, 255, 0.05) 48%,
-    rgba(255, 255, 255, 0.0) 100%
-  );
-  border-radius: 999px;
-  transform-origin: 50% 0%;
-  filter: blur(22px);
-  opacity: 0.58;
-  animation: ray-pulse 7s ease-in-out infinite;
-}
-/* Fan: angles increase clockwise from straight down (0deg = down here since we rotate from top). */
-.ray-1 { transform: translateX(-50%) rotate(60deg);  width: 5%; opacity: 0.55; animation-delay: 0s; }
-.ray-2 { transform: translateX(-50%) rotate(75deg);  width: 7%; opacity: 0.75; animation-delay: 0.9s; }
-.ray-3 { transform: translateX(-50%) rotate(90deg);  width: 9%; opacity: 0.95; animation-delay: 1.8s; }
-.ray-4 { transform: translateX(-50%) rotate(105deg); width: 10%; opacity: 1;    animation-delay: 2.7s; }
-.ray-5 { transform: translateX(-50%) rotate(120deg); width: 9%; opacity: 0.95; animation-delay: 3.6s; }
-.ray-6 { transform: translateX(-50%) rotate(135deg); width: 7%; opacity: 0.75; animation-delay: 4.5s; }
-.ray-7 { transform: translateX(-50%) rotate(150deg); width: 5%; opacity: 0.55; animation-delay: 5.4s; }
-
-@keyframes ray-pulse {
-  0%, 100% { filter: blur(22px); }
-  50%      { filter: blur(18px); }
-}
-
-/* Soft bright bloom at the corner where the rays originate */
-.bloom {
-  position: absolute;
-  top: -18%;
-  left: 1%;
-  width: 420px;
-  height: 420px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 12;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(180, 180, 180, 0.1) 36%,
-    rgba(255, 255, 255, 0.0) 72%
-  );
-  mix-blend-mode: screen;
-  filter: blur(28px);
-  opacity: 0.75;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lane-track { animation: none; }
-  .backdrop-track { animation: none; }
-  .ray { animation: none; }
-}
-</style>
