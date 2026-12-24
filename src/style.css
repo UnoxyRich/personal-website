@@ -403,8 +403,12 @@ canvas {
   height: 100%;
   display: block;
 }
+.playing.ready:not(:has(dialog[open])) {
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+}
 .playing main {
-  height: 985svh;
+  height: 355svh;
   padding: 0;
   pointer-events: none;
 }

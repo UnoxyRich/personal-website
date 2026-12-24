@@ -38,6 +38,13 @@ async function open(options = {}, fallback = false) {
   return page
 }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+async function atStop(page, p) {
+  await page.waitForFunction(
+    (position) =>
+      Math.abs(scrollY / (document.documentElement.scrollHeight - innerHeight) - position) < 0.0007,
+    p,
+  )
+}
 const go = async (page, fraction) => {
   await page.evaluate((t) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * t), fraction)
   await wait(950)
@@ -124,8 +131,35 @@ try {
   await page.locator('#display').click()
   await wait(810)
   assert.ok((await sample(page)) < 10)
-  await page.mouse.wheel(0, 930)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight < 3.6))
+  for (const amount of [18, 58, 101, 77, 39, 18, 7, 3, 1]) {
+    await page.mouse.wheel(0, amount)
+    await wait(18)
+  }
+  await atStop(page, 0.145)
   await copy(page, 1)
+  await page.mouse.wheel(0, 55)
+  await atStop(page, 0.388)
+  await copy(page, 2)
+  await page.mouse.wheel(0, -72)
+  await atStop(page, 0.145)
+  await copy(page, 1)
+  await page.keyboard.press('PageDown')
+  await atStop(page, 0.388)
+  await wait(150)
+  await page.mouse.move(550, 550)
+  await page.mouse.down()
+  await page.mouse.move(550, 358, { steps: 6 })
+  const held = await page.evaluate(() => scrollY)
+  await wait(230)
+  assert.equal(await page.evaluate(() => scrollY), held)
+  await page.mouse.up()
+  await atStop(page, 0.641)
+  await page.mouse.wheel(0, 45)
+  await wait(440)
+  await page.mouse.wheel(0, -45)
+  await atStop(page, 0.641)
+  await copy(page, 3)
   for (const [p, i] of [
     [0.388, 2],
     [0.641, 3],
@@ -186,12 +220,13 @@ try {
   const finger = async (type, y) =>
     client.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 214, y }] : [] })
   await finger('touchStart', 712)
-  for (let step = 0; step < 14; step++) {
-    await finger('touchMove', 680 - step * 37)
+  for (let step = 0; step < 6; step++) {
+    await finger('touchMove', 705 - step * 9)
     await wait(24)
   }
   await wait(190)
   await finger('touchEnd')
+  await atStop(phone, 0.145)
   assert.ok((await phone.evaluate(() => scrollY)) > 240)
   await phone.locator('#index-open').tap()
   await phone.locator('#motion').tap()

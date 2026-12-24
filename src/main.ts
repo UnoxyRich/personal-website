@@ -1,4 +1,5 @@
-import { clamp, cue, labels, mix, ramp, score, stops } from './timeline.ts'
+import { clamp, labels, mix, ramp, score, stops } from './timeline.ts'
+import { Journey, WheelGesture } from './chapters.ts'
 import { loadGeometry } from './scene/geometry.ts'
 import type { Theatre } from './scene/theatre.ts'
 
@@ -30,12 +31,90 @@ let mouseX = 0,
 let tiltX = 0,
   tiltY = 0
 let length = 1
+const path = new Journey()
+const wheel = new WheelGesture()
+let sent = -1
 
 const scrollRange = () => Math.max(1, document.documentElement.scrollHeight - innerHeight)
 
+function syncScroll() {
+  current = target = path.position
+  const pixel = Math.round(length * target)
+  if (Math.abs(scrollY - pixel) > 0.5) {
+    sent = pixel
+    scrollTo({ top: pixel, behavior: 'instant' })
+  }
+}
+
 function go(p: number) {
   if (menu.open) menu.close()
-  scrollTo({ top: Math.round(length * p), behavior: reduced ? 'instant' : 'smooth' })
+  path.go(p, reduced)
+  syncScroll()
+  wake()
+}
+
+function step(direction: number) {
+  path.step(direction, reduced)
+  syncScroll()
+  wake()
+}
+
+function controls() {
+  const enabled = () => !!engine && !menu.open && !suspended && body.classList.contains('ready')
+  addEventListener(
+    'wheel',
+    (event) => {
+      if (
+        !enabled() ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      )
+        return
+      if (!event.cancelable) return
+      event.preventDefault()
+      const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1
+      const direction = wheel.push(event.deltaY * unit, performance.now())
+      if (direction) step(direction)
+    },
+    { passive: false },
+  )
+  addEventListener('keydown', (event) => {
+    if (!enabled() || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
+    const k = event.key
+    if (k === ' ' && (event.target as Element)?.closest('button,a')) return
+    if (!['Home', 'End', ' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(k)) return
+    event.preventDefault()
+    if (event.repeat) return
+    if (k === 'Home' || k === 'End') go(k === 'Home' ? 0 : 1)
+    else step(k === 'PageUp' || k === 'ArrowUp' || (k === ' ' && event.shiftKey) ? -1 : 1)
+  })
+  addEventListener('pointerdown', (e) => {
+    if (!enabled() || !e.isPrimary || e.button !== 0 || (e.target as Element)?.closest('a,button,dialog'))
+      return
+    path.press(e.pointerId, e.clientY)
+    wake()
+  })
+  addEventListener('pointermove', (e) => {
+    if (!path.held) return
+    path.drag(e.pointerId, e.clientY, innerHeight)
+    syncScroll()
+    wake()
+  })
+  function release(e: PointerEvent) {
+    if (!path.held) return
+    path.release(e.pointerId, reduced, e.type === 'pointercancel')
+    syncScroll()
+    wake()
+  }
+  addEventListener('pointerup', release)
+  addEventListener('pointercancel', release)
+  addEventListener('blur', () => {
+    if (path.held) path.sync(current)
+    mouseX = mouseY = 0
+  })
 }
 
 function resize() {
@@ -64,6 +143,7 @@ function setup() {
   length = scrollRange()
   target = clamp(scrollY / length)
   current = target
+  controls()
   for (const nav of [$('.marker'), $('.index-list')]) {
     labels.forEach((label, i) => {
       const a = document.createElement('a')
@@ -103,7 +183,7 @@ function setup() {
   })
   advance.addEventListener('click', () => {
     if (current >= 0.98) go(0)
-    else go(cue.find((stop) => stop > target + 0.02) ?? 1)
+    else step(1)
   })
   display.addEventListener('click', () => {
     const level = light > 0.5 ? 0 : 1
@@ -115,7 +195,13 @@ function setup() {
     'scroll',
     () => {
       if (suspended) return
+      if (sent >= 0 && Math.abs(scrollY - sent) <= 1) {
+        sent = -1
+        return
+      }
+      sent = -1
       target = clamp(scrollY / length)
+      path.sync(target)
       wake()
     },
     { passive: true },
@@ -123,7 +209,7 @@ function setup() {
   addEventListener('resize', resize)
   document.addEventListener('visibilitychange', wake)
   addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || reduced || menu.open) return
+    if (e.pointerType !== 'mouse' || reduced || menu.open || path.held) return
     mouseX = (e.clientX / innerWidth - 0.5) * 2
     mouseY = (e.clientY / innerHeight - 0.5) * 2
     wake()
@@ -137,6 +223,7 @@ function setup() {
     current = target = stops[chapter]
     scrollTo(0, length * target)
   }
+  path.sync(current)
 }
 
 function wake() {
@@ -150,7 +237,13 @@ function render(now: number) {
   last = now
   const follow = (source: number, end: number, speed: number) =>
     reduced || Math.abs(end - source) < 0.000035 ? end : end + (source - end) * Math.exp(-delta * speed)
-  current = follow(current, target, 13)
+  if (path.active) {
+    path.tick(delta, reduced)
+    syncScroll()
+  } else {
+    current = follow(current, target, 13)
+    path.sync(current)
+  }
   const frame = score(current, reduced)
   if (override) {
     const release = ramp(0, 0.058, Math.abs(current - override.origin))
@@ -209,6 +302,7 @@ function render(now: number) {
 
 function showText() {
   if (cycle) cancelAnimationFrame(cycle)
+  path.sync(current)
   cycle = 0
   if (menu.open) menu.close()
   body.classList.remove('playing', 'ready')
