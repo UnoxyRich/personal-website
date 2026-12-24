@@ -1,15 +1,8 @@
-import { clamp, stops, mix } from './timeline.ts'
+import { clamp, mix } from './timeline.ts'
 
-export const positions = [0, ...stops]
-
-// The path is continuous. Stops only determine where a gesture will land.
-export function neighbor(p: number, direction: number) {
-  const gap = 0.002
-  if (direction > 0) return positions.find((n) => n > p + gap) ?? 1
-  for (let i = positions.length - 1; i >= 0; i--) {
-    if (positions[i] < p - gap) return positions[i]
-  }
-  return 0
+// A gesture has just two destinations. All annotations share the second.
+function destination(direction: number) {
+  return direction > 0 ? 1 : 0
 }
 
 // Ease the first and last fifth of the move, leaving the camera
@@ -71,26 +64,17 @@ export class Journey {
 
   go(p: number, reduced: boolean) {
     this.grip = undefined
+    if (this.move?.to === p && !reduced) return
     const d = Math.abs(p - this.position)
     if (reduced || d < 0.0005) return this.sync(p)
-    const duration = Math.min(2.22, 0.32 + 1.96 * Math.sqrt(d))
+    const duration = 0.18 + 1.91 * Math.pow(d, 0.81)
     this.move = { from: this.position, to: p, elapsed: 0, duration }
   }
 
   step(direction: number, reduced: boolean) {
     if (this.held) return
-    let start = this.position
-    if (this.move) {
-      const { from, to, elapsed } = this.move
-      if ((to - from) * direction > 0) {
-        if (elapsed < 0.32) return
-        start = to
-      } else if (Math.abs(this.position - from) < 0.002) {
-        this.go(from, reduced)
-        return
-      }
-    }
-    this.go(neighbor(start, direction), reduced)
+    if (this.move && this.move.to === destination(direction)) return
+    this.go(destination(direction), reduced)
   }
 
   press(id: number, y: number) {
@@ -104,11 +88,11 @@ export class Journey {
     if (!grip.distance && Math.abs(distance) < 5) return
     this.move = undefined
     grip.distance = distance
-    grip.to = neighbor(grip.start, Math.sign(distance))
+    grip.to = destination(distance)
     this.position = mix(
       grip.start,
       grip.to,
-      clamp(Math.abs(distance) / Math.max(190, Math.min(420, height * 0.49))),
+      clamp(Math.abs(distance) / Math.max(200, Math.min(360, height * 0.42))),
     )
   }
 

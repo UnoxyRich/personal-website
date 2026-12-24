@@ -1,6 +1,10 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  InstancedBufferGeometry,
+  InstancedBufferAttribute,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
   DoubleSide,
   Group,
   Mesh,
@@ -8,7 +12,10 @@ import {
   Texture,
   RepeatWrapping,
 } from 'three'
+import { groupIndex } from '../parts.ts'
 import type { Part, Lantern, Library } from './geometry.ts'
+import spaceVertex from './glsl/space.vert?raw'
+import spaceFragment from './glsl/space.frag?raw'
 import lampVertex from './glsl/surface.vert?raw'
 import lampFragment from './glsl/surface.frag?raw'
 import courtVertex from './glsl/court.vert?raw'
@@ -22,14 +29,22 @@ function imageTexture(img: HTMLImageElement) {
 
 export function globals(lib: Library) {
   const light = imageTexture(lib.radiance)
-  light.wrapS = RepeatWrapping
+  const sky = imageTexture(lib.horizon)
+  const paper = imageTexture(lib.washi)
+  sky.wrapS = light.wrapS = paper.wrapS = RepeatWrapping
   return {
     uTime: { value: 0 },
     uLight: { value: 1 },
+    uDirect: { value: false },
+    uSelected: { value: -1 },
+    uLow: { value: false },
     uRatio: { value: 1 },
     uPlate: { value: imageTexture(lib.opening) },
     uProbe: { value: light },
-    uOpening: { value: 1 },
+    uCanopy: { value: imageTexture(lib.canopy) },
+    uHall: { value: imageTexture(lib.hall) },
+    uHorizon: { value: sky },
+    uWashi: { value: paper },
     uName: { value: 1 },
     uArrival: { value: 0 },
     uMacro: { value: 0 },
@@ -37,22 +52,21 @@ export function globals(lib: Library) {
 }
 export type Globals = ReturnType<typeof globals>
 
-// Turn the depth pass captured at the pendant pivot into the surrounding
-// courtyard. The actual eye position changes across the orbit, so a near
-// beam moves faster than the maple canopy behind it.
+// The horizon only contains the far valley, roofs, sky and volumetric light.
+// All of the geometry between the starting camera and the trees is separate.
 export function courtyard(lib: Library, u: Globals) {
   const geometry = new BufferGeometry()
   const cols = 512,
     rows = 256
   // Low-pass the ranges before decimation. The projected lighting still
-  // uses the full 4,096 × 2,048 probe independent of the geometry density.
+  // uses the full 5,120 × 2,560 probe independent of the geometry density.
   const step = 4
   const width = cols / step,
     height = rows / step
   const positions = new Float32Array((width + 1) * (height + 1) * 3)
   const uv = new Float32Array((width + 1) * (height + 1) * 2)
   const faces: number[] = []
-  // The Z pass jumps from individual leaves to open sky over one ray.
+  // The Z pass jumps from rooftops to open sky over one ray.
   // Smooth inverse distance (not colour) to avoid stretching those edges
   // across the backdrop as the eye leaves the reference position.
   let inv = Float32Array.from(lib.ranges, (x) => x / (0.12 * 65535))
@@ -106,6 +120,62 @@ export function courtyard(lib: Library, u: Globals) {
   return backdrop
 }
 
+export function garden(lib: Library, uniforms: Globals) {
+  const group = new Group()
+  group.name = 'Kōyō · architecture and garden'
+  function add(geometry: BufferGeometry, name: string, flags: string[]) {
+    const material = new ShaderMaterial({
+      vertexShader: spaceVertex,
+      fragmentShader: spaceFragment,
+      uniforms,
+      side: DoubleSide,
+      defines: Object.fromEntries(flags.map((key) => [key, 1])),
+    })
+    const mesh = new Mesh(geometry, material)
+    mesh.name = name
+    group.add(mesh)
+    return mesh
+  }
+  for (const { name, position, index } of lib.space.shapes) {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(position, 3))
+    geo.setIndex(new BufferAttribute(index, 1))
+    const flags: Record<string, string> = {
+      temple: 'HALL',
+      paper: 'DOOR',
+      shoji: 'DOOR',
+      fern: 'FERN',
+      bark: 'PLANT',
+      twig: 'PLANT',
+      far: 'PLANT',
+    }
+    add(geo, name, flags[name] ? [flags[name]] : [])
+  }
+  for (const { name, template, center, weights } of lib.space.fans) {
+    const geo = new InstancedBufferGeometry()
+    geo.instanceCount = center.length / 3
+    geo.setAttribute('position', new BufferAttribute(template, 3))
+    geo.setAttribute('root', new InstancedBufferAttribute(center, 3))
+    const axes = new InstancedInterleavedBuffer(weights, 9)
+    for (const [i, attr] of ['a', 'b', 'c'].entries()) {
+      geo.setAttribute(attr, new InterleavedBufferAttribute(axes, 3, i * 3))
+    }
+    const faces: number[] = []
+    for (let k = 1; k < template.length / 3 - 1; k++) faces.push(0, k, k + 1)
+    geo.setIndex(faces)
+    // The reduced fan keeps the tips and valleys of every maple leaf.
+    const low: number[] = []
+    for (let k = 1; k < template.length / 3 - 1; k += 2) {
+      low.push(0, k, Math.min(k + 2, template.length / 3 - 1))
+    }
+    geo.userData.full = geo.getIndex()
+    geo.userData.low = new BufferAttribute(new Uint16Array(low), 1)
+    const mesh = add(geo, name, name === 'maple' ? ['PLANT', 'LEAF', 'MAPLE'] : ['PLANT', 'LEAF'])
+    mesh.frustumCulled = false
+  }
+  return group
+}
+
 function topology(part: Part) {
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(part.position, 3))
@@ -136,7 +206,8 @@ export function lantern(lib: Lantern, uniforms: Globals) {
               : name === 'Openwork'
                 ? 5
                 : 0
-    const key = String(zone)
+    const region = groupIndex(name)
+    const key = zone + '-' + region
     if (!materials.has(key)) {
       materials.set(
         key,
@@ -145,7 +216,7 @@ export function lantern(lib: Lantern, uniforms: Globals) {
           vertexShader: lampVertex,
           fragmentShader: lampFragment,
           side: DoubleSide,
-          uniforms: { ...uniforms, uZone: { value: zone } },
+          uniforms: { ...uniforms, uZone: { value: zone }, uRegion: { value: region } },
         }),
       )
     }
@@ -155,4 +226,13 @@ export function lantern(lib: Lantern, uniforms: Globals) {
   }
   group.name = 'Tsuri-dōrō'
   return group
+}
+
+export function leafBudget(trees: Group, low: boolean) {
+  for (const node of trees.children) {
+    const geometry = (node as Mesh).geometry
+    if (geometry instanceof InstancedBufferGeometry) {
+      geometry.setIndex(low ? geometry.userData.low : geometry.userData.full)
+    }
+  }
 }

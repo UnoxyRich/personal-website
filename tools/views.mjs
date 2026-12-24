@@ -91,6 +91,7 @@ for (const key of keys) {
     const { name, low, step, pos, idx } = reduce(dir, group)
     return {
       name,
+      input: group.parts.reduce((n, [, t]) => n + t, 0),
       low,
       step,
       count: pos.length / 3,

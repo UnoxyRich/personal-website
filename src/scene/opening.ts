@@ -32,12 +32,16 @@ export class Rail {
   private target = new Vector3()
   private projection = new Vector3()
   private straight = new Quaternion()
-  private view: View
+  readonly view: View
   private center = new Vector2()
   private scale = new Vector2()
   private anchor = new Vector2()
   private origin = new Vector2()
-  crop = new Vector4()
+  // The responsive frame only depends on the viewport. It is never
+  // animated or used to scale a background.
+  frame = new Vector4()
+  lamp = new Vector2()
+  lampRadii = new Vector2()
   title = new Vector4()
   aspect = 1
   portrait = false
@@ -58,18 +62,23 @@ export class Rail {
     const h = Math.min(1, this.view.aspect / aspect)
     this.scale.set(w, h)
     this.origin.set(Math.max(0.5 - 0.5 * w, this.anchor.x - 0.813 * w), water * (1 - h))
+    this.frame.set(this.origin.x, this.origin.y, w, h)
   }
   place(lens: PerspectiveCamera, f: Frame, azimuth: number, mouseX: number, mouseY: number) {
     const { view, original, portrait, aspect, scale, origin, anchor } = this
     const { arrival: t, close } = f
-    const yaw = Math.atan2(original.x, original.z) + f.yaw + t * (azimuth + 0.047 * mouseX)
-    const pitch = f.pitch + t * mouseY * 0.032
+    const yaw =
+      Math.atan2(original.x, original.z) +
+      f.yaw +
+      ramp(0.67, 0.975, f.p) * azimuth +
+      mix(0.011, 0.047, t) * mouseX
+    const pitch = Math.asin(original.y / original.length()) + f.pitch + mix(0.004, 0.032, t) * mouseY
     const fov0 = 2 * Math.atan((0.5 * scale.y) / (view.focal * view.aspect))
     const framing = portrait
-      ? Math.max(0.556, 0.302 / aspect) * (1 + (0.222 + 0.13 * this.tight) * close)
-      : 0.347 * Math.max(1, 1.295 / aspect) * (1 + 0.174 * close)
-    const fov = mix(fov0, 2 * Math.atan(framing), ramp(0, 0.205, f.p))
-    const distance = Math.pow(original.length(), 1 - f.zoom) * f.distance
+      ? Math.max(0.69, 0.391 / aspect) * (1 + 0.19 * close)
+      : 0.321 * Math.max(1, 1.35 / aspect) * (1 + 0.14 * close)
+    const fov = mix(fov0, 2 * Math.atan(framing / 0.86), ramp(0.035, 0.896, f.p))
+    const distance = Math.pow(original.length(), 1 - f.travel) * f.distance
     lens.fov = (fov * 180) / Math.PI
     lens.aspect = aspect
     this.target.set(0, f.targetY - (portrait ? (0.082 + 0.012 * this.tight) * close : 0), 0)
@@ -78,15 +87,16 @@ export class Rail {
       .multiplyScalar(distance)
       .add(this.target)
     lens.lookAt(this.target)
-    lens.quaternion.slerp(this.straight, 1 - t)
+    lens.quaternion.slerp(this.straight, 1 - ramp(0, 0.65, f.p))
+    lens.rotateZ(f.bank)
     lens.clearViewOffset()
     lens.updateMatrixWorld()
     this.projection.copy(this.target).project(lens)
     const x0 = (anchor.x - origin.x) / scale.x,
       y0 = (anchor.y - origin.y) / scale.y
     this.center.set(
-      mix(x0, portrait ? 0.5 : 0.686 + 0.019 * close, t),
-      mix(y0, portrait ? 0.685 + (0.047 + 0.01 * this.tight) * close : 0.508, t),
+      mix(x0, portrait ? 0.5 : 0.536, ramp(0.18, 0.96, f.p)),
+      mix(y0, portrait ? 0.717 : 0.489, t),
     )
     const offsetX = 0.5 + 0.5 * this.projection.x - this.center.x
     const offsetY = this.center.y - 0.5 - 0.5 * this.projection.y
@@ -99,13 +109,13 @@ export class Rail {
       10000,
     )
 
-    // Track the light's projected centre as the virtual camera leaves
-    // Blender's starting lens. The 3D geometry and the supplied view align.
-    const zoom = ((original.length() / distance) * Math.tan(0.5 * fov0)) / Math.tan(0.5 * fov)
-    const w = scale.x / zoom,
-      h = scale.y / zoom
-    this.crop.set(anchor.x - w * this.center.x, anchor.y - h * this.center.y, w, h)
+    this.lamp.copy(this.center)
+    this.lampRadii.set(0.18 / aspect, 0.211).divideScalar(2 * Math.tan(fov * 0.5) * distance)
+    // The far edge of the lacquered table determines the baseline
+    // of both the headline and its reflection as the camera rises.
+    this.projection.set(-0.798, -0.453, 2.6995).project(lens)
+    const surface = origin.y + scale.y * (0.5 + 0.5 * this.projection.y)
     const titleWidth = Math.min(portrait ? 0.7 : 0.319, 0.43 / aspect)
-    this.title.set(origin.x + scale.x * 0.5, water, scale.x * titleWidth, scale.y * 0.016)
+    this.title.set(origin.x + scale.x * 0.5, surface, scale.x * titleWidth, scale.y * 0.016)
   }
 }

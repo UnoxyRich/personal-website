@@ -1,9 +1,13 @@
+uniform bool uDirect;
 uniform float uRatio;
 uniform float uTime;
 uniform float uLight;
 uniform float uMacro;
 uniform int uZone;
+uniform int uRegion;
+uniform int uSelected;
 uniform sampler2D uProbe;
+uniform sampler2D uWashi;
 varying vec3 p;
 varying vec3 n;
 varying vec3 bary;
@@ -55,19 +59,19 @@ void main(){
   float light=0.;
   vec3 shade;
   if(uZone==1){
-    vec2 roll=vec2(atan(p.z,p.x)*.0905,p.y);
-    float pulp=fbm(roll*vec2(539.,526.));
-    float threads=noise(roll*vec2(2419.,351.));
-    float ridge=cos(roll.x*2366.+.36*smoke);
-    float fall=pow(abs(p.y-.008)/.123,1.85);
-    float hot=clamp(1.-fall*.82-11.7*(radial-.083)-.129*pow(1.-dot(flatN,eye),2.),0.,1.);
-    float grain=.122*(pulp-.5)+.066*(fiber-.5)+.041*(threads-.5)+.016*ridge;
-    float rails=.22*exp(-abs(p.y-.105)*187.)+.24*exp(-abs(p.y+.104)*187.);
-    shade=mix(vec3(.909,.363,.107),vec3(1.234,.941,.782),hot);
-    shade+=vec3(.06,.046,.016)*(cell-.5)+grain;
-    shade*=flicker*(1.-rails);
-    shade+=vec3(.011,.085,.098)*smoothstep(.74,1.,hot);
-    light=.58+.225*hot;
+    // Six original Cycles emission bakes share a strip. Reconstruct
+    // the local planar UV from the radius of each folded paper face.
+    float theta=atan(-p.z,p.x)-.213;
+    float facet=floor(theta*.95492966);
+    float offset=theta-(facet+.5)*1.04719755;
+    float across=.5+sin(offset)*radial/.095;
+    vec2 paper=vec2((facet+across)/6.,(p.y+.108)/.223);
+    // Use the physical pixel footprint so crossing atan's branch cut
+    // never drags a bright mip across the seams of the six faces.
+    float footprint=(float(textureSize(uWashi,0).y)/.223)*max(length(dFdx(p)),length(dFdy(p)));
+    vec3 emission=textureLod(uWashi,paper,log2(max(1.,footprint))).rgb;
+    shade=emission*vec3(1.,.979,.994)*flicker;
+    light=.41+.21*emission.g;
   }else{
     float patina=smoothstep(.29,.69,.52*cell+.36*smoke+.12*fiber);
     float polish=uZone==2?.85:uZone==5?.63:.23;
@@ -96,8 +100,14 @@ void main(){
       shade=shade*.426+oxide*smoothstep(.0,.8,N.y)*(.57+.35*moon);
       shade+=.008*fiber+blue*.037*rim;
     }
-    if(uZone==5)shade+=warm*.249*(.73+.27*cell);
-    if(uZone==3)shade=shade*(.81+.21*moon)+blue*(.064*rim+.023*moon);
+    shade*=vec3(.59,.446,.329);
+    if(uZone==4){
+      shade+=vec3(.134,.123,.112)*(.29+.87*cell)*max(0.,N.y)*(.53+.68*moon);
+      shade+=vec3(.079,.08,.088)*max(0.,N.y)*smoothstep(.12,.19,p.y)*smoothstep(.43,.649,cell);
+      shade+=warm*1.05*exp(-abs(p.y-.126)*390.)*max(0.,-N.y);
+    }
+    if(uZone==5)shade+=warm*.248*(.73+.27*cell);
+    if(uZone==3)shade=shade*(.46+.21*moon)+blue*(.031*rim+.018*moon);
     light=.27*halo;
   }
 
@@ -125,5 +135,10 @@ void main(){
     vec3 metallic=mix(vec3(.81,.905,.978),vec3(1.,.649,.31),(1.-smoothstep(.218,.26,p.y)));
     shade+=inspect*(metallic*wire*(.21+.37*coverage)+blue*(.17*rim+.054));
   }
-  gl_FragColor=vec4(mix(surface,shade,finish),.316+.684*light*finish);
+  vec3 outputColor=mix(surface,shade,finish);
+  if(uSelected>=0){
+    if(uSelected!=uRegion)outputColor*=.54;
+    else outputColor+=vec3(1.,.47,.21)*(.34*wire+.085);
+  }
+  gl_FragColor=vec4(outputColor,uDirect?1.:.316+.684*light*finish);
 }

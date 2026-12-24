@@ -1,44 +1,41 @@
-// Four inspections of the same physical object on a reversible camera rail.
+import { cubicBezier, eases } from 'animejs/easings'
+
 export const clamp = (v: number) => Math.min(1, Math.max(0, v))
 export const mix = (from: number, to: number, t: number) => from + (to - from) * t
 export function ramp(a: number, b: number, value: number) {
   const t = clamp((value - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
-export const stops = [0.22, 0.46, 0.71, 1] as const
-export const labels = ['Assembly', 'Topology', 'Precision', 'Scale'] as const
 
+// Sample the three curves from the same scroll coordinate. The eye moves
+// forward first, rises through the open screen, then turns past the lantern.
+const push = cubicBezier(0.28, 0.12, 0.425, 1)
+const follow = cubicBezier(0.45, 0, 0.38, 1)
+const sine = eases.inOutSine
 export function score(p: number) {
-  const at = (a: number, b: number) => ramp(a, b, p)
-  const hold = (a: number, b: number, c: number, d: number) => at(a, b) * (1 - at(c, d))
-  const copy = [
-    1 - at(0.012, 0.076),
-    hold(0.125, 0.191, 0.264, 0.333),
-    hold(0.351, 0.418, 0.505, 0.57),
-    hold(0.591, 0.666, 0.756, 0.821),
-    at(0.864, 0.96),
-  ]
-  const subject = p < 0.11 ? -1 : p < 0.34 ? 0 : p < 0.584 ? 1 : p < 0.852 ? 2 : 3
-  const light = 1 - hold(0.26, 0.425, 0.516, 0.73)
-  const opening = 1 - at(0.06, 0.172)
-  const arrival = at(0.043, 0.22)
-  const second = at(0.22, 0.46),
-    third = at(0.46, 0.71),
-    last = at(0.71, 1)
-  const zoom = at(0, 0.22)
+  const arrival = sine(p)
+  const travel = push(p)
+  const lean = sine(clamp(p / 0.37))
+  const swing = follow(clamp((p - 0.39) / 0.61))
+  const rise = sine(clamp((p - 0.24) / 0.68))
   return {
     p,
-    copy,
-    subject,
-    light,
-    opening,
     arrival,
-    distance: Math.pow(0.897, second) * Math.pow(0.628, third) * Math.pow(1.82, last),
-    zoom,
-    yaw: 0.47 * arrival + 1.58 * second + 1.88 * third + (2 * Math.PI - 3.93) * last,
-    pitch: -0.059 + 0.216 * arrival - 0.394 * second + 0.597 * third - 0.395 * last,
-    targetY: -0.006 * arrival + 0.021 * second + 0.162 * third - 0.187 * last,
-    close: third - last,
+    travel,
+    copy: [1 - ramp(0.02, 0.19, p), ramp(0.686, 0.917, p)],
+    distance: Math.pow(0.86, travel),
+    yaw: -0.213 * lean + 0.751 * swing,
+    pitch: -0.041 * lean + 0.257 * rise,
+    bank: -0.016 * Math.sin(lean * Math.PI) + 0.023 * Math.sin(swing * Math.PI),
+    targetY: -0.006 * arrival,
+    close: 0,
   }
 }
 export type Frame = ReturnType<typeof score>
+
+// A complete material inspection takes eleven seconds and needs no scroll.
+// Allow time to read both surfaces between the two traveling sweeps.
+export function finishAt(time: number) {
+  const t = time % 11
+  return 1 - ramp(1.9, 4.85, t) * (1 - ramp(6.7, 9.8, t))
+}

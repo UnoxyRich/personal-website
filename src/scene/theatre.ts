@@ -14,8 +14,10 @@ import {
   type Group,
 } from 'three'
 import type { Lantern, Library } from './geometry.ts'
-import { courtyard, globals, lantern, type Globals } from './world.ts'
+import { courtyard, garden, globals, lantern, leafBudget, type Globals } from './world.ts'
+import { Mirror, surfaceUniforms, waves } from './mirror.ts'
 import { lettering, Rail } from './opening.ts'
+import { anchors, markers } from './labels.ts'
 import { type Frame } from '../timeline.ts'
 import postVertex from './glsl/post.vert?raw'
 import glowShader from './glsl/glow.frag?raw'
@@ -50,12 +52,21 @@ export class Theatre {
   private screen: Mesh<PlaneGeometry, ShaderMaterial>
   private bloom: ShaderMaterial
   private finish: ShaderMaterial
-  private compact = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4
+  private compact: boolean
   private width = 0
   private height = 0
   private portrait = false
+  private trees: Group
+  private optimizedMarkers: ReturnType<typeof anchors>
+  private referenceMarkers?: ReturnType<typeof anchors>
+  private annotate = markers(
+    document.querySelector<SVGSVGElement>('.leaders')!,
+    Array.from(document.querySelectorAll<HTMLElement>('[data-part]')),
+  )
   private detail = 1
-  private warmed = false
+  private low: boolean
+  private dirty = true
+  private mirror: Mirror
   private slowFrames = 0
   private asset: Group
   private reference?: Group
@@ -78,12 +89,18 @@ export class Theatre {
       this.first.texture.type = HalfFloatType
       this.second.texture.type = HalfFloatType
     }
-    this.film.samples = this.compact ? 0 : 4
+    this.compact = lib.compact
+    this.low = lib.compact
     container.append(this.renderer.domElement)
     const u = (this.uniforms = globals(lib))
     this.rail = new Rail(lib.lantern.view)
     this.asset = lantern(lib.lantern, u)
-    this.world.add(courtyard(lib, u), this.asset)
+    this.optimizedMarkers = anchors(lib.lantern)
+    this.trees = garden(lib, u)
+    this.world.add(courtyard(lib, u), this.trees, this.asset)
+    this.power(this.low)
+    const surface = surfaceUniforms(this.rail, this.pointer)
+    this.mirror = new Mirror(this.world, u, surface)
     const word = lettering(document.querySelector('h1')!.textContent!)
     this.bloom = new ShaderMaterial({
       vertexShader: postVertex,
@@ -94,7 +111,7 @@ export class Theatre {
     })
     this.finish = new ShaderMaterial({
       vertexShader: postVertex,
-      fragmentShader: gradeShader.replace('#include <waterline>', openingShader),
+      fragmentShader: gradeShader.replace('#include <waterline>', waves(openingShader)),
       depthTest: false,
       depthWrite: false,
       uniforms: {
@@ -102,12 +119,9 @@ export class Theatre {
         uSource: { value: this.film.texture },
         uDepth: { value: this.film.depthTexture },
         uGlow: { value: this.second.texture },
-        uSize: { value: new Vector2() },
+        ...surface,
         uPortrait: { value: 0 },
         uText: { value: 0 },
-        uPointer: { value: this.pointer },
-        uCrop: { value: this.rail.crop },
-        uTitle: { value: this.rail.title },
         uType: { value: word.texture },
         uInk: {
           value: new Vector2(
@@ -122,9 +136,51 @@ export class Theatre {
     this.frame.add(this.screen)
   }
 
+  // The nine views share the existing WebGL context. Reuse the real
+  // lantern set in tile 03, with the text and final grade turned off.
+  gallery(host: HTMLElement) {
+    const renderer = this.renderer
+    const parent = renderer.domElement.parentElement!
+    const u = this.uniforms
+    const eye = new PerspectiveCamera(0, 4272 / 2880, 0.02, 80)
+    const rail = new Rail(this.rail.view)
+    rail.resize(4272 / 2880, false)
+    host.append(renderer.domElement)
+    renderer.setScissorTest(true)
+    const selected = u.uSelected.value
+    u.uSelected.value = -1
+    u.uDirect.value = true
+    return {
+      renderer,
+      original: (frame: Frame, x: number, y: number, wire: boolean) => {
+        u.uArrival.value = 0
+        u.uLight.value = wire ? 0 : 1
+        u.uMacro.value = 0
+        rail.place(eye, frame, 0, x * 1.75, y * 1.75)
+        const frameValues = this.rail.frame.clone()
+        const titleValues = this.rail.title.clone()
+        this.rail.frame.copy(rail.frame)
+        this.rail.title.copy(rail.title)
+        this.mirror.render(renderer, this.world, eye)
+        renderer.setRenderTarget(null)
+        renderer.render(this.world, eye)
+        this.rail.frame.copy(frameValues)
+        this.rail.title.copy(titleValues)
+      },
+      release: () => {
+        renderer.setScissorTest(false)
+        renderer.setClearColor(0x000000)
+        parent.append(renderer.domElement)
+        u.uSelected.value = selected
+        u.uDirect.value = false
+        this.resize(parent.clientWidth, parent.clientHeight, matchMedia('(max-aspect-ratio: 11/10)').matches)
+      },
+    }
+  }
   compare(original?: Lantern) {
     if (original && !this.reference) {
       this.reference = lantern(original, this.uniforms)
+      this.referenceMarkers = anchors(original)
       this.world.add(this.reference)
     }
     if (this.reference) this.reference.visible = !!original
@@ -134,14 +190,32 @@ export class Theatre {
     this.offset = radians
   }
   hitsLamp(x: number, y: number) {
-    const uv = this.rail.crop
-    const dx = (uv.x + uv.z * x - 0.68446) / Math.max(0.038, (uv.z * 22) / this.width)
-    const dy = (uv.y + uv.w * (1 - y) - 0.633) / Math.max(0.084, (uv.w * 22) / this.height)
+    const { lamp, lampRadii } = this.rail
+    const dx = (x - lamp.x) / Math.max(lampRadii.x, 22 / this.width)
+    const dy = (1 - y - lamp.y) / Math.max(lampRadii.y, 22 / this.height)
     return dx * dx + dy * dy < 1
   }
   ripple(x: number, y: number) {
-    const uv = this.rail.crop
+    const uv = this.rail.frame
     this.pointer.set(uv.x + uv.z * x, uv.y + uv.w * (1 - y))
+  }
+  power(low: boolean) {
+    this.low = low
+    this.uniforms.uLow.value = low
+    leafBudget(this.trees, low)
+    const samples = this.compact || low ? 0 : 4
+    if (this.film.samples !== samples) this.film.dispose()
+    this.film.samples = samples
+    this.detail = 1
+    this.slowFrames = 0
+    if (this.width) this.resize(this.width, this.height, this.portrait)
+  }
+  get budget() {
+    const { width, height } = this.renderer.domElement
+    return { low: this.low, width, height }
+  }
+  select(part: number) {
+    this.uniforms.uSelected.value = part
   }
   measure(seconds: number) {
     if (this.detail < 0.7) return
@@ -158,14 +232,16 @@ export class Theatre {
     this.height = height
     this.portrait = portrait
     this.rail.resize(width / height, portrait, height)
-    const budget = this.compact ? 1520000 : 3220000
+    this.dirty = true
+    const budget = this.low ? 921600 : this.compact ? 1520000 : 3220000
     const ratio =
       this.detail * Math.min(Math.max(1.3, devicePixelRatio), 2, Math.sqrt(budget / (width * height)))
-    const w = Math.round(width * ratio),
-      h = Math.round(height * ratio)
+    const w = Math.max(1, Math.floor(width * ratio)),
+      h = Math.max(1, Math.floor(height * ratio))
     this.uniforms.uRatio.value = ratio
     this.renderer.setSize(w, h, false)
     this.film.setSize(w, h)
+    this.mirror.resize(w, h)
     this.first.setSize(Math.ceil(w / 5), Math.ceil(h / 5))
     this.second.setSize(this.first.width, this.first.height)
     this.finish.uniforms.uSize.value.set(w, h)
@@ -175,19 +251,22 @@ export class Theatre {
     const u = this.uniforms
     u.uTime.value = time
     u.uLight.value = light
-    u.uOpening.value = f.opening * light
     u.uName.value = headline
     u.uArrival.value = f.arrival
     u.uMacro.value = f.close
     this.rail.place(this.lens, f, this.offset, mouseX, mouseY)
-    this.finish.uniforms.uText.value = Math.max(f.copy[1], f.copy[2], f.copy[3], f.copy[4])
-    const renderer = this.renderer
-    // Warm the real passes once, then skip drawing the scene underneath
-    // a fully opaque opening. Water and reflected type continue to move.
-    if (this.warmed && u.uOpening.value === 1 && u.uName.value === 1) {
-      renderer.render(this.frame, this.flat)
-      return
+    this.finish.uniforms.uText.value = f.copy[1]
+    if (f.copy[1] > 0) {
+      this.annotate(
+        this.lens,
+        u.uSelected.value,
+        this.dirty || f.copy[1] < 1,
+        this.reference?.visible ? this.referenceMarkers! : this.optimizedMarkers,
+      )
+      this.dirty = false
     }
+    const renderer = this.renderer
+    this.mirror.render(renderer, this.world, this.lens)
     renderer.setRenderTarget(this.film)
     renderer.render(this.world, this.lens)
     this.screen.material = this.bloom
@@ -202,6 +281,5 @@ export class Theatre {
     this.screen.material = this.finish
     renderer.setRenderTarget(null)
     renderer.render(this.frame, this.flat)
-    this.warmed = true
   }
 }

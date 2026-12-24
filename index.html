@@ -16,7 +16,6 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta name="twitter:card" content="summary" />
-    <link rel="preload" as="image" type="image/webp" href="./koyo/03-blue-hour.webp" fetchpriority="high" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
     <title>Koyo — UnoxyRich · AI for 3D game environments</title>
@@ -32,11 +31,33 @@
         </svg>
         UnoxyRich
       </a>
-      <button id="index-open" class="index-open interactive" aria-haspopup="dialog" aria-controls="index">
-        Study index <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 6H25M1 12H25" /></svg>
-      </button>
+      <div class="interactive header-tools">
+        <button
+          id="scenes-open"
+          aria-haspopup="dialog"
+          aria-controls="scenes"
+          aria-label="Explore all nine Kōyō scenes"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M1 1h7v7H1ZM12 1h7v7h-7ZM1 12h7v7H1ZM12 12h7v7h-7Z" />
+          </svg>
+          <span>Scenes <sup>09</sup></span>
+        </button>
+        <button
+          id="index-open"
+          class="index-open"
+          aria-label="Display settings"
+          aria-haspopup="dialog"
+          aria-controls="index"
+        >
+          <svg viewBox="0 0 24 22" aria-hidden="true">
+            <path d="M1 6h5m5 0h12M1 16h12m5 0h5" />
+            <circle cx="8.5" cy="6" r="2.5" />
+            <circle cx="15.5" cy="16" r="2.5" />
+          </svg>
+        </button>
+      </div>
     </header>
-
     <main id="story">
       <section id="opening" class="passage intro">
         <div class="title">
@@ -44,59 +65,53 @@
         </div>
         <p>We use AI to design realistic 3D environments for games.</p>
       </section>
-      <section id="assembly" class="passage">
-        <span class="chapter">01 <i></i> AI-assisted modeling</span>
-        <h2>76 parts</h2>
-        <p>
-          We used AI to script a single Blender export for the entire lantern. It turns curves and bevels into
-          triangles and keeps every bell, link and paper screen aligned around one pivot.
-        </p>
-        <span class="hint interactive"
-          ><svg viewBox="0 0 28 22" aria-hidden="true">
-            <path
-              d="M11 17c-5.5-.6-9-2.6-9-5.3C2 8.5 7.4 6 14 6s12 2.5 12 5.7c0 2.2-2.8 4.2-7.1 5.1M8 13.6l3.4 3.6L7 20M14 1v9"
-            /></svg
-          >Drag sideways or use ← → to orbit</span
-        >
-      </section>
-      <section id="topology" class="passage">
-        <span class="chapter">02 <i></i> Triangle reduction</span>
-        <h2>75.9% fewer</h2>
-        <p>
-          We cut each chain link from 880 triangles to 192 and rebuilt six washi panels on a coarser grid. The
-          whole lantern dropped from 40,928 triangles to 9,864.
-        </p>
-        <button class="action interactive" id="compare" aria-pressed="false">
-          <svg viewBox="0 0 26 22" aria-hidden="true"><path d="M2 7h21l-5-5M24 15H3l5 5" /></svg>
-          <span>Show source mesh · 40,928</span>
-        </button>
-      </section>
-      <section id="precision" class="passage">
-        <span class="chapter">03 <i></i> Mean silhouette overlap</span>
-        <h2>99.58%</h2>
-        <p>
-          We trained a Gaussian process on 144 views of the chain to tune each link’s shape. Across 72 test
-          views of the lantern, that cut mismatched pixels by 25% at the same triangle count.
-        </p>
-        <button class="action interactive audit-open" aria-haspopup="dialog" aria-controls="audit">
-          Inspect 72 views
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
-        </button>
-        <a class="fallback-data" href="./koyo/measurements.json" download="Koyo-measurements.json"
-          >Download measurements</a
-        >
-      </section>
-      <section id="scale" class="passage">
-        <span class="chapter">04 <i></i> Research direction</span>
-        <h2>Scene scale</h2>
-        <p>
-          The compressed lantern shrank from 139.2 to 35.6 KiB. Can AI distribute a triangle budget across
-          thousands of objects as the game camera moves, without visible jumps in detail?
-        </p>
-        <button class="action interactive audit-open" aria-haspopup="dialog" aria-controls="audit">
-          View measurements
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
-        </button>
+      <section id="assembly" class="passage" aria-labelledby="result-heading">
+        <div class="findings">
+          <span class="chapter">Kōyō <i></i> Lantern study</span>
+          <h2 id="result-heading">75.9% fewer <em>triangles</em></h2>
+          <p class="totals">40,928 <span>→</span> 9,864 <b>·</b> 76 parts</p>
+          <p>
+            We cut each link from 880 triangles to 192. A Gaussian process guided 64 design tests across 144
+            angles. The lantern kept <strong>99.58% silhouette overlap</strong> across 72 new views.
+          </p>
+          <h3>On low-end GPUs</h3>
+          <p>
+            The GPU draws 31,064 fewer triangles per lantern. Low power mode halves the triangles in 64,320
+            leaves and caps the render at 0.92 megapixels to cut shading work.
+          </p>
+          <div class="study-links interactive">
+            <button class="action audit-open" aria-haspopup="dialog" aria-controls="audit">
+              View 72 tests
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
+            </button>
+            <button id="compare" class="action" aria-pressed="false">
+              <span>Show source</span
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8H21L16 3M22 16H3L8 21" /></svg>
+            </button>
+          </div>
+          <a class="fallback-data" href="./koyo/measurements.json" download="Koyo-measurements.json"
+            >Download measurements</a
+          >
+        </div>
+        <svg class="leaders" aria-hidden="true"></svg>
+        <aside class="parts" aria-label="Original and optimized triangle counts for all 76 parts">
+          <h3>Triangles <span>Original → optimized</span></h3>
+          <button data-part="chain" aria-pressed="false">
+            <span>Forged chain</span><small>15,840 <i>→</i> 3,456</small>
+          </button>
+          <button data-part="eaves" aria-pressed="false">
+            <span>Roof &amp; bells</span><small>5,568 <i>→</i> 2,616</small>
+          </button>
+          <button data-part="paper" aria-pressed="false">
+            <span>Washi paper</span><small>13,824 <i>→</i> 864</small>
+          </button>
+          <button data-part="frame" aria-pressed="false">
+            <span>Bronze frame</span><small>1,752 <i>→</i> 1,752</small>
+          </button>
+          <button data-part="lotus" aria-pressed="false">
+            <span>Lotus base</span><small>3,944 <i>→</i> 1,176</small>
+          </button>
+        </aside>
       </section>
     </main>
 
@@ -106,32 +121,76 @@
         <span>Scroll to inspect</span>
       </button>
       <div class="bottom-controls">
-        <button class="display" id="display" aria-label="Render in color" title="Render in color">
+        <button
+          id="power"
+          class="study-control"
+          aria-label="Low power"
+          title="Low power"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 4 14h7l-1 8 10-12h-7Z" /></svg
+          ><span>Low power</span>
+        </button>
+        <button id="cycle" class="study-control" aria-label="Pause mesh cycle">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="pause" d="M8 4V20M16 4V20" />
+            <path class="play" d="M6 4 20 12 6 20Z" />
+          </svg>
+          <span>Pause cycle</span>
+        </button>
+        <button class="display" id="display" aria-label="View wireframe" title="View wireframe">
           <svg viewBox="0 0 26 26" aria-hidden="true">
             <path d="M13 1 24 7V19L13 25 2 19V7Z M2 7 13 13 24 7 M13 13V25" />
-            <path class="inside" d="M2 19 13 13 13 1M13 13 24 19" />
+            <path class="inside" d="M2 19 13 13 24 19" />
           </svg>
-          <span>Render</span>
+          <span>Wireframe</span>
         </button>
-        <nav class="marker" aria-label="Jump to a chapter"></nav>
       </div>
     </footer>
 
     <dialog id="index" aria-labelledby="index-title">
       <div class="index-head">
-        <span id="index-title">Study index</span>
-        <button class="close" id="index-close" aria-label="Close study index" autofocus>
+        <span id="index-title">Display settings</span>
+        <button class="close" id="index-close" aria-label="Close settings" autofocus>
           Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
         </button>
       </div>
-      <nav class="index-list" aria-label="Lantern study"></nav>
-      <button id="motion">
-        <svg viewBox="0 0 28 22" aria-hidden="true">
-          <path d="M1 11H8 M5 6H10 M5 16H10" />
-          <circle cx="18" cy="11" r="8" />
-        </svg>
-        <span>Reduce motion</span>
-      </button>
+      <div class="settings">
+        <h2>Playback</h2>
+        <button id="motion" aria-pressed="false"><span>Reduce motion</span><b>Off</b></button>
+        <p>Skip the flight, moving reflections and automatic wireframe cycle.</p>
+        <button id="budget" aria-pressed="false"><span>Low power</span><b>Off</b></button>
+        <p>
+          We draw 64,320 leaves in three batches per pass. Low power halves the triangles per leaf, limits the
+          render to 921,600 pixels and cuts blur samples from 16 to 6.
+        </p>
+        <p id="live-budget"></p>
+      </div>
+    </dialog>
+    <dialog id="scenes" aria-labelledby="scenes-title">
+      <div class="index-head">
+        <h2 id="scenes-title">Kōyō <small>09 scenes</small></h2>
+        <button class="close" id="scenes-close" aria-label="Close scenes" autofocus>
+          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
+        </button>
+      </div>
+      <div class="gallery-stage" aria-hidden="true"></div>
+      <nav class="scene-list" aria-label="Choose a Blender scene"></nav>
+      <div class="scene-take" hidden>
+        <div class="scene-view" role="img" aria-label="Interactive 3D scene. Drag to move the camera."></div>
+        <div class="scene-nav">
+          <button id="all-scenes">All scenes</button>
+          <span class="view-stats"></span>
+          <button id="view-mesh" aria-pressed="false">Wireframe</button>
+          <button id="view-prev" aria-label="Previous scene">
+            <svg viewBox="0 0 28 20"><path d="M27 10H1L10 1M1 10L10 19" /></svg>
+          </button>
+          <button id="view-next" aria-label="Next scene">
+            <svg viewBox="0 0 28 20"><path d="M1 10H27L18 1M27 10L18 19" /></svg>
+          </button>
+        </div>
+      </div>
+      <output class="scene-status" aria-live="polite"></output>
     </dialog>
     <dialog id="audit" aria-labelledby="audit-title">
       <div class="index-head">

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { Journey, WheelGesture, positions } from '../src/chapters.ts'
+import { Journey, WheelGesture } from '../src/chapters.ts'
 
 test('One wheel or trackpad impulse selects one stop, even with a long momentum tail', () => {
   const gate = new WheelGesture()
@@ -11,28 +11,27 @@ test('One wheel or trackpad impulse selects one stop, even with a long momentum 
   assert.equal(gate.push(-26, (t += 210)), -1)
 })
 
-test('Four short gestures reach the final view and four gestures reverse the path', () => {
+test('One gesture reaches all the labels and another reverses the full flight', () => {
   const j = new Journey()
   for (const sign of [1, -1]) {
-    for (const stop of (sign > 0 ? positions : positions.toReversed()).slice(1)) {
-      j.step(sign, false)
-      let frames = 0
-      while (j.active && frames++ < 120) {
-        const before = j.position
-        j.tick(1 / 60, false)
-        const amount = (j.position - before) * sign
-        assert.ok(amount >= 0 && amount < 0.006)
-      }
-      assert.equal(j.position, stop)
+    j.step(sign, false)
+    let frames = 0
+    while (j.active && frames++ < 135) {
+      const before = j.position
+      if (frames === 39) j.step(sign, false)
+      j.tick(1 / 60, false)
+      const amount = (j.position - before) * sign
+      assert.ok(amount >= 0 && amount < 0.011)
     }
+    assert.equal(j.position, sign === 1 ? 1 : 0)
+    assert.ok(frames > 115 && frames < 135)
   }
 })
 
-test('You can hold the camera, turn back mid-gesture, and step instantly in reduced motion', () => {
+test('The flight can pause, reverse mid-gesture, and skip motion on demand', () => {
   const j = new Journey()
-  j.sync(positions[1])
   j.step(1, false)
-  j.tick(0.6, false)
+  j.tick(0.8, false)
   const interim = j.position
   j.press(1, 300)
   j.tick(1, false)
@@ -41,16 +40,16 @@ test('You can hold the camera, turn back mid-gesture, and step instantly in redu
   j.step(-1, false)
   j.tick(0.05, false)
   assert.ok(j.position < interim)
-  j.tick(2, false)
-  assert.equal(j.position, positions[1])
+  j.tick(3, false)
+  assert.equal(j.position, 0)
   j.press(1, 450)
   j.drag(1, 378, 800)
   const dragged = j.position
   j.tick(0.1, false)
   assert.equal(j.position, dragged)
   j.release(1, false)
-  j.tick(2, false)
-  assert.equal(j.position, positions[2])
-  j.step(1, true)
-  assert.equal(j.position, positions[3])
+  j.tick(3, false)
+  assert.equal(j.position, 1)
+  j.step(-1, true)
+  assert.equal(j.position, 0)
 })

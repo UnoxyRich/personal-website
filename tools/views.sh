@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 specimen="${3:-public/koyo}/views"
 scratch="${4:-$(mktemp -d)}"
 if [[ -z "${4:-}" ]]; then trap 'rm -rf "$scratch"' EXIT; fi
-mkdir -p "$specimen"
+mkdir -p "$specimen/preview"
 keys=(01 02 04 05 06 07 08 09)
 for id in "${keys[@]}"; do
   if [[ ! -f "$scratch/$id/scene.json" ]]; then
@@ -20,5 +20,9 @@ for id in "${keys[@]}"; do
   size=(2304 0)
   if [[ "$id" == "04" || "$id" == "06" ]]; then size=(0 2304); fi
   cwebp -quiet -sharp_yuv -m 6 -q 93 -resize "${size[@]}" "$2/$id-$light.png" -o "$specimen/$id.webp"
+  thumb=(768 0)
+  if [[ "$id" == "04" || "$id" == "06" ]]; then thumb=(0 768); fi
+  cwebp -quiet -sharp_yuv -m 6 -q 89 -resize "${thumb[@]}" "$2/$id-$light.png" -o "$specimen/preview/$id.webp"
+  cwebp -quiet -sharp_yuv -m 6 -q 88 -resize "${thumb[@]}" "$scratch/$id/light.png" -o "$specimen/preview/$id-back.webp"
 done
 node tools/views.mjs "$scratch" "$specimen" "${keys[@]}"

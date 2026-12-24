@@ -1,19 +1,16 @@
-uniform sampler2D uProbe;
+uniform bool uDirect;
+uniform sampler2D uHorizon;
 uniform float uLight;
-uniform float uArrival;
-uniform float uTime;
-uniform float uMacro;
 varying vec2 capture;
-varying vec3 point;
+varying vec3 direction;
 void main(){
-  vec2 uv=capture;
-  float behind=length(point);
-  float blur=mix(.31,.972,uArrival)+1.156*uMacro;
-  vec3 shade=textureLod(uProbe,uv,blur).rgb;
-  vec3 mist=vec3(.048,.092,.159)*smoothstep(.19,7.,behind);
-  float bright=dot(shade,vec3(.55,.34,.11));
-  shade=shade*vec3(1.16,.966,1.)+mist*.52+vec3(.008,.011,.021);
-  shade+=vec3(.14,.041,.012)*pow(max(bright,.0),.5);
-  shade=mix(vec3(.71,.784,.877)*dot(shade,vec3(.297,.567,.136))*.42,shade,uLight);
-  gl_FragColor=vec4(shade,0.);
+  vec3 sky=texture2D(uHorizon,capture,1.55).rgb;
+  // Distant mist hides the end of the garden and the floor/sky join.
+  vec3 d=normalize(direction);
+  float edge=smoothstep(.19,.41,abs(d.x))*smoothstep(.12,.98,-d.z);
+  float fog=1.-smoothstep(.055,.28,abs(d.y+.043));
+  vec3 haze=mix(vec3(.018,.038,.083),vec3(.172,.262,.363),smoothstep(-.24,.26,d.y));
+  sky=mix(sky,haze,clamp(fog*.86+edge*.3,0.,1.));
+  vec3 grey=vec3(.71,.784,.877)*dot(sky,vec3(.297,.567,.136))*.42;
+  gl_FragColor=vec4(mix(grey,sky,uLight),uDirect?1.:0.);
 }

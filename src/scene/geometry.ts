@@ -58,6 +58,9 @@ export async function texture(name: string) {
   return image
 }
 export async function loadGeometry(progress: () => void) {
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
+  const compact = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4 || memory <= 4
+  const lightMap = (name: string) => texture((compact ? 'compact/' : '') + name)
   const resolved = <T>(data: T) => {
     progress()
     return data
@@ -67,15 +70,15 @@ export async function loadGeometry(progress: () => void) {
     read('courtyard')
       .then((buffer) => new Uint16Array(buffer))
       .then(resolved),
-    texture('radiance').then(resolved),
-    texture('03-blue-hour').then(resolved),
+    lightMap('radiance').then(resolved),
+    lightMap('03-blue-hour').then(resolved),
     read('space').then(unpackSpace).then(resolved),
-    texture('canopy').then(resolved),
-    texture('horizon').then(resolved),
-    texture('washi').then(resolved),
-    texture('hall').then(resolved),
+    lightMap('canopy').then(resolved),
+    lightMap('horizon').then(resolved),
+    lightMap('washi').then(resolved),
+    lightMap('hall').then(resolved),
     document.fonts.load('500 260px Cormorant', 'KŌYŌ'),
   ])
-  return { lantern, ranges, radiance, opening, space, canopy, horizon, washi, hall }
+  return { lantern, ranges, radiance, opening, space, canopy, horizon, washi, hall, compact }
 }
 export type Library = Awaited<ReturnType<typeof loadGeometry>>

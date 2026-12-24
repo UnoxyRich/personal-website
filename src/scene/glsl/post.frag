@@ -9,6 +9,7 @@ uniform float uText;
 uniform float uPortrait;
 uniform float uArrival;
 uniform float uMacro;
+uniform bool uLow;
 varying vec2 coord;
 #include <waterline>
 float grain(vec2 uv){
@@ -21,23 +22,21 @@ float depth(vec2 uv){
 }
 void main(){
   vec2 uv=coord;
-  if(uOpening==1.&&uName==1.){
-    gl_FragColor=vec4(opening(vec3(0.),uv),1.);
-    return;
-  }
   vec2 texel=uRatio/uSize;
   vec4 c=texture2D(uSource,uv);
   float seed=grain(gl_FragCoord.xy);
   float z=depth(uv);
   float occ=.0;
   vec3 rgb=c.rgb;
-  float blur=mix(1.37,2.45+5.*uMacro,uArrival)*(.65+.35*uLight);
+  float blur=mix(.22,2.05+5.*uMacro,uArrival)*(.65+.35*uLight);
   float sum=1.;
   float silhouette=.0;
   vec2 axis=vec2(cos(seed*6.283),sin(seed*6.283));
   mat2 turn=mat2(-.73737,.67549,-.67549,-.73737);
+  int n=uLow?6:16;
   for(int i=0;i<16;i++){
-    float r=sqrt((float(i)+.5)/16.);
+    if(i>=n)break;
+    float r=sqrt((float(i)+.5)/float(n));
     axis=turn*axis;
     if(c.a<.12){
       vec2 st=uv+texel*blur*r*axis;
@@ -57,17 +56,17 @@ void main(){
   rgb*=1.-.044*occ;
   rgb+=vec3(.71,.833,.916)*silhouette*(1.-uLight);
   rgb+=texture2D(uGlow,uv).rgb*.36;
-  float edge=length((uv-vec2(mix(.614,.5,uPortrait),mix(.5,.61,uPortrait)))*vec2(1.,1.14));
-  rgb*=1.-.52*smoothstep(.257,.808,edge);
-  float shadow=1.-smoothstep(.207,.626,uv.x);
-  if(uPortrait>.5)shadow=1.-smoothstep(.299,.539,uv.y);
-  rgb=mix(rgb,vec3(.022,.024,.034),shadow*(.19+.71*uText));
+  float edge=length((uv-vec2(mix(.536,.5,uPortrait),mix(.5,.61,uPortrait)))*vec2(1.,1.14));
+  rgb*=1.-mix(.06,.52,uArrival)*smoothstep(.257,.808,edge);
+  float shadow=max(1.-smoothstep(.244,.448,uv.x),smoothstep(.638,.819,uv.x));
+  if(uPortrait>.5)shadow=max(1.-smoothstep(.424,.576,uv.y),.66*smoothstep(.195,.442,abs(uv.x-.5)));
+  rgb=mix(rgb,vec3(.022,.024,.034),shadow*(.12*uArrival+.75*uText)*(1.-smoothstep(.075,.25,c.a)));
   // Keep the light visible through the washi but shade behind navigation.
   rgb*=1.-.69*uMacro*(1.-uPortrait)*(1.-smoothstep(.074,.213,uv.y));
-  rgb*=1.-.61*smoothstep(.704,1.,abs(uv.y-.5)*2.);
+  rgb*=1.-mix(.05,.61,uArrival)*smoothstep(.704,1.,abs(uv.y-.5)*2.);
   vec3 hot=max(rgb-.824,vec3(.0));
   rgb=min(rgb,vec3(.824))+.186*(1.-exp(-hot*5.376));
   rgb+=(grain(gl_FragCoord.xy+floor(uTime*12.)*.13)-.5)*.019;
-  if(uOpening>0.||uName>0.)rgb=opening(rgb,uv);
+  if(uName>0.)rgb=lettering(rgb,uv);
   gl_FragColor=vec4(rgb,1.);
 }

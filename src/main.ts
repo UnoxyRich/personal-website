@@ -1,4 +1,5 @@
-import { clamp, labels, mix, ramp, score, stops } from './timeline.ts'
+import { clamp, finishAt, mix, ramp, score } from './timeline.ts'
+import { poses, rest } from './parts.ts'
 import { Journey, WheelGesture } from './chapters.ts'
 import { loadGeometry, loadSource } from './scene/geometry.ts'
 import { setupAudit } from './audit.ts'
@@ -8,6 +9,9 @@ const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.qu
 const body = document.body
 const stage = $('#stage')
 const menu = $<HTMLDialogElement>('#index')
+const scenes = $<HTMLDialogElement>('#scenes')
+const partButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-part]'))
+const playback = $<HTMLButtonElement>('#cycle')
 const audit = $<HTMLDialogElement>('#audit')
 const compare = $<HTMLButtonElement>('#compare')
 const advance = $('#advance')
@@ -19,7 +23,12 @@ const queries = {
   reduce: matchMedia('(prefers-reduced-motion: reduce)'),
 }
 let reduced = queries.reduce.matches
-let subject = -1
+let inspecting = false
+let paused = false
+let elapsed = 0
+let selected = -1
+const pose = { ...rest }
+let orbitTime = 0
 let target = 0
 let current = 0
 let time = 0
@@ -29,7 +38,7 @@ let override: { level: number; origin: number; from: number; strength: number } 
 let light = 0
 let angle = 0,
   angleTarget = 0
-let titleOpacity = 1
+
 let showingSource = false
 let engine: Theatre | undefined
 let suspended = false
@@ -68,7 +77,7 @@ function step(direction: number) {
 
 function controls() {
   const enabled = () =>
-    !!engine && !menu.open && !audit.open && !suspended && body.classList.contains('ready')
+    !!engine && !menu.open && !scenes.open && !audit.open && !suspended && body.classList.contains('ready')
   let startX = 0,
     startY = 0,
     startAngle = 0,
@@ -97,7 +106,7 @@ function controls() {
   addEventListener('keydown', (event) => {
     if (!enabled() || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
     const k = event.key
-    if ((k === 'ArrowLeft' || k === 'ArrowRight') && current > 0.11) {
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && current > 0.6) {
       event.preventDefault()
       angleTarget += ((k === 'ArrowLeft' ? -1 : 1) * Math.PI) / 12
       wake()
@@ -130,7 +139,7 @@ function controls() {
       axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
     }
     if (axis === 'x') {
-      if (current <= 0.11) return
+      if (current <= 0.6) return
       angleTarget = startAngle + (dx * 2 * Math.PI) / Math.max(360, innerWidth * 0.67)
       body.classList.add('orbiting')
     } else {
@@ -151,7 +160,7 @@ function controls() {
       current < 0.012 &&
       engine?.hitsLamp(startX / innerWidth, startY / innerHeight)
     ) {
-      path.go(stops[0], reduced)
+      path.go(1, reduced)
     }
     syncScroll()
     wake()
@@ -186,7 +195,7 @@ async function toggleSource(original: boolean) {
     }
   } else engine?.compare()
   compare.setAttribute('aria-pressed', String(original))
-  text.textContent = original ? 'Show optimized mesh · 9,864' : 'Show source mesh · 40,928'
+  text.textContent = original ? 'Use optimized' : 'Show source'
   wake()
 }
 
@@ -200,16 +209,60 @@ function resize() {
   const stillAtOldOffset = Math.abs(scrollY - Math.min(before * target, length)) < 2
   if (stillAtOldOffset && Math.abs(length / before - 1) > 0.065) scrollTo(0, Math.round(length * target))
   target = clamp(scrollY / length)
-  engine?.resize(stage.clientWidth, stage.clientHeight, queries.portrait.matches)
+  if (!scenes.open) engine?.resize(stage.clientWidth, stage.clientHeight, queries.portrait.matches)
+  if (menu.open) updatePower()
   wake()
 }
 
 function updateMotion() {
-  $('#motion span').textContent = reduced ? 'Use full motion' : 'Reduce motion'
+  motion.setAttribute('aria-pressed', String(reduced))
+  $('#motion b').textContent = reduced ? 'On' : 'Off'
+  paused = reduced
+  if (reduced) elapsed = orbitTime = 0
+  updatePlayback()
   document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
   wake()
 }
 
+function updatePower() {
+  if (!engine) return
+  const { low, width, height } = engine.budget
+  for (const id of ['#power', '#budget']) $(id).setAttribute('aria-pressed', String(low))
+  $('#budget b').textContent = low ? 'On' : 'Off'
+  $('#live-budget').textContent =
+    (low ? '785,124' : '1,570,248') + ' leaf triangles  ·  ' + width + ' × ' + height + ' px'
+}
+function changePower() {
+  if (!engine) return
+  engine.power(!engine.budget.low)
+  updatePower()
+  wake()
+}
+function updatePlayback() {
+  const title = paused ? 'Play mesh cycle' : 'Pause mesh cycle'
+  playback.setAttribute('aria-label', title)
+  playback.title = title
+  playback.classList.toggle('paused', paused)
+  $('#cycle span').textContent = paused ? 'Play cycle' : 'Pause cycle'
+}
+function lockFinish(level: number) {
+  if (inspecting) {
+    paused = true
+    updatePlayback()
+  }
+  override = { level, origin: current, from: light, strength: 0 }
+  wake()
+}
+function selectPart(index: number) {
+  selected = index
+  partButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)))
+  engine?.select(index)
+  if (selected >= 0 && !paused) {
+    paused = true
+    updatePlayback()
+  }
+  wake()
+}
 function setup() {
   // A browser may restore a pixel offset from the previous visit, including
   // an in-between frame with no caption. Only explicit chapter URLs skip Blue Hour.
@@ -217,45 +270,64 @@ function setup() {
   body.classList.add('playing')
   updateMotion()
   length = scrollRange()
-  const chapter = labels.findIndex((n) => location.hash === '#' + n.toLowerCase())
-  current = target = chapter < 0 ? 0 : stops[chapter]
+  current = target = ['#assembly', '#topology', '#scale', '#precision'].includes(location.hash) ? 1 : 0
   path.sync(current)
   scrollTo(0, Math.round(length * target))
   controls()
-  for (const nav of [$('.marker'), $('.index-list')]) {
-    labels.forEach((label, i) => {
-      const a = document.createElement('a')
-      a.href = '#' + label.toLowerCase()
-      a.setAttribute('aria-label', '0' + (i + 1) + ' ' + label)
-      a.dataset.label = label
-      a.style.setProperty('--order', String(i))
-      a.dataset.index = String(i)
-      if (nav.classList.contains('marker')) a.textContent = '0' + (i + 1)
-      else {
-        const number = document.createElement('small')
-        number.textContent = '0' + (i + 1)
-        a.append(number, label)
-      }
-      a.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-        event.preventDefault()
-        go(stops[i])
-      })
-      nav.appendChild(a)
-    })
-  }
+  $('#scenes-open').addEventListener('click', async () => {
+    if (!engine || scenes.open) return
+    scenes.showModal()
+    $('.scene-status').textContent = 'Loading the garden…'
+    try {
+      const { openCollection } = await import('./scene/collection.ts')
+      if (scenes.open) await openCollection(scenes, engine, () => reduced)
+    } catch (error) {
+      console.error(error)
+      $('.scene-status').textContent = 'Unable to load the scenes. Close and reopen to retry.'
+    }
+  })
+  $('#scenes-close').addEventListener('click', () => scenes.close())
+  scenes.addEventListener('close', wake)
+  $('#budget').addEventListener('click', changePower)
+  $('#power').addEventListener('click', changePower)
+  playback.addEventListener('click', () => {
+    if (reduced) {
+      reduced = false
+      updateMotion()
+    } else {
+      paused = !paused
+    }
+    if (!paused) {
+      if (selected >= 0) selectPart(-1)
+      if (override) elapsed = light > 0.5 ? 0 : 5.35
+      override = null
+    }
+    updatePlayback()
+    wake()
+  })
+  partButtons.forEach((button, i) =>
+    button.addEventListener('click', () => selectPart(selected === i ? -1 : i)),
+  )
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.open && !scenes.open && !audit.open) selectPart(-1)
+  })
   $('.brand').addEventListener('click', (e) => {
     if (!body.classList.contains('playing')) return
     e.preventDefault()
     go(0)
   })
   $('#index-open').addEventListener('click', () => {
+    updatePower()
     menu.showModal()
     wake()
   })
   menu.addEventListener('close', wake)
   $('#index-close').addEventListener('click', () => menu.close())
-  compare.addEventListener('click', () => toggleSource(!showingSource))
+  compare.addEventListener('click', () => {
+    const original = !showingSource
+    void toggleSource(original)
+    if (original) lockFinish(0)
+  })
   audit.addEventListener('close', wake)
   motion.addEventListener('click', () => {
     reduced = !reduced
@@ -266,19 +338,13 @@ function setup() {
     updateMotion()
   })
   advance.addEventListener('click', () => {
-    if (current >= 0.98) go(0)
-    else step(1)
+    go(inspecting ? 0 : 1)
   })
-  display.addEventListener('click', () => {
-    const level = light > 0.5 ? 0 : 1
-    // Re-enter the authored lighting gradually over the next scroll gesture.
-    override = { level, origin: current, from: light, strength: 0 }
-    wake()
-  })
+  display.addEventListener('click', () => lockFinish(light > 0.5 ? 0 : 1))
   addEventListener(
     'scroll',
     () => {
-      if (suspended) return
+      if (suspended || scenes.open) return
       if (sent >= 0 && Math.abs(scrollY - sent) <= 1) {
         sent = -1
         return
@@ -293,7 +359,7 @@ function setup() {
   addEventListener('resize', resize)
   document.addEventListener('visibilitychange', wake)
   addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || menu.open || audit.open || path.held) return
+    if (e.pointerType !== 'mouse' || menu.open || scenes.open || audit.open || path.held) return
     body.classList.toggle(
       'over-lamp',
       current < 0.012 && !!engine?.hitsLamp(e.clientX / innerWidth, e.clientY / innerHeight),
@@ -312,12 +378,13 @@ function setup() {
 }
 
 function wake() {
-  if (!cycle && engine && !suspended && !document.hidden && !audit.open) cycle = requestAnimationFrame(render)
+  if (!cycle && engine && !suspended && !document.hidden && !scenes.open && !audit.open)
+    cycle = requestAnimationFrame(render)
 }
 
 function render(now: number) {
   cycle = 0
-  if (!engine || suspended || document.hidden || audit.open) return
+  if (!engine || suspended || document.hidden || scenes.open || audit.open) return
   const delta = Math.min(0.06, (now - last) / 1000)
   last = now
   const follow = (source: number, end: number, speed: number) =>
@@ -330,30 +397,42 @@ function render(now: number) {
     path.sync(current)
   }
   const frame = score(current)
+  if (inspecting !== current >= 0.68) {
+    inspecting = current >= 0.68
+    body.classList.toggle('inspecting', inspecting)
+    body.classList.remove('over-lamp')
+    if (!inspecting) {
+      selectPart(-1)
+      if (showingSource) void toggleSource(false)
+      elapsed = orbitTime = 0
+      paused = reduced
+      updatePlayback()
+    }
+    advance.classList.toggle('return', inspecting)
+    $('#advance span').textContent = inspecting ? 'Back to Kōyō' : 'Scroll to inspect'
+  }
+  if (current > 0.989 && !paused && !reduced && !path.held && selected < 0 && !menu.open) {
+    elapsed += delta
+    orbitTime += delta
+  }
+  const auto = mix(1, finishAt(elapsed), frame.copy[1])
   if (override) {
-    const release = ramp(0, 0.058, Math.abs(current - override.origin))
+    const release = ramp(0, 0.22, Math.abs(current - override.origin))
     if (release === 1) override = null
     else {
-      override.strength = follow(override.strength, 1, 9)
-      light = mix(override.from, override.level, override.strength)
-      light = mix(light, frame.light, release)
+      override.strength = follow(override.strength, 1, 8)
+      light = mix(mix(override.from, override.level, override.strength), auto, release)
     }
   }
-  if (!override) light = frame.light
-  if (frame.subject !== subject) {
-    subject = frame.subject
-    body.classList.toggle('inspecting', subject >= 0)
-    body.classList.remove('over-lamp')
-    if (subject !== 1 && showingSource) void toggleSource(false)
-    document.querySelectorAll<HTMLAnchorElement>('a[data-index]').forEach((a) => {
-      if (Number(a.dataset.index) === subject) a.setAttribute('aria-current', 'step')
-      else a.removeAttribute('aria-current')
-    })
-  }
-  const toStart = current >= 0.98
-  advance.classList.toggle('return', toStart)
-  const text = toStart ? 'Back to start' : current < 0.11 ? 'Scroll to inspect' : 'Next chapter'
-  if ($('#advance span').textContent !== text) $('#advance span').textContent = text
+  if (!override) light = auto
+  const goal = selected < 0 ? rest : poses[selected]
+  for (const key of ['y', 'pitch', 'yaw', 'close'] as const) pose[key] = follow(pose[key], goal[key], 6)
+  const focus = frame.copy[1]
+  frame.close = pose.close * focus
+  frame.targetY += pose.y * focus
+  frame.pitch += pose.pitch * focus
+  frame.yaw += (pose.yaw + 0.285 * Math.sin(0.415 * orbitTime)) * focus
+  frame.distance *= 1 - (queries.portrait.matches ? 0.24 : 0.298) * frame.close
   const color = light > 0.5
   const title = color ? 'View wireframe' : 'Render in color'
   if (display.title !== title) {
@@ -370,7 +449,7 @@ function render(now: number) {
     passage.style.transform = 'translateY(calc(-50% + ' + (reduced ? 0 : 15 * (1 - opacity)) + 'px))'
   })
   if (!reduced) time += delta
-  const parallax = reduced ? 0 : frame.light
+  const parallax = reduced ? 0 : 1 - frame.copy[1]
   tiltX = follow(tiltX, mouseX, 3.1)
   tiltY = follow(tiltY, mouseY, 3.1)
   if (current <= 0.043) angleTarget = angle = 0
@@ -380,11 +459,10 @@ function render(now: number) {
     angle -= fullTurns
   }
   angle = follow(angle, angleTarget, 18)
-  titleOpacity = follow(titleOpacity, menu.open ? 0 : 1, 13)
   try {
     if (!reduced) engine.measure(delta)
     engine.orbit(angle)
-    engine.draw(frame, light, time, tiltX * parallax, tiltY * parallax, frame.copy[0] * titleOpacity)
+    engine.draw(frame, light, time, tiltX * parallax, tiltY * parallax, menu.open ? 0 : frame.copy[0])
   } catch (error) {
     fallback(error)
     return
@@ -399,13 +477,14 @@ function showText() {
   cycle = 0
   if (menu.open) menu.close()
   if (audit.open) audit.close()
+  if (scenes.open) scenes.close()
   body.classList.remove('playing', 'ready', 'inspecting', 'orbiting')
   for (const passage of passages) {
     passage.inert = false
     passage.style.removeProperty('opacity')
     passage.style.removeProperty('transform')
   }
-  if (subject >= 0) passages[current < 0.106 ? 0 : subject + 1].scrollIntoView({ block: 'center' })
+  if (inspecting) passages[1].scrollIntoView({ block: 'center' })
 }
 
 function fallback(error: unknown) {
@@ -419,7 +498,7 @@ async function start() {
   setup()
   let loaded = 0
   const progress = () => {
-    $('.loader output').textContent = String(Math.min(100, Math.round((++loaded / 6) * 100))) + '%'
+    $('.loader output').textContent = String(Math.min(100, Math.round((++loaded / 11) * 100))) + '%'
   }
   const [module, library] = await Promise.all([
     import('./scene/theatre.ts').then((m) => {
@@ -439,11 +518,13 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', () => {
     if (!engine) return
     body.classList.add('playing')
+    body.classList.toggle('inspecting', inspecting)
     scrollTo(0, current * (document.documentElement.scrollHeight - innerHeight))
     suspended = false
     resize()
   })
-  light = score(current).light
+  light = 1
+  updatePower()
   progress()
   // resize() schedules the first frame. Keep exactly one frame in flight.
   resize()
