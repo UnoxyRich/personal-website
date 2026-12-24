@@ -40,7 +40,7 @@ def add(label, pos, tri):
 
 # Export full-size structural elements. Decimate dense bark and the tiny bronze
 # fittings while preserving the exact silhouette of the beams and the doors.
-for kind, obj in geometry(scene, ROOM | GARDEN):
+for kind, obj in geometry(scene, ROOM | GARDEN | {6, 7}):
     if obj.type != 'MESH':
         continue
     mat = obj.material_slots[0].name if len(obj.material_slots) else ''
@@ -61,7 +61,11 @@ for kind, obj in geometry(scene, ROOM | GARDEN):
         tri = np.arange(4 * len(pos), dtype='i').reshape(-1, 4)[:, [0,1,2,0,2,3]]
         add('twig', pos.reshape(-1, 3), tri.reshape(-1, 3))
         continue
-    if kind in ROOM:
+    if kind in (6,7):
+        if max(obj.dimensions)<.19:
+            continue
+        label='temple'
+    elif kind in ROOM:
         label = 'wood'
         if kind in (3, 19) and 'Mado' not in obj.name:
             label = 'paper' if 'rice paper' in obj.name else 'shoji'
@@ -73,6 +77,8 @@ for kind, obj in geometry(scene, ROOM | GARDEN):
         label = 'bark' if 'bark' in mat else 'twig'
     if len(mesh.vertices) > 750:
         ratio = .16 if label == 'bark' else .065 if label in ('twig', 'far', 'fern') else .19
+        if label == 'temple':
+            ratio = .02
         mod = obj.modifiers.new(name='Preview reduction', type='DECIMATE')
         mod.ratio = ratio
         for m in obj.modifiers:
@@ -106,7 +112,9 @@ for name, meshes in groups.items():
         faces.append(tri+start)
         start += len(pos)
     xyz = np.concatenate([m[0] for m in meshes])
-    tri = np.concatenate(faces).ravel()
+    used, tri = np.unique(np.concatenate(faces).ravel(),return_inverse=True)
+    xyz = xyz[used]
+    tri = tri.ravel()
     assert xyz.shape[0] < 65536 and np.max(tri) < len(xyz), (name, xyz.shape)
     print(name, len(xyz), 'vertices,', len(tri)//3, 'faces')
     shapes.append(dict(name=name, **quantize(xyz), start=store(np.uint16(tri)), size=len(tri)))

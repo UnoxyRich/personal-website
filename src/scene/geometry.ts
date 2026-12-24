@@ -1,3 +1,5 @@
+import { unpackSpace } from './space.ts'
+
 // Positions use metres in a right-handed frame centred on the hanging lantern.
 export type Part = {
   name: string
@@ -31,7 +33,7 @@ export function unpack(buffer: ArrayBuffer): Lantern {
   return { view: header.view, parts }
 }
 
-async function read(name: string) {
+export async function read(name: string) {
   const response = await fetch(import.meta.env.BASE_URL + 'koyo/' + name + '.kyo')
   if (!response.ok || !response.body) throw new Error('Missing Koyo data ' + name)
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -49,7 +51,7 @@ export function loadSource() {
       throw e
     }))
 }
-async function texture(name: string) {
+export async function texture(name: string) {
   const image = new Image()
   image.src = import.meta.env.BASE_URL + 'koyo/' + name + '.webp'
   await image.decode()
@@ -60,15 +62,20 @@ export async function loadGeometry(progress: () => void) {
     progress()
     return data
   }
-  const [lantern, ranges, radiance, opening] = await Promise.all([
+  const [lantern, ranges, radiance, opening, space, canopy, horizon, washi, hall] = await Promise.all([
     read('lantern').then(unpack).then(resolved),
     read('courtyard')
       .then((buffer) => new Uint16Array(buffer))
       .then(resolved),
     texture('radiance').then(resolved),
     texture('03-blue-hour').then(resolved),
+    read('space').then(unpackSpace).then(resolved),
+    texture('canopy').then(resolved),
+    texture('horizon').then(resolved),
+    texture('washi').then(resolved),
+    texture('hall').then(resolved),
     document.fonts.load('500 260px Cormorant', 'KŌYŌ'),
   ])
-  return { lantern, ranges, radiance, opening }
+  return { lantern, ranges, radiance, opening, space, canopy, horizon, washi, hall }
 }
 export type Library = Awaited<ReturnType<typeof loadGeometry>>

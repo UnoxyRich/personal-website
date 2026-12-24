@@ -44,6 +44,13 @@ if '--skip-canopy' not in sys.argv:
 
 for _, obj in geometry(scene, GARDEN):
     obj.visible_camera = False
+# Retain the detail of the distant ceramic roof tiles over the narrow
+# central solid angle that would get only a few hundred pixels in a dome.
+if '--skip-hall' not in sys.argv:
+    cam.data.lens = cam.data.sensor_width * .64
+    capture('hall.png', 4096, 2560, 48)
+for _, obj in geometry(scene, {6, 7}):
+    obj.visible_camera = False
 cam.data.type = 'PANO'
 cam.data.panorama_type = 'EQUIRECTANGULAR'
 cam.location = lamp.matrix_world.translation
