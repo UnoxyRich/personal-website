@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 import bpy
+import bmesh
 from mathutils import Matrix, Vector
 import numpy as np
 
@@ -37,6 +38,15 @@ def collect(o, group, xf, material, limit=0, *, evaluated=False, with_uv=False):
     temp = o.evaluated_get(deps) if evaluated or o.type == 'CURVE' else None
     mesh = temp.to_mesh() if temp else o.data
     try:
+        if temp and 'Thin cedar lattice' in o.name:
+            # Give each straight beam enough longitudinal loops to curve up
+            # at the corners of a roof without changing its bevel profile.
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            long_edges = [e for e in bm.edges if (xf.to_3x3() @ (e.verts[1].co-e.verts[0].co)).length > 1.]
+            bmesh.ops.subdivide_edges(bm, edges=long_edges, cuts=21, use_grid_fill=True)
+            bm.to_mesh(mesh)
+            bm.free()
         count = len(mesh.vertices)
         vertices = np.empty((count, 3), dtype='f')
         mesh.vertices.foreach_get('co', vertices.ravel())
@@ -98,9 +108,22 @@ def sanctuary():
     branch = Matrix.Translation((.53, -.25, 6.8)) @ camera_space()
     instances = []
     originals = {}
+    saplings = {}
+    slopes = {'09': [], '10': []}
     for o in objects:
         n = clean(o.name)
-        if n.startswith('Three storeys') and n.endswith('.001'):
+        ridge = next((k for k in slopes if any(clean(c.name).startswith('Dusk / ' + k + ' ') for c in o.users_collection)), None)
+        if ridge and n.startswith('Valley /'):
+            if 'Forest floor' in n:
+                collect(o, 'slope' + ridge, temple @ o.matrix_world, 'ridge', 5100)
+                continue
+            species = clean(o.data.name).split('.')[0]
+            if species not in saplings:
+                saplings[species] = len(saplings)
+                collect(o, 'sapling', y_up, 'pine', 1280 if len(saplings) < 4 else 580)
+            m = np.array(temple @ o.matrix_world @ y_up.inverted())[:3, :].flatten()
+            slopes[ridge].append([saplings[species], *m])
+        elif n.startswith('Three storeys') and n.endswith('.001'):
             collect(o, 'temple', temple @ o.matrix_world, ['foundation', 'plaster', 'timber', 'vermilion', 'tile'])
         elif n.startswith('Sōrin') and n.endswith('.001'):
             collect(o, 'spire', temple @ o.matrix_world, 'gilt')
@@ -117,6 +140,8 @@ def sanctuary():
             collect(o, 'bough', branch @ o.matrix_world, 'bark', 3600 if 'stem' in n or 'long lean' in n else 530)
         elif n in ('Rime / Supple twigs', 'Rime / Sun-bleached arm', 'Rime / Toward the hill'):
             collect(o, 'twigs', branch @ o.matrix_world, 'twig', 11500 if 'twigs' in n else 1750)
+    for key, trees in slopes.items():
+        np.array(trees, dtype='f').tofile(dest / ('trees' + key + '.raw'))
     np.array(instances, dtype='f').tofile(dest / 'maples.raw')
 
 
@@ -164,6 +189,20 @@ def nightfall():
             collect(o, 'fence', garden @ o.matrix_world, 'bamboo', 2700)
         elif n in ('Dryopteris / Ferns', 'Dryopteris / Above the stones'):
             collect(o, 'fern', garden @ o.matrix_world, 'fern', 11000)
+        elif n.startswith(('Shibagaki / Stake', 'Shibagaki / Lintel', 'Shelter / Post', 'Shelter / Eaves', 'Plaster boundary', 'Beyond the garden')):
+            collect(o, 'enclosure', garden @ o.matrix_world, 'cedar')
+        elif n.startswith(('Boulder /', 'Talus /', 'Tsumi-ishi /', 'Soil in the joints', 'Spill of moss', 'Under the exposed roots')):
+            center = o.matrix_world @ (sum((Vector(x) for x in o.bound_box), Vector()) / 8)
+            if center.y < 4.7 and -2.65 < center.x < 2.8:
+                collect(o, 'terrace', garden @ o.matrix_world, 'moss' if 'moss' in n else 'boulder', 105 if n.startswith('Boulder') else 64)
+        elif n.startswith(('Acer / Left', 'Acer / Lower', 'Boughs / Mature wood', 'Far copse')):
+            collect(o, 'trunks', garden @ o.matrix_world, 'bark', 2700)
+        elif n.startswith(('Acer / Sparse leaves', 'Japanese maple /', 'Azalea /', 'Camellia /')):
+            collect(o, 'grove', garden @ o.matrix_world, 'shrub', 4400)
+        elif n.startswith(('Haircap moss', 'Moss shoots')):
+            collect(o, 'haircap', garden @ o.matrix_world, 'moss', 9000 if 'Kasa' in n else 1300)
+        elif n.startswith(('Kasa / Last leaves', 'Late autumn / Reds', 'Leaf mould', 'Momiji / Cap', 'Momiji / Fallen', 'Momiji / The lower path', 'Momiji / Leaf drifts')):
+            collect(o, 'windfall', garden @ o.matrix_world, 'petal', 3250)
         elif n.startswith('Senryō /'):
             mat = 'berry' if 'Berries' in n else 'twig' if 'Stems' in n else 'shrub'
             collect(o, 'shrub', garden @ o.matrix_world, mat, 8100 if mat == 'shrub' else 3300)

@@ -4,8 +4,8 @@ import {
 } from 'three'
 import type { Library } from './geometry.ts'
 import { Surfaces, wire } from './materials.ts'
-import { flowering, pagoda, shoot } from './shapes.ts'
-import { fallenLeaves, forest, mapleTree, wind } from './nature.ts'
+import { flowering, joinery, pagoda, shoot } from './shapes.ts'
+import { fallenLeaves, forest, headland, mapleTree, wind } from './nature.ts'
 import { clamp, mix, ramp, type Frame } from '../timeline.ts'
 import skySource from './glsl/sky.frag?raw'
 
@@ -21,19 +21,19 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   }))
   sky.renderOrder=-5
   const moon=paint.mesh(wire(new SphereGeometry(.83,48,32)),'moon')
-  const hills=forest(paint,small)
-  horizon.add(sky,moon,hills)
+  const {hill,valley,distant}=forest(lib,paint,small)
+  horizon.add(sky,moon,distant,hill)
   scene.add(horizon,stage)
   const house=new Group()
-  const lamp=paint.group(lib.parts.andon,true,'JOINERY')
+  const {lamp,rails}=joinery(lib,paint)
   const temple=pagoda(lib,paint)
-  house.add(lamp,temple)
+  const bluff=headland(lib,paint,small)
+  house.add(bluff)
+  house.add(lamp,rails,temple,valley)
   const room=new Group()
-  const left=paint.group(lib.parts.screen,true)
   const right=paint.group(lib.parts.screen,true)
-  left.rotation.y=.18
   right.rotation.y=-.48
-  room.add(left,right)
+  room.add(right)
   const deck=new Group()
   const board=wire(new BoxGeometry(18,.104,.527))
   for(let i=0;i<13;i++){
@@ -47,6 +47,9 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   deck.add(fallenLeaves(lib,paint,58,'cedar'))
   room.add(deck)
   const tree=mapleTree(lib,paint,small)
+  const western=tree.clone()
+  western.name='Maple on the west slope'
+  horizon.add(western)
   const drift=wind(lib,paint)
   const blade=flowering(lib,paint)
   const stem=shoot(paint)
@@ -57,8 +60,10 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   const flame=paint.group(lib.parts.flame,true)
   const paths=paint.group(lib.parts.path,true)
   const shrubs=paint.group([...lib.parts.shrub,...lib.parts.fern],true)
-  const splitBamboo=paint.group(lib.parts.fence,true)
-  garden.add(stone,oil,flame,paths,shrubs,splitBamboo,fallenLeaves(lib,paint,190,'garden'))
+  const splitBamboo=paint.batch([...lib.parts.fence,...lib.parts.enclosure])
+  const terrace=paint.batch([...lib.parts.terrace,...lib.parts.trunks,...lib.parts.grove])
+  const floorCover=paint.batch([...lib.parts.windfall,...lib.parts.haircap])
+  garden.add(stone,oil,flame,paths,shrubs,splitBamboo,terrace,floorCover)
   stage.add(room,house,tree,blade.group,garden,drift.group)
   const pose=new Quaternion()
   const rest=new Quaternion().setFromEuler(new Euler(-.84,-.28,.12,'YXZ'))
@@ -74,53 +79,64 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     const {p,roof:r,approach:a,unfold:b,fan:h,settle:s,garden:g,night:d}=f
     const close=ramp(.328,.46,p)
     const turn=ramp(.29,.453,p)
-    stage.scale.setScalar(portrait ? mix(.97,.79,s):1)
-    moon.position.set(mix(-2.4,4.0,r)-a*4.7, .36+.58*r+2.4*g, -27)
-    moon.scale.setScalar(.92+.24*r)
+    stage.scale.setScalar(portrait ? mix(.945-.12*r-.041*b,.711,s):1)
+    moon.position.set(mix(-10.25,-11.6,r)+a*10.35, 4.97+3.46*r-1.5*g, -54)
+    moon.scale.setScalar(1.24+.14*r)
     u.uMoon.value.copy(moon.position)
-    hills.position.set(-.18-.9*r+.49*a,-.06+.27*r-.24*a+.68*g,0)
-    house.visible=a<1||g>.04
+    distant.position.set(-.18-.9*r+.49*a,-1.32+.41*r-.24*a+.68*g,-.65)
+    hill.scale.set(1.52,.635,1.26)
+    hill.position.set(-1.5-2.24*r+.65*a,-3.14+.39*r-.58*a-.68*g,-3.5+1.58*r-3.2*g)
+    hill.rotation.y=-.17-.074*r
+    valley.position.y=.22-(1-ramp(.05,.68,r))*5.
+    valley.visible=r>.05
+    bluff.visible=r>.07
+    bluff.position.y=-3.8*(1-ramp(.07,.605,r))
+
+    house.visible=a<1
     lamp.visible=r<1
     temple.visible=r>0
-    house.rotation.y=-.54+.17*f.drift-.305*r+.38*turn+.115*a
-    const stay=mix(1,1.23,r)+.08*close
-    house.scale.set(stay+.245*r,stay,stay+.245*r)
-    house.position.set(-1.85*a-2.4*g,-.054-.41*r-1.28*a-1.3*g,-.12+.46*f.drift-.51*r-13.5*a-6.8*g)
-    if(g>.04) house.position.y+=1.85*g
-    const lift=ramp(.177,.293,p)
+    house.rotation.y=-.60+.255*f.drift-.305*r+.38*turn+.115*a
+    const stay=mix(1,1.12,r)+.042*close
+    house.scale.set(stay+.115*r,stay,stay+.115*r)
+    house.position.set(-1.85*a-2.4*g,-.054-.29*r-1.28*a-1.3*g,-.22+.40*f.drift-.51*r-13.5*a-6.8*g)
+    house.position.y-=6.*ramp(.55,1,a)
+    const lift=ramp(.206,.292,p)
     room.visible=lift<1
-    const edge=Math.min(3.55,Math.max(1.94,aspect*1.68))
+    const edge=portrait?2.97:Math.min(3.75,Math.max(2.42,aspect*1.91))
     right.position.set(edge+6.1*lift,1.547,-1.37-.5*f.drift)
-    left.position.set(-Math.max(3.82,aspect*3.14)-6.1*lift,1.547,-1.23-f.drift)
-    deck.position.set(0,-3.25*lift,-.1-1.18*lift)
-    room.position.y=house.position.y
+    deck.position.set(0,-4.65*lift,-.1-1.18*lift)
+    room.position.y=house.position.y-(stay-1)*1.3296
     const sweep=ramp(.404,.66,p)
     tree.position.set(
-      (portrait?1.62:2.27)+.57*r-1.57*sweep+1.26*g,
-      .82+1.48*r+.95*sweep-1.37*g,
+      (portrait?1.62:2.21)+.57*r-1.57*sweep+1.26*g,
+      1.13+1.24*r+.95*sweep-1.37*g,
       -1.83+2.69*r-4.84*sweep-.64*g
     )
     tree.rotation.set(.05-.14*r,.12-.3*turn,.11-.35*r+.62*sweep)
-    tree.scale.set(-2.23-.35*r,2.23+.21*r,1.97)
+    tree.scale.set(-2.23-.35*r,2.23+.21*r,1.64)
+    western.position.set(-7.38-1.65*r+3.55*a-2.75*g,1.18+1.75*r+.28*a,-2.18-3.3*r+.84*a)
+    western.scale.set(3.4,3.46,2.08)
+    western.rotation.set(-.09,-.21,-.056)
     drift.move(time,p)
     drift.group.position.y=-.12*r+.41*a
     // Bring a fork forward from the canopy, then open it in place.
-    const appear=ramp(.395,.534,p)
+    const appear=ramp(.377,.534,p)
     blade.group.visible=appear>0
     blade.blade.visible=b>.002
     blade.crown.visible=h>.02
-    blade.crown.scale.setScalar(ramp(.045,.84,h))
+    blade.crown.scale.setScalar(ramp(.31,.85,h))
+    blade.crown.position.copy(sourceRoot).lerp(targetRoot,h)
     stem.visible=h<.97
     stem.scale.setScalar(Math.max(.0001,1.-ramp(.09,.94,h)))
-    stem.position.copy(sourceRoot).multiplyScalar(1.-stem.scale.x)
-    blade.dew.visible=b>.5&&h<.45
+    stem.position.copy(sourceRoot).lerp(targetRoot,h).addScaledVector(sourceRoot,-stem.scale.x)
+    blade.dew.visible=b>.87&&h<.072
     blade.dew.children.forEach((drop,i)=>{
-      const size=ramp(.52+i*.015,.965,b)*(1-ramp(.025,.42,h))
+      const size=ramp(.88+i*.006,.99,b)*(1-ramp(0,.07,h))
       drop.scale.setScalar(Math.max(size,.0001))
     })
-    const open=mix(.52,1.23,appear)+.087*f.linger
+    const open=mix(.52,1.18,appear)+.065*f.linger
     const scale=mix(mix(open,1.025,h),.599,s)
-    blade.group.scale.setScalar(scale)
+    blade.group.scale.setScalar(scale*ramp(0,.28,appear))
     pose.setFromEuler(new Euler(.12-.21*f.linger+.09*h,-.41*(1.-b)+.17*f.linger-.13*h,.44*(1.-b)-.14*b-.13*f.linger+.43*h))
     blade.group.quaternion.copy(pose).slerp(rest,s)
     // Compensate the shifting root while the star of veins becomes a circle.
@@ -129,10 +145,10 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     point.set(2.89*(1-appear),-2.21*(1.-appear)+.17*b,-.99*(1.-appear)+.28*b)
     q.set(.02,-.64,.46)
     point.lerp(q.add(base),4*anchor*(1-anchor)*.49)
-    point.lerp(new Vector3(-1.14,-.70,.44),s)
+    point.lerp(q.set(-1.105,-.685,.44),s)
     blade.group.position.copy(point)
-    garden.visible=g>.001
-    garden.position.set(.73+.57*(1.-g),-.08-3.54*(1.-g),-.53-6.15*(1.-g))
+    garden.visible=g>0
+    garden.position.set(.73+.57*(1.-g),-.08-3.54*(1.-g)-9.8*(1.-ramp(0,.34,g)),-.53-6.15*(1.-g))
     garden.rotation.y=.11+.26*(1.-g)
     flame.scale.set(1,1+.009*Math.sin(time*4.),1)
     garden.scale.setScalar(.986+.014*d)

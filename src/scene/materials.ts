@@ -97,6 +97,28 @@ export class Surfaces {
     if(deform) mesh.frustumCulled=false
     return mesh
   }
+  // Batch fixed background parts by material. The moving objects retain
+  // their individual pivots and draw calls.
+  batch(pieces:Piece[]) {
+    const scene=new Group()
+    for (const kind of new Set(pieces.map(p=>p.material))) {
+      const list=pieces.filter(p=>p.material===kind)
+      const total=list.reduce((sum,p)=>sum+p.position.length,0)
+      const pos=new Float32Array(total)
+      const idx:number[]=[]
+      let offset=0
+      for(const item of list) {
+        pos.set(item.position,offset)
+        for(const i of item.index) idx.push(i+offset/3)
+        offset+=item.position.length
+      }
+      const geometry=attribute(new BufferGeometry(),'position',pos)
+      geometry.setIndex(idx)
+      geometry.computeVertexNormals()
+      scene.add(this.mesh(geometry,kind as Kind))
+    }
+    return scene
+  }
   group(pieces:Piece[], lines=false, deform='') {
     const group=new Group()
     for(const piece of pieces) {

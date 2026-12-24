@@ -19,72 +19,66 @@ function geometry(coords:number[],indices:number[]) {
   return mesh
 }
 
-function evergreen(seed:number) {
-  const rng=randomStream(seed)
-  const coords:number[]=[], indices:number[]=[]
-  const sides=6, twist=rng()*Math.PI
-  for(let layer=0;layer<5;layer++) {
-    const y=layer*.161
-    const r=(.185+.05*rng())*(1.-layer*.157)
-    const i=coords.length/3
-    coords.push(.01*(rng()-.5),y+.335+(1-layer/4)*.12,0)
-    for(let j=0;j<sides;j++) {
-      const theta=Math.PI*2*j/sides+twist+layer*1.7
-      const b=r*(.64+.66*rng())
-      coords.push(Math.cos(theta)*b,y+rng()*.188,Math.sin(theta)*b)
-      indices.push(i,i+1+(j+1)%sides,i+1+j)
-    }
+function grove(lib:Library, paint:Surfaces, key:string, small:boolean) {
+  const terrain=new Group()
+  const data=lib.tables['trees'+key]
+  const lots:Matrix4[][]=lib.parts.sapling.map(()=>[])
+  const rng=randomStream(121)
+  for(let i=0;i<data.length;i+=13) {
+    const x=data[i+4], y=data[i+8], z=data[i+12]
+    if(key==='09' && Math.abs(x)<.95&&z<1.27&&z>-.91) continue
+    if(key==='09' && (Math.abs(x)>5.8||y< -3.47||z>3.8)) continue
+    if(key==='10' && (Math.abs(x)>11||z< -18)) continue
+    if(small && rng()<(key==='10'?.72:.46)) continue
+    const j=Math.round(data[i])
+    const m=new Matrix4().set(
+      data[i+1],data[i+2],data[i+3],x,
+      data[i+5],data[i+6],data[i+7],y,
+      data[i+9],data[i+10],data[i+11],z,
+      0,0,0,1
+    )
+    if(key==='09' && Math.abs(x)<1.2 && z>0.) m.scale(new Vector3(.82,.65,.83))
+    if(small) m.scale(new Vector3(1.38,1,1.38))
+    lots[j].push(m)
   }
-  return geometry(coords,indices)
+  terrain.add(paint.group(lib.parts['slope'+key]))
+  lib.parts.sapling.forEach((tree,j)=>{
+    const trees=lots[j]
+    if(!trees.length)return
+    const mesh=new InstancedMesh(model(tree),paint.material('pine'),trees.length)
+    mesh.name=tree.name
+    trees.forEach((m,i)=>mesh.setMatrixAt(i,m))
+    terrain.add(mesh)
+  })
+  return terrain
 }
 
-function ridge(x:number, layer:number) {
-  const t=x/(1+layer*.34)
-  return (-2.38+layer*.82)+(.59+.27*layer)*(
-    .64*Math.sin(1.42*layer+t*.79)+.612*Math.sin(t*.46+layer*2.53)+.45*Math.sin(t*.97+1.86*layer)+
-    .14*Math.sin(t*3.81+layer)+.061*Math.sin(t*9.36)+.049*Math.sin(t*18.87+layer)
-  )
-}
-
-export function forest(paint:Surfaces,small:boolean) {
-  const scene=new Group()
-  const rng=randomStream(715)
-  const cursor=new Object3D()
+export function forest(lib:Library,paint:Surfaces,small:boolean) {
+  // The two nearer slopes and their planting are from Koyo. Extend the
+  // horizon beyond the original telephoto framing with distant ridgelines.
+  const valley=grove(lib,paint,'09',small)
+  const hill=grove(lib,paint,'10',small)
+  const distant=new Group()
+  const rng=randomStream(7481)
   const coords:number[]=[],idx:number[]=[]
-  const levels=[-4.9,-9,-15.7,-26,-41]
-  const varieties=Array.from({length:6},(_,k)=>evergreen(k*142+61))
-  levels.forEach((z,l)=>{
-    const span=18+l*8
-    const sample=small?140:245
-    const trees=small?197:404
-    const pines=new InstancedMesh(varieties[l],paint.material('pine'),trees)
-    pines.name='Cedar ridge '+l
+  for(let k=0;k<5;k++) {
+    const span=52
+    const sample=small?260:520
     const start=coords.length/3
-    for(let j=0;j<=6;j++) {
-      for(let i=0;i<=sample;i++) {
-        const x=span*(i/sample*2-1)
-        const f=j/6
-        const y=ridge(x,l)-8.*(1.-f)*(1.-f)-.21*rng()
-        coords.push(x,y,z+(1.-f)*3.6+.44*rng())
-        if(i>0 && j>0) {
-          const a=start+j*(sample+1)+i, b=a-sample-1
-          idx.push(a,a-1,b,b,b-1,a-1)
-        }
+    for(let i=0;i<=sample;i++) {
+      const x=span*(i/sample*2-1)
+      const a=k*6.7+x*.26
+      const y=-2.35+k*1.57+Math.cos(a)*1.3+.55*Math.sin(a*3.7)+.25*Math.sin(a*8.9)+rng()*.21
+      const z=-16-k*7.3
+      coords.push(x,-12,z+7,x,y,z)
+      if(i>0) {
+        const c=start+i*2
+        idx.push(c-2,c,c+1,c+1,c-1,c-2)
       }
     }
-    for(let i=0;i<trees;i++) {
-      const x=span*(rng()*2-1)
-      const h=(.37+rng()*.61+.23*Math.sin(x*6.3))*(1+.22*l)
-      cursor.position.set(x,ridge(x,l)-.32-.54*rng(),z+rng()*.82)
-      cursor.rotation.set(0,6.28*rng(),(rng()-.5)*.23)
-      cursor.scale.set(h*(.79+rng()),h*1.14,h)
-      cursor.updateMatrix()
-      pines.setMatrixAt(i,cursor.matrix)
-    }
-    scene.add(pines)
-  })
-  scene.add(paint.mesh(wire(geometry(coords,idx)),'ridge'))
-  return scene
+  }
+  distant.add(paint.mesh(geometry(coords,idx),'ridge'))
+  return {valley,hill,distant}
 }
 
 export function mapleTree(lib:Library,paint:Surfaces,small:boolean) {
@@ -155,4 +149,46 @@ export function wind(lib:Library,paint:Surfaces) {
     }
   }
   return {group,move}
+}
+
+// Low trees and weathered stone form the near edge of the promontory.
+// Use a subset of the original slope trees and garden boulders.
+export function headland(lib:Library,paint:Surfaces,small:boolean) {
+  const rng=randomStream(14512)
+  const head=new Group()
+  const cursor=new Object3D()
+  const source=lib.parts.terrace.filter(s=>s.name.startsWith('Boulder'))
+  for(let k=0;k<4;k++) {
+    const geo=model(source[k])
+    geo.computeBoundingBox()
+    const ext=geo.boundingBox!.getSize(new Vector3())
+    geo.center()
+    geo.scale(1/ext.x,1/ext.y,1/ext.z)
+    const blocks=new InstancedMesh(geo,paint.material('boulder'),19)
+    for(let j=0;j<19;j++) {
+      const a=(j*4+k)*Math.PI/38
+      const f=rng()
+      const radius=.795+.13*rng()+f*.33+.12*Math.cos(4.*a)
+      cursor.position.set(Math.cos(a)*radius,-1.04-f*.42+.08*rng(),Math.sin(a)*radius)
+      cursor.scale.set(.55+.26*rng(),.45+f*.75,.56+.33*rng())
+      cursor.rotation.set(rng()*.27,a+.1,rng()*.31)
+      cursor.updateMatrix()
+      blocks.setMatrixAt(j,cursor.matrix)
+    }
+    head.add(blocks)
+    const count=small?10:23
+    const saplings=new InstancedMesh(model(lib.parts.sapling[k+5]),paint.material('pine'),count)
+    for(let j=0;j<count;j++) {
+      const theta=rng()*Math.PI
+      const r=.93+rng()*.72
+      const h=.124+rng()*.145
+      cursor.scale.set(h*1.1,h,h*1.1)
+      cursor.position.set(r*Math.cos(theta),-1.015-.55*(r-.9)-h*.34,r*Math.sin(theta))
+      cursor.rotation.set(0,6.28*rng(),rng()*.23-.115)
+      cursor.updateMatrix()
+      saplings.setMatrixAt(j,cursor.matrix)
+    }
+    head.add(saplings)
+  }
+  return head
 }
