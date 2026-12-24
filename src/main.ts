@@ -211,11 +211,16 @@ function updateMotion() {
 }
 
 function setup() {
+  // A browser may restore a pixel offset from the previous visit, including
+  // an in-between frame with no caption. Only explicit chapter URLs skip Blue Hour.
+  history.scrollRestoration = 'manual'
   body.classList.add('playing')
   updateMotion()
   length = scrollRange()
-  target = clamp(scrollY / length)
-  current = target
+  const chapter = labels.findIndex((n) => location.hash === '#' + n.toLowerCase())
+  current = target = chapter < 0 ? 0 : stops[chapter]
+  path.sync(current)
+  scrollTo(0, Math.round(length * target))
   controls()
   for (const nav of [$('.marker'), $('.index-list')]) {
     labels.forEach((label, i) => {
@@ -304,12 +309,6 @@ function setup() {
     body.classList.remove('over-lamp')
     wake()
   })
-  const chapter = labels.findIndex((n) => location.hash === '#' + n.toLowerCase())
-  if (chapter >= 0) {
-    current = target = stops[chapter]
-    scrollTo(0, length * target)
-  }
-  path.sync(current)
 }
 
 function wake() {

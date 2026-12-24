@@ -293,7 +293,9 @@ try {
   const frozen = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
   await frozen.mouse.click(644, 202)
   await chapter(frozen, 1)
-  await frozen.keyboard.press('Home')
+  await still(frozen, 0.83)
+  await frozen.reload()
+  await frozen.waitForSelector('body.ready')
   await chapter(frozen, 0)
   for (const p of [0, 0.08, 0.33, 0.61, 0.83]) {
     const before = await still(frozen, p)
