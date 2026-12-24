@@ -161,6 +161,47 @@ export function mapleTree(lib: Library, paint: Surfaces, small: boolean) {
   return tree
 }
 
+// Koyo 02 contains four independent sprays. Preserve their full transforms,
+// including the curl and non-uniform scale of every leaf on its petiole.
+export function mapleSprays(lib: Library, paint: Surfaces, small: boolean) {
+  const models = lib.parts.acer.map(model)
+  return (key: string) => {
+    const spray = paint.batch(lib.parts[key])
+    spray.name = 'Acer · ' + key
+    const lots: Matrix4[][] = models.map(() => [])
+    const transforms = lib.tables[key]
+    for (let i = 0; i < transforms.length; i += 13) {
+      if (small && key === 'midCrown' && i % 3 === 0) continue
+      const m = new Matrix4().set(
+        transforms[i + 1],
+        transforms[i + 2],
+        transforms[i + 3],
+        transforms[i + 4],
+        transforms[i + 5],
+        transforms[i + 6],
+        transforms[i + 7],
+        transforms[i + 8],
+        transforms[i + 9],
+        transforms[i + 10],
+        transforms[i + 11],
+        transforms[i + 12],
+        0,
+        0,
+        0,
+        1,
+      )
+      lots[Math.round(transforms[i])].push(m)
+    }
+    lots.forEach((instances, i) => {
+      if (!instances.length) return
+      const mesh = new InstancedMesh(models[i], paint.material('acer'), instances.length)
+      instances.forEach((m, j) => mesh.setMatrixAt(j, m))
+      spray.add(mesh)
+    })
+    return spray
+  }
+}
+
 export function fallenLeaves(lib: Library, paint: Surfaces, number: number, bed: 'cedar' | 'garden') {
   const rng = randomStream(bed === 'cedar' ? 767 : 551)
   const mesh = new InstancedMesh(wire(model(lib.parts.canopy[6])), paint.material('petal'), number)

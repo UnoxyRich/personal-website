@@ -1,17 +1,21 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  DataTexture,
   DoubleSide,
   Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
+  RepeatWrapping,
   ShaderMaterial,
   Vector3,
   Vector4,
   type IUniform,
   type Texture,
 } from 'three'
-import type { Piece } from './geometry.ts'
+import type { Piece, SurfaceField } from './geometry.ts'
 import vertexShader from './glsl/surface.vert?raw'
 import fragmentShader from './glsl/surface.frag?raw'
 
@@ -55,6 +59,17 @@ export const kinds = [
   'scarlet',
   'silk',
   'wick',
+  'felt',
+  'kawara',
+  'crest',
+  'gable',
+  'sugi',
+  'acer',
+  'binding',
+  'bench',
+  'golden',
+  'grass',
+  'gravel',
 ] as const
 export type Kind = (typeof kinds)[number]
 const definitions = Object.fromEntries(kinds.map((name, index) => ['M_' + name.toUpperCase(), index]))
@@ -68,12 +83,30 @@ export function globals() {
     uEvening: { value: new Vector4() },
     uWarm: { value: new Vector3() },
     uMoon: { value: new Vector3() },
+    uGardenInverse: { value: new Matrix4() },
+    uBark: { value: null as Texture | null },
+    uSoil: { value: null as Texture | null },
+    uVeins: { value: null as Texture | null },
     uShadow: { value: null as Texture | null },
     uShadowMatrix: { value: new Matrix4() },
+    uPathShadow: { value: null as Texture | null },
+    uPathMatrix: { value: new Matrix4() },
     uShadowPass: { value: false },
   }
 }
 export type Globals = ReturnType<typeof globals>
+
+// Packed channels are linear shader inputs, including normals and heights.
+export function textureField({ data, width, height }: SurfaceField) {
+  const field = new DataTexture(data, width, height)
+  field.wrapS = field.wrapT = RepeatWrapping
+  field.magFilter = LinearFilter
+  field.minFilter = LinearMipmapLinearFilter
+  field.generateMipmaps = true
+  field.anisotropy = 4
+  field.needsUpdate = true
+  return field
+}
 
 export function attribute(geo: BufferGeometry, name: string, values: Float32Array, size = 3) {
   geo.setAttribute(name, new BufferAttribute(values, size))

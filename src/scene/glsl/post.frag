@@ -28,7 +28,7 @@ void main(){
   vec4 c=texture2D(uSource,uv);
   float z=depth(uv);
   float leaf=uMotion.z*(1.-uEvening.x);
-  float coc=clamp((abs(1.-uFocus.x/max(z,.1))-.087)*uFocus.y,0.,16.);
+  float coc=clamp((abs(1.-uFocus.x/max(z,.1))-.087)*uFocus.y,0.,18.);
   coc*=.24+.76*uLight;
   // Depth-aware gathering keeps foreground details sharp against the hills.
   vec3 film=c.rgb;
@@ -38,19 +38,19 @@ void main(){
   float seed=grain(gl_FragCoord.xy);
   vec2 dir=vec2(cos(seed*6.28),sin(seed*6.28));
   mat2 turn=mat2(-.73737,.67549,-.67549,-.73737);
-  for(int i=0;i<14;i++) {
+  for(int i=0;i<20;i++) {
     dir=turn*dir;
-    float frac=(float(i)+.5)/14.;
+    float frac=(float(i)+.5)/20.;
     if(coc>.5) {
       vec2 sampleUV=uv+stepSize*dir*sqrt(frac)*coc;
       float d=depth(sampleUV);
       vec4 other=texture2D(uSource,sampleUV);
-      float w=smoothstep(-1.,.0,d-z+.34)*(1.+other.a*2.);
+      float w=smoothstep(-1.,.0,d-z+.34)*(1.+other.a*other.a*3.8);
       film+=other.rgb*w;
       sum+=w;
     }
     if(i<8) {
-      float d=depth(uv+stepSize*dir*(1.3+frac*18.));
+      float d=depth(uv+stepSize*dir*(1.3+frac*27.));
       float delta=z-d;
       occ+=smoothstep(.018,.12,delta)*(1.-smoothstep(.17,.61,delta));
     }
@@ -65,10 +65,14 @@ void main(){
     silhouette=smoothstep(.0014,.016,contrast/max(.1,z));
   }
   film/=sum;
-  film*=1.-occ*.039;
+  film*=1.-occ*.053;
   float outline=min(c.a*3.,1.)*(.97-.86*smoothstep(7.8,14.,z));
   film+=vec3(.782,.822,.846)*silhouette*(1.-uLight)*outline;
-  vec4 mist=texture2D(uMist,uv);
+  vec2 mistSpan=texel*3.15;
+  vec4 mist=.36*texture2D(uMist,uv);
+  mist+=.16*(texture2D(uMist,uv+mistSpan)+texture2D(uMist,uv-mistSpan));
+  mistSpan.x*=-1.;
+  mist+=.16*(texture2D(uMist,uv+mistSpan)+texture2D(uMist,uv-mistSpan));
   film=film*(1.-mist.a*.87)+mist.rgb;
   film+=texture2D(uGlow,uv).rgb*(.36+.26*leaf);
   float shadow=1.-smoothstep(.221,.639,uv.x);
@@ -83,6 +87,9 @@ void main(){
   film*=1.-corner*.48;
   if(uPortrait>.5)film*=1.-(.12+.34*uText)*(1.-smoothstep(.214,.476,uv.y));
   film=pow(max(film,vec3(.0)),vec3(.955))*1.055-.014;
+  // A soft shoulder preserves the colour of the brightest fibres and moss.
+  vec3 hot=max(film-.815,vec3(.0));
+  film=min(film,vec3(.815))+.205*(1.-exp(-hot*4.878));
   float grit=grain(gl_FragCoord.xy+.127*floor(uTime*9.));
   film+=(grit-.5)*.023;
   gl_FragColor=vec4(film,1.);

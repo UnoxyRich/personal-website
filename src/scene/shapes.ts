@@ -187,11 +187,11 @@ export function flowering(lib: Library, paint: Surfaces) {
     drop.position.copy(center)
     dew.add(drop)
   }
-  const shaft = paint.group(lib.parts.shaft, true)
+  const shaft = paint.group([...lib.parts.shaft, ...lib.parts.cord], true)
   const crown = new Group()
   crown.add(shaft)
-  shaft.position.z = -0.495
-  crown.position.z = 0.495
+  shaft.position.z = -0.506
+  crown.position.z = 0.506
   group.add(dew, crown)
   return { group, blade, dew, crown }
 }

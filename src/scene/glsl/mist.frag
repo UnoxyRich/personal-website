@@ -1,6 +1,7 @@
 // Integrate scattering only up to the first surface hit by this camera ray.
 // The same light-space depth map that shades the geometry carves the shafts.
 uniform mat4 uRay;
+uniform mat4 uGardenInverse;
 uniform mat4 uShadowMatrix;
 uniform sampler2D uShadow;
 uniform sampler2D uDepth;
@@ -49,7 +50,7 @@ void main() {
   float moving=uTime*.062;
   float through=1.;
   vec3 radiance=vec3(0.);
-  const int N=24;
+  const int N=34;
   float stride=min(24.,reach)/float(N);
   for(int i=0;i<N;i++) {
     float t=stride*(float(i)+jit);
@@ -64,12 +65,33 @@ void main() {
     float halo=length(p-uWarm);
     float nearSource=exp(-halo*2.8)*bright+exp(-halo*4.77)*garden;
     float beam=exp(-.76*abs(p.x+.66*p.y+.97))*exp(-.82*abs(p.z+.48*p.y+.44));
-    float q=.008+(.022+.175*valley+.073*garden)*dist*thickness;
+    float q=.006+(.019+.145*valley+.061*garden)*dist*thickness;
     float smoke=q*stride;
     vec3 albedo=cool*(.4+.48*shaft+.34*sun);
     albedo*=1.-.39*garden-.27*night;
-    vec3 shafts=cool*beam*shaft*(.031+.105*garden)*(.46+f)*(1.-.36*night);
+    vec3 shafts=cool*beam*shaft*(.043+.046*garden)*(.46+f)*(1.-.36*night);
     vec3 fire=amber*nearSource*(.168+.19*garden+.15*night);
+    if(garden>.0){
+      vec3 v=(uGardenInverse*vec4(p,1.)).xyz;
+      vec2 uv=v.xz+vec2(.615,.435)*(v.y-1.15)+vec2(.29,-.11);
+      float a=dot(uv,uv);
+      float mainBeam=exp(-3.7*a)*.324+exp(-25.*a)*.635;
+      mainBeam+=exp(-242.*(uv.x+.206)*(uv.x+.206)-9.*uv.y*uv.y)*.211;
+      float traces=exp(-2.3*dot(uv+vec2(2.1,1.95),uv+vec2(2.1,1.95)));
+      float litMist=(mainBeam+traces*.153)*(.52+.48*shaft)*(.725+.52*f);
+      shafts+=garden*vec3(.397,.592,.814)*litMist*smoothstep(.16,1.46,v.y);
+      vec3 farLight=(v-vec3(-2.65,1.14,-3.61))*vec3(.71,1.,.48);
+      vec3 splash=(v-vec3(-2.24,-.92,-.38))*vec3(.84,1.16,.967);
+      fire+=garden*amber*(exp(-dot(farLight,farLight))*.049+exp(-dot(splash,splash))*.037)*(.56+.9*f);
+    }
+    if(garden<1.) {
+      vec2 uv=p.xz+vec2(.66,.365)*p.y;
+      vec2 shaftUV=uv+vec2(1.77,3.25);
+      vec2 narrow=shaftUV*vec2(1.46,.84);
+      float side=exp(-.86*dot(narrow,narrow));
+      float rifts=exp(-6.23*dot(shaftUV-.22,shaftUV-.22));
+      shafts+=(1.-garden)*vec3(.364,.568,.874)*(.002+.111*side+.116*rifts)*(.13+.87*shaft)*smoothstep(-2.2,1.96,p.y)*(.42+.97*f);
+    }
     radiance+=through*(albedo*smoke+stride*(shafts+fire));
     through*=exp(-smoke);
   }

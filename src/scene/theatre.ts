@@ -1,5 +1,6 @@
 import {
   DepthTexture,
+  HalfFloatType,
   LinearFilter,
   Matrix4,
   Mesh,
@@ -40,6 +41,9 @@ export class Theatre {
   })
   private lens = new PerspectiveCamera(30.5, 1, 0.12, 110)
   private sun = new OrthographicCamera(-5.2, 5.2, 5.2, -5.2, 0.3, 24)
+  private gardenLamp = new OrthographicCamera(-3.36, 3.36, 3.36, -3.36, 0.05, 10)
+  private path = buffer(1024, true)
+  private pathKey = -1
   private uniforms = globals()
   private film = buffer(8, true)
   private first = buffer()
@@ -69,7 +73,16 @@ export class Theatre {
       )
     }
     this.compact = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4
+    if (
+      this.renderer.extensions.has('EXT_color_buffer_float') ||
+      this.renderer.extensions.has('EXT_color_buffer_half_float')
+    ) {
+      this.film.texture.type = HalfFloatType
+      this.first.texture.type = HalfFloatType
+      this.second.texture.type = HalfFloatType
+    }
     if (this.compact) this.shadow.setSize(1024, 1024)
+    if (this.compact) this.path.setSize(768, 768)
     container.append(this.renderer.domElement)
     this.world = buildWorld(lib, new Surfaces(this.uniforms), this.compact)
     this.sun.position.set(-5.6, 8.5, -3.1)
@@ -160,13 +173,13 @@ export class Theatre {
     const reveal = ramp(0.941, 1, f.p)
     const x = portrait
       ? 0.5 + 0.026 * b - 0.012 * reveal
-      : 0.681 - 0.02 * r + 0.039 * b + 0.024 * s - 0.015 * f.night - 0.115 * reveal
-    const y = portrait ? 0.338 + 0.158 * reveal : 0.499 + 0.018 * r - 0.02 * b - 0.052 * s + 0.02 * f.night
-    const z = 8.43 - 0.26 * f.drift + 0.2 * r - 0.075 * a - 0.15 * f.night
+      : 0.681 - 0.02 * r + 0.039 * b + 0.024 * s - 0.017 * f.night - 0.147 * reveal
+    const y = portrait ? 0.341 + 0.162 * reveal : 0.499 + 0.018 * r - 0.02 * b + 0.016 * s + 0.024 * f.night
+    const z = 8.43 + 1.09 * f.drift - 1.15 * r - 0.075 * a - 0.15 * f.night
     const lens = this.lens
     lens.position.set(
       mouseX * 0.164 + 0.16 * f.drift - 0.28 * r + 0.3 * a - 0.17 * s,
-      0.89 - 0.57 * r - 0.24 * a + 0.81 * s + 0.08 * mouseY,
+      0.89 + 0.42 * f.drift - 0.99 * r - 0.24 * a + 0.81 * s + 0.08 * mouseY,
       z,
     )
     lens.lookAt(0, 0, 0)
@@ -184,7 +197,7 @@ export class Theatre {
     )
     this.finish.uniforms.uFocus.value.set(
       z - 0.35 + 0.24 * r - 0.2 * b + 0.53 * s,
-      mix(7.5, 6, r) + b * 20.1 * (1 - s) + s * 4,
+      mix(10.5, 7, r) + b * 27.1 * (1 - s) + s * 5,
     )
     this.finish.uniforms.uText.value = Math.max(...f.copy)
     this.world.update(f, time, portrait, ratio)
@@ -192,9 +205,29 @@ export class Theatre {
     const { scene, horizon } = this.world
     u.uShadowPass.value = true
     u.uShadow.value = null
+    u.uPathShadow.value = null
     horizon.visible = false
     renderer.setRenderTarget(this.shadow)
     renderer.render(scene, this.sun)
+    // A low warm light illuminates the clearing from the veranda. Hold its
+    // depth map once the wagasa has landed, even when the viewer moves.
+    if (f.garden > 0.32) {
+      const key = f.p >= 0.897 ? (portrait ? 2 : 1) : f.p
+      if (this.pathKey !== key) {
+        const k = this.world.stage.scale.x
+        const camera = this.gardenLamp
+        camera.position.set(-3.366, 2.86, 1.47).multiplyScalar(k)
+        camera.lookAt(-1.12 * k, -1.03 * k, -0.86 * k)
+        camera.zoom = 1 / k
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+        u.uPathMatrix.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        renderer.setRenderTarget(this.path)
+        renderer.render(scene, camera)
+        this.pathKey = key
+      }
+      u.uPathShadow.value = this.path.depthTexture
+    } else this.pathKey = -1
     horizon.visible = true
     u.uShadowPass.value = false
     u.uShadow.value = this.shadow.depthTexture

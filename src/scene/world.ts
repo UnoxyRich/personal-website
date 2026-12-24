@@ -3,6 +3,7 @@ import {
   BoxGeometry,
   Euler,
   Group,
+  Matrix4,
   Mesh,
   Quaternion,
   Scene,
@@ -11,9 +12,9 @@ import {
   Vector3,
 } from 'three'
 import type { Library } from './geometry.ts'
-import { Surfaces, wire } from './materials.ts'
+import { Surfaces, wire, textureField } from './materials.ts'
 import { flowering, joinery, pagoda, shoot } from './shapes.ts'
-import { fallenLeaves, forest, headland, mapleTree, wind, nearLeaves } from './nature.ts'
+import { fallenLeaves, forest, headland, mapleTree, mapleSprays, wind, nearLeaves } from './nature.ts'
 import { clamp, mix, ramp, type Frame } from '../timeline.ts'
 import skySource from './glsl/sky.frag?raw'
 
@@ -22,6 +23,9 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
   const horizon = new Group()
   const stage = new Group()
   const u = paint.uniforms
+  u.uBark.value = textureField(lib.maps.cortex)
+  u.uSoil.value = textureField(lib.maps.loam)
+  u.uVeins.value = textureField(lib.maps.veinField)
   const sky = new Mesh(
     new SphereGeometry(86, 28, 18),
     new ShaderMaterial({
@@ -46,8 +50,10 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
   house.add(lamp, rails, temple, valley)
   const room = new Group()
   const right = paint.group(lib.parts.screen, true)
+  const left = right.clone()
   right.rotation.y = -0.48
-  room.add(right)
+  left.rotation.y = 0.27
+  room.add(right, left)
   const deck = new Group()
   const board = wire(new BoxGeometry(18, 0.104, 0.527))
   for (let i = 0; i < 18; i++) {
@@ -58,8 +64,19 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
   const sill = paint.mesh(wire(new BoxGeometry(15, 0.12, 0.15)), 'lacquer')
   sill.position.set(-1, -1.266, -1.91)
   deck.add(sill)
-  deck.add(fallenLeaves(lib, paint, 58, 'cedar'))
+  const runner = paint.group(lib.parts.runner)
+  runner.scale.x = 2.15
+  runner.position.set(-1, -1.324, 1.53)
+  deck.add(runner, fallenLeaves(lib, paint, 34, 'cedar'))
   room.add(deck)
+  const hall = paint.batch(lib.parts.hall)
+  hall.scale.setScalar(1.43)
+  const spray = mapleSprays(lib, paint, small)
+  const crown = spray('midCrown')
+  const filigree = spray('filigree')
+  const fork = spray('highFork')
+  const overhang = spray('overhang')
+  stage.add(hall, crown, filigree, fork, overhang)
   const tree = mapleTree(lib, paint, small)
   const western = tree.clone()
   western.name = 'Maple on the west slope'
@@ -124,20 +141,28 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
   })
   const copse = paint.batch([...trunks, ...lib.parts.grove])
   const terrace = paint.batch(lib.parts.terrace)
-  const floorCover = paint.batch([...lib.parts.windfall, ...lib.parts.haircap])
+  const floorCover = paint.batch([
+    ...lib.parts.windfall,
+    ...lib.parts.haircap,
+    ...lib.parts.litter,
+    ...lib.parts.details,
+    ...lib.parts.understory,
+  ])
   garden.add(stone, oil, flame, paths, shrubs, splitBamboo, terrace, floorCover, copse)
   stage.add(room, house, tree, blade.group, garden, drift.group)
   const pose = new Quaternion()
-  // At this tilt the heel touches the fourth slate and the pleated rim
-  // meets the soil beside the third. The garden stays still as it darkens.
-  const rest = new Quaternion().setFromEuler(new Euler(-0.76, 0.26, 0.12, 'YXZ'))
+  // Convert the original parasol's pose into the garden's local space.
+  const rest = new Quaternion()
+  const landing = new Vector3()
+  const restScale = new Vector3()
+  const planted = new Matrix4().makeRotationY(0.11).setPosition(0.73, -0.08, -0.53)
+  planted.multiply(new Matrix4().fromArray(lib.tables.rest).transpose()).decompose(landing, rest, restScale)
   const lampWorld = new Vector3(),
     ember = new Vector3()
   const point = new Vector3()
   const bright = new Vector3(-0.076, 0.407, 0.06)
   const base = new Vector3()
   const center = new Vector3()
-  const landing = new Vector3(-1.08, -0.822, 0.56)
   const sourceRoot = new Vector3(-0.036, -0.98, 0.38)
   const targetRoot = new Vector3(0, 0, 0.506)
 
@@ -147,7 +172,7 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
     const turn = ramp(0.29, 0.453, p)
     stage.scale.setScalar(portrait ? mix(0.945 - 0.12 * r - 0.066 * b, 0.693, s) : 1)
     const moonX = portrait ? mix(-6.24, -6.81, r) + a * 5.94 : mix(-10.25, -11.6, r) + a * 10.35
-    moon.position.set(moonX, 5.79 + 2.64 * r - 2.35 * g, -54)
+    moon.position.set(moonX - 18 * g, 5.79 + 2.64 * r + 7.35 * g, -54)
     moon.scale.setScalar(1.24 + 0.14 * r)
     u.uMoon.value.copy(moon.position)
     distant.position.set(-0.18 - 0.9 * r + 0.49 * a, -1.32 + 0.41 * r - 0.24 * a + 0.68 * g, -0.65)
@@ -179,12 +204,42 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
     room.visible = lift < 1
     const edge = portrait ? 2.97 : Math.min(3.75, Math.max(2.42, aspect * 1.91))
     right.position.set(edge + 6.1 * lift, 1.547, -1.37 - 0.5 * f.drift)
+    left.position.set(-edge * 1.79 - 6.1 * lift, 1.547, -1.37 - 0.5 * f.drift)
     deck.position.set(0, -4.65 * lift, -0.1 - 1.18 * lift)
     room.position.y = house.position.y - (stay - 1) * 1.3296
     const sweep = ramp(0.404, 0.66, p)
+    const courtyard = ramp(0.185, 0.364, p)
+    hall.position.set(-2.31 - 2.68 * courtyard, 1.16 - 2.3 * courtyard - 2.26 * a, -7.35 - 2.68 * r - 3.2 * a)
+    hall.rotation.y = 0.18 - 0.22 * r
+    hall.visible = g < 1
+    crown.scale.setScalar(13.8 - 4.3 * a)
+    crown.position.set(
+      -0.39 - 2.32 * r + 1.11 * a,
+      1.26 + 1.34 * r - 2.17 * a + 6.84 * g,
+      -3.32 - 0.85 * r + 2.69 * a,
+    )
+    crown.rotation.set(0.04, -0.08 - 0.08 * r, 0.08 + 0.2 * a)
+    fork.scale.setScalar(11.5 - 3 * a)
+    fork.position.set(
+      -2.52 - 0.95 * r + 0.77 * a,
+      1.89 + 0.915 * r - 1.52 * a + 6.1 * g,
+      -3.84 - 1.74 * r + 3.63 * a,
+    )
+    fork.rotation.set(0.06, 0.11, -0.14 + 0.27 * r)
+    filigree.scale.setScalar(9.67 - 2.17 * a)
+    filigree.position.set(
+      -0.72 - 2.01 * r + 2.63 * a,
+      1.68 + 0.84 * r - 1.63 * a + 6 * g,
+      -2.94 + 1.17 * r + 0.14 * a,
+    )
+    filigree.rotation.set(0, -0.28, 0.19 - 0.32 * r)
+    overhang.scale.setScalar(6.27)
+    overhang.position.set(-1.27 + 0.45 * a, 3.42 + 0.27 * r - 1.85 * a + 6 * g, -1.69 - 0.88 * r + 1.48 * a)
+    overhang.rotation.set(-0.028, 0.18, 0.07)
+    overhang.visible = crown.visible = filigree.visible = fork.visible = g < 1
     tree.position.set(
       (portrait ? 2.04 : 2.21) + 0.57 * r - 1.57 * sweep + 1.26 * g,
-      1.13 + 1.24 * r + 0.95 * sweep - 1.37 * g,
+      1.13 + 1.24 * r + 0.95 * sweep + 3.37 * g,
       -1.83 + 2.69 * r - 4.84 * sweep - 0.64 * g,
     )
     tree.rotation.set(0.05 - 0.14 * r, 0.12 - 0.3 * turn, 0.11 - 0.35 * r + 0.62 * sweep)
@@ -220,8 +275,8 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
       const size = ramp(0.88 + i * 0.006, 0.99, b) * (1 - ramp(0, 0.07, h))
       drop.scale.setScalar(Math.max(size, 0.0001))
     })
-    const open = mix(0.52, 1.18, appear) + 0.065 * f.linger
-    const scale = mix(mix(open, 1.025, h), 0.57, s)
+    const open = mix(0.52, 1.016, appear) + 0.065 * f.linger
+    const scale = mix(mix(open, 1.025, h), restScale.x, s)
     blade.group.scale.setScalar(scale * ramp(0, 0.28, appear))
     pose.setFromEuler(
       new Euler(
@@ -249,6 +304,7 @@ export function buildWorld(lib: Library, paint: Surfaces, small: boolean) {
     garden.rotation.y = 0.11 + 0.26 * (1 - g)
     flame.scale.set(1, 1 + 0.009 * Math.sin(time * 4), 1)
     stage.updateMatrixWorld(true)
+    u.uGardenInverse.value.copy(garden.matrixWorld).invert()
     lampWorld.set(0, 0, 0).applyMatrix4(house.matrixWorld)
     ember.copy(bright).applyMatrix4(garden.matrixWorld)
     u.uWarm.value.copy(lampWorld).lerp(ember, clamp(g))
