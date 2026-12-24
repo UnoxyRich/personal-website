@@ -291,6 +291,10 @@ try {
   await page.close()
   console.log('Desktop passed including reflection, gesture pacing, scrub, reverse and mesh comparison')
   const frozen = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
+  await frozen.mouse.click(644, 202)
+  await chapter(frozen, 1)
+  await frozen.keyboard.press('Home')
+  await chapter(frozen, 0)
   for (const p of [0, 0.08, 0.33, 0.61, 0.83]) {
     const before = await still(frozen, p)
     assert.ok(before.equals(await still(frozen, p)), 'The paused camera moved at ' + p)
@@ -351,6 +355,10 @@ try {
   await phone.locator('#audit-close').tap()
   await phone.locator('#advance').tap()
   await copy(phone, 0)
+  await phone.touchscreen.tap(317, 308)
+  await chapter(phone, 1)
+  await phone.locator('.brand').tap()
+  await chapter(phone, 0)
   for (const [width, height] of [
     [320, 568],
     [375, 667],
@@ -375,6 +383,11 @@ try {
   assert.equal(await fallback.locator('canvas').count(), 0)
   assert.equal(await fallback.locator('section:visible').count(), 5)
   assert.equal(await fallback.locator('#index-open').isVisible(), false)
+  assert.match(
+    await fallback.locator('#opening').evaluate((e) => getComputedStyle(e).backgroundImage),
+    /03-blue-hour\.webp/,
+  )
+  assert.ok(await fallback.locator('.fallback-data').isVisible())
   await fallback.close()
   assert.deepEqual(issues, [])
   console.log('Build contents, text fallback and clean browser logs passed')

@@ -61,6 +61,7 @@ test('One depth mesh surrounds 76 independent meshes with valid barycentric wire
     const { globals, lantern, courtyard } = await server.ssrLoadModule('/src/scene/world.ts')
     const u = globals(library)
     const backdrop = courtyard(library, u)
+    assert.equal(backdrop.geometry.index.count / 3, 16384)
     assert.ok(backdrop.geometry.attributes.position.array.every(Number.isFinite))
     for (const mesh of [library.lantern, unpack(read('source')), unpack(read('control'))]) {
       const original = structuredClone(mesh)
