@@ -531,7 +531,7 @@ function render(now: number) {
   }
   angle = follow(angle, angleTarget, 18)
   try {
-    if (!reduced) engine.measure(delta)
+    if (!reduced && engine.measure(delta)) updatePower()
     engine.orbit(angle * (1 - ramp(1.02, 1.456, p)))
     engine.draw(
       frame,

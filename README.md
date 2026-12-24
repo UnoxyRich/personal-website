@@ -16,7 +16,7 @@ Open the address printed by Vite. Click the distant lamp, scroll one notch, swip
 - The inspection cycles between the lit surface and its triangle mesh. Select a label to frame that part. **Show source** exchanges the fitted mesh for the original at the same angle.
 - **View 72 tests** compares the fitted lamp with an equal-cost control. Rotate the projection, magnify the chain, inspect the worst view or download the measurements.
 - **Scenes** opens all nine numbered scenes in a shared WebGL context. The number keys select the corresponding Blender files. Escape steps back to the grid, then returns to the same point on the main route.
-- **Low power** reduces leaf geometry, texture sizes in the garden and sample counts. The main viewport is capped at 921,600 rendered pixels. Compact devices start in this mode.
+- **Low power** reduces leaf geometry, texture sizes in the garden and sample counts. The main viewport is capped at 921,600 rendered pixels. Compact devices and browsers requesting data savings start in this mode. Sustained slow frames first lower resolution and then switch to low-power geometry unless the visitor has already chosen a mode.
 - **Reduce motion** follows the system preference by default. It removes camera interpolation, ambient motion and automatic cycling. Browsers without WebGL 2 or JavaScript retain a readable introduction, lamp study and measurement download.
 
 ## What the measurements cover

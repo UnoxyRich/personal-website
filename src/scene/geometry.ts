@@ -79,8 +79,16 @@ export async function texture(name: string): Promise<LightSource> {
   return image
 }
 export async function loadGeometry(progress: () => void) {
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
-  const compact = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4 || memory <= 4
+  const device = navigator as Navigator & {
+    deviceMemory?: number
+    connection?: { saveData?: boolean }
+  }
+  const compact =
+    device.connection?.saveData === true ||
+    matchMedia('(prefers-reduced-data: reduce)').matches ||
+    matchMedia('(pointer: coarse)').matches ||
+    navigator.hardwareConcurrency <= 4 ||
+    (device.deviceMemory ?? 8) <= 4
   const lightMap = (name: string) => texture((compact ? 'compact/' : '') + name)
   const resolved = <T>(data: T) => {
     progress()

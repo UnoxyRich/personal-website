@@ -323,6 +323,7 @@ async function desktop() {
   }
   await page.locator('#advance').click()
   await chapter(page, 0)
+  assert.ok((await sample(page)) > 15, 'The opening film must be restored after the last scene')
   await page.keyboard.press('End')
   await chapter(page, 9)
   await page.keyboard.press('Home')
@@ -430,6 +431,47 @@ async function delayed() {
     await page.close()
   }
 }
+async function adaptive() {
+  const page = await open({ viewport: { width: 910, height: 600 } })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+    Object.defineProperty(navigator, 'connection', { value: { saveData: location.search === '?save' } })
+  })
+  const low = () => page.locator('#power').getAttribute('aria-pressed')
+  const pixels = () => page.locator('#stage canvas').evaluate((c) => c.width * c.height)
+  await page.goto(url + '?save')
+  await page.waitForSelector('body.ready')
+  assert.equal(await low(), 'true')
+  assert.ok(
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((r) => r.name.endsWith('compact/03-blue-hour.webp')),
+    ),
+  )
+
+  // Drive the real render loop with slow timestamps. This deliberately
+  // simulates missed frames and is independent of the performance benchmark.
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.goto(url)
+  await page.waitForSelector('body.ready')
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:12Z'))
+  const advance = async (n) => {
+    for (let i = 0; i < n; i++) await page.clock.fastForward(48)
+  }
+  const initial = await pixels()
+  await advance(48)
+  assert.equal(await low(), 'false')
+  const reduced = await pixels()
+  assert.ok(reduced < initial)
+  await advance(48)
+  assert.equal(await low(), 'true')
+  assert.ok((await pixels()) <= Math.min(reduced, 921600))
+  await page.evaluate(() => document.querySelector('#budget').click())
+  await advance(98)
+  assert.equal(await low(), 'false', 'Automatic fallback must respect a manual override')
+  await page.close()
+  console.log('Data saver, slow-frame response and manual power override passed')
+}
 async function fallback() {
   const page = await open({ viewport: { width: 390, height: 844 } }, true)
   assert.equal(await page.locator('canvas').count(), 0)
@@ -461,7 +503,7 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?|drag to orbit/i,
   )
   const only = process.env.CHECK
-  for (const run of [desktop, recovery, mobile, delayed, fallback])
+  for (const run of [desktop, recovery, mobile, delayed, adaptive, fallback])
     if (!only || only.includes(run.name)) await run()
   assert.deepEqual(issues, [])
   console.log('Browser checks passed. All requests were local.')

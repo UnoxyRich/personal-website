@@ -70,6 +70,7 @@ export class Theatre {
   private dirty = true
   private mirror: Mirror
   private slowFrames = 0
+  private manualPower = false
   private asset: Group
   private reference?: Group
   private offset = 0
@@ -102,7 +103,7 @@ export class Theatre {
     this.optimizedMarkers = anchors(lib.lantern)
     this.trees = garden(lib, u)
     this.world.add(courtyard(lib, u), this.trees, this.asset)
-    this.power(this.low)
+    this.power(this.low, false)
     const surface = surfaceUniforms(this.rail, this.pointer)
     this.mirror = new Mirror(this.world, u, surface)
     const word = lettering(document.querySelector('h1')!.textContent!)
@@ -204,14 +205,15 @@ export class Theatre {
     const uv = this.rail.frame
     this.pointer.set(uv.x + uv.z * x, uv.y + uv.w * (1 - y))
   }
-  power(low: boolean) {
+  power(low: boolean, manual = true) {
+    this.manualPower = manual
     this.low = low
     this.uniforms.uLow.value = low
     leafBudget(this.trees, low)
     const samples = this.compact || low ? 0 : 4
     if (this.film.samples !== samples) this.film.dispose()
     this.film.samples = samples
-    this.detail = 1
+    if (manual) this.detail = 1
     this.slowFrames = 0
     if (this.width) this.resize(this.width, this.height, this.portrait)
   }
@@ -223,13 +225,21 @@ export class Theatre {
     this.uniforms.uSelected.value = part
   }
   measure(seconds: number) {
-    if (this.detail < 0.7) return
+    if (this.detail < 0.7) return false
     this.slowFrames = Math.max(0, this.slowFrames + (seconds > 0.03 ? 1 : -2))
-    if (this.slowFrames < 44) return
+    if (this.slowFrames < 44) return false
     this.slowFrames = 0
+    // A resolution drop helps fill-rate limits. Persistent misses can
+    // also be vertex-bound, so step down to the actual low-detail
+    // leaf indices. Preserve a visitor's explicit quality choice.
+    if (!this.low && !this.manualPower && this.detail < 1) {
+      this.power(true, false)
+      return true
+    }
     this.detail *= 0.81
     this.film.samples = 0
     this.resize(this.width, this.height, this.portrait)
+    return true
   }
   resize(width: number, height: number, portrait: boolean) {
     if (!width || !height) return
