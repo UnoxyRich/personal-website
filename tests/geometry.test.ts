@@ -24,6 +24,26 @@ test('Every exported group contains valid indexed 3D meshes', () => {
   assert.equal(load('nightfall').parts.flame.length, 1)
 })
 
+test('Material channels, placements and the original wagasa pose survive packing', () => {
+  const maple = load('maple')
+  const fields = [load('threshold').maps.cortex, maple.maps.veinField, load('nightfall').maps.loam]
+  for (const { width, height, data } of fields) {
+    assert.equal(width * height * 4, data.length)
+    assert.ok(width >= 512 && height >= 512)
+    assert.ok(new Set(data).size > 16)
+  }
+  for (const name of ['filigree', 'highFork', 'overhang', 'midCrown']) {
+    const poses = maple.tables[name]
+    assert.ok(poses.every(Number.isFinite))
+    assert.equal(poses.length % 13, 0)
+    for (let i = 0; i < poses.length; i += 13) assert.ok(maple.parts.acer[Math.round(poses[i])])
+  }
+  const m = maple.tables.rest
+  assert.equal(m.length, 16)
+  assert.ok(Math.abs(Math.hypot(m[2], m[6], m[10]) - 1.75 / 3.48) < 0.00001)
+  assert.ok(m[10] < 0 && m[6] > 0)
+})
+
 test('Leaf and parasol share one continuous disk with a single open rim', () => {
   const { parts, tables } = load('maple')
   const { position, target, index } = parts.blade[0]

@@ -18,7 +18,9 @@ type Header = {
   format: number
   parts: PartHeader[]
   tables: Record<string, VectorBlock>
+  maps: Record<string, { offset: number; width: number; height: number }>
 }
+export type SurfaceField = { data: Uint8Array; width: number; height: number }
 export type Piece = {
   name: string
   material: string
@@ -30,12 +32,13 @@ export type Piece = {
 export type Library = {
   parts: Record<string, Piece[]>
   tables: Record<string, Float32Array>
+  maps: Record<string, SurfaceField>
 }
 
 export function unpack(buffer: ArrayBuffer): Library {
   const bytes = new DataView(buffer).getUint32(0, true)
   const header: Header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)))
-  if (header.format !== 1) throw new Error('Unsupported Koyo geometry')
+  if (header.format !== 2) throw new Error('Unsupported Koyo geometry')
   const start = 4 + Math.ceil(bytes / 4) * 4
   function vector({ length, offset, low, step }: VectorBlock): Float32Array {
     const q = new Uint16Array(buffer, start + offset, length)
@@ -60,13 +63,17 @@ export function unpack(buffer: ArrayBuffer): Library {
     })
   }
   for (const [key, item] of Object.entries(header.tables)) tables[key] = vector(item)
-  return { parts, tables }
+  const maps: Library['maps'] = {}
+  for (const [key, { offset, width, height }] of Object.entries(header.maps)) {
+    maps[key] = { width, height, data: new Uint8Array(buffer, start + offset, width * height * 4) }
+  }
+  return { parts, tables, maps }
 }
 
 export const chapters = ['threshold', 'moonrise', 'maple', 'nightfall'] as const
 
 export async function loadGeometry(progress: () => void): Promise<Library> {
-  const library: Library = { parts: {}, tables: {} }
+  const library: Library = { parts: {}, tables: {}, maps: {} }
   await Promise.all(
     chapters.map(async (name) => {
       const response = await fetch(import.meta.env.BASE_URL + 'koyo/' + name + '.kyo')
@@ -75,6 +82,7 @@ export async function loadGeometry(progress: () => void): Promise<Library> {
       const asset = unpack(await new Response(bytes).arrayBuffer())
       Object.assign(library.parts, asset.parts)
       Object.assign(library.tables, asset.tables)
+      Object.assign(library.maps, asset.maps)
       progress()
     }),
   )

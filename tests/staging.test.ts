@@ -16,12 +16,13 @@ test('Building the hillside and garden never changes a shared source mesh', asyn
   try {
     const { buildWorld } = await server.ssrLoadModule('/src/scene/world.ts')
     const { Surfaces, globals } = await server.ssrLoadModule('/src/scene/materials.ts')
-    const library: Library = { parts: {}, tables: {} }
+    const library: Library = { parts: {}, tables: {}, maps: {} }
     for (const chapter of chapters) {
       const data = gunzipSync(readFileSync(new URL('../public/koyo/' + chapter + '.kyo', import.meta.url)))
       const source = unpack(new Uint8Array(data).buffer)
       Object.assign(library.parts, source.parts)
       Object.assign(library.tables, source.tables)
+      Object.assign(library.maps, source.maps)
     }
     const source = Object.values(library.parts).flat()
     const baseline = source.map((piece) => piece.position.slice())

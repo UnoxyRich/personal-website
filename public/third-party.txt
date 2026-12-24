@@ -1,3 +1,10 @@
+Kōyō material channels
+
+Trident Maple Bark by Charlotte Baglioni and Brown Mud Leaves 01 by Rob
+Tuytel, via Poly Haven (CC0). Reduced albedo, height and normal data
+from the supplied Blender scenes are packed in threshold and nightfall.
+
+
 Three.js
 
 The MIT License

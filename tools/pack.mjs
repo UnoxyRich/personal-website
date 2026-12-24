@@ -38,7 +38,7 @@ for (const chapter of ['01', '05', '02', '09']) {
       if (!selected.length) continue
       let index = new Uint32Array(selected)
       if (p.limit && index.length > p.limit * 3) {
-        const flags = p.group === 'canopy' ? ['Regularize'] : ['Prune', 'Permissive']
+        const flags = ['canopy', 'acer'].includes(p.group) ? ['Regularize'] : ['Prune', 'Permissive']
         index = simplify.simplify(index, position, 3, p.limit * 3, 0.08, flags)[0]
       }
       // Keep the ordered rings of each bamboo rib for its moving centerline.
@@ -46,14 +46,23 @@ for (const chapter of ['01', '05', '02', '09']) {
         group.push({ position, index, name: p.source, material })
         continue
       }
-      const [remap, count] = simplify.compactMesh(index)
-      const vertices = new Float32Array(count * 3)
-      for (let i = 0; i < remap.length; i++) {
-        if (remap[i] !== 0xffffffff) {
-          for (let k = 0; k < 3; k++) vertices[remap[i] * 3 + k] = position[i * 3 + k]
+      // Separate sprays of moss can have more independent vertices than
+      // fit in one 16-bit draw. Split only at complete triangle boundaries.
+      const chunk =
+        position.length > 65535 * 3 && index.length > 65535 && new Set(index).size > 65535
+          ? 65535
+          : index.length
+      for (let start = 0; start < index.length; start += chunk) {
+        const slice = index.subarray(start, start + chunk)
+        const [remap, count] = simplify.compactMesh(slice)
+        const vertices = new Float32Array(count * 3)
+        for (let i = 0; i < remap.length; i++) {
+          if (remap[i] !== 0xffffffff) {
+            for (let k = 0; k < 3; k++) vertices[remap[i] * 3 + k] = position[i * 3 + k]
+          }
         }
+        group.push({ position: vertices, index: slice, name: p.source, material })
       }
-      group.push({ position: vertices, index, name: p.source, material })
     }
   }
 }
@@ -81,7 +90,11 @@ const groves = Object.fromEntries(
   ]),
 )
 
-function pack(name, groups, extras = {}) {
+const layers = ['filigree', 'highFork', 'overhang', 'midCrown']
+const floats = (id, filename) => new Float32Array(new Uint8Array(read(id, filename + '.raw')).buffer)
+const plantings = Object.fromEntries(layers.map((key) => [key, [floats('02', key), 13]]))
+
+function pack(name, groups, extras = {}, channels = {}) {
   let size = 0,
     totalFaces = 0
   const chunks = []
@@ -130,7 +143,12 @@ function pack(name, groups, extras = {}) {
   }
   const tables = {}
   for (const [id, [a, stride]] of Object.entries(extras)) tables[id] = vector(a, stride)
-  const header = Buffer.from(JSON.stringify({ format: 1, parts, tables }))
+  const maps = {}
+  for (const [key, [chapter, width]] of Object.entries(channels)) {
+    const data = read(chapter, key + '.raw')
+    maps[key] = { offset: put(data), width, height: data.length / (width * 4) }
+  }
+  const header = Buffer.from(JSON.stringify({ format: 2, parts, tables, maps }))
   const prefix = Buffer.alloc(4)
   prefix.writeUInt32LE(header.length)
   const result = gzipSync(
@@ -140,26 +158,39 @@ function pack(name, groups, extras = {}) {
   writeFileSync(new URL(name + '.kyo', destination), result)
   console.log(name, totalFaces + ' triangles', (result.length / 1024).toFixed(1) + ' KiB')
 }
-pack('threshold', ['andon', 'screen'])
+pack('threshold', ['andon', 'screen', 'runner'], {}, { cortex: ['01', 512] })
 pack(
   'moonrise',
-  ['temple', 'windows', 'spire', 'bough', 'twigs', 'canopy', 'slope09', 'slope10', 'sapling'],
+  ['temple', 'windows', 'spire', 'bough', 'twigs', 'canopy', 'slope09', 'slope10', 'sapling', 'hall'],
   { ...groves, maples: [maples, 13] },
 )
-pack('maple', ['blade', 'dew', 'ribs', 'shaft', 'specimen'], { veins: [veins, 3] })
-pack('nightfall', [
-  'stone',
-  'cap',
-  'flame',
-  'oil',
-  'path',
-  'fence',
-  'fern',
-  'shrub',
-  'enclosure',
-  'terrace',
-  'trunks',
-  'grove',
-  'haircap',
-  'windfall',
-])
+pack(
+  'maple',
+  ['blade', 'dew', 'ribs', 'shaft', 'specimen', 'cord', 'acer', ...layers],
+  { veins: [veins, 3], ...plantings, rest: [floats('09', 'rest'), 16] },
+  { veinField: ['02', 1024] },
+)
+pack(
+  'nightfall',
+  [
+    'stone',
+    'cap',
+    'flame',
+    'oil',
+    'path',
+    'fence',
+    'fern',
+    'shrub',
+    'enclosure',
+    'terrace',
+    'trunks',
+    'grove',
+    'haircap',
+    'windfall',
+    'details',
+    'litter',
+    'understory',
+  ],
+  {},
+  { loam: ['09', 512] },
+)

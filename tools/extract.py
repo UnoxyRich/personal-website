@@ -33,6 +33,21 @@ def camera_space():
     return next(o.matrix_world for o in objects if o.type == 'CAMERA' and o.name.startswith('02')).inverted()
 
 
+def samples(label, width=512):
+    """Read physical material channels from the packed Blender datablocks."""
+    tex = next(x for x in bpy.data.images if label in x.name)
+    w, h = tex.size
+    data = np.empty(w * h * 4, dtype='f')
+    tex.pixels.foreach_get(data)
+    stride = w // width
+    return data.reshape(h//stride, stride, width, stride, 4).mean((1, 3))
+
+
+def field(name, data):
+    # Six bits per material channel. Keep the rest of the pack gzip friendly.
+    np.uint8(np.round(np.clip(data, 0., 1.) * 63) * 4).tofile(dest / (name + '.raw'))
+
+
 def collect(o, group, xf, material, limit=0, *, evaluated=False, with_uv=False):
     # Preserve the authored topology. Only bake bevels on the near joinery.
     temp = o.evaluated_get(deps) if evaluated or o.type == 'CURVE' else None
@@ -86,6 +101,9 @@ def collect(o, group, xf, material, limit=0, *, evaluated=False, with_uv=False):
 def threshold():
     lantern = frame((-.624, 3.893, .206), 6.5, 11)
     screen = frame((-1.369, 4.198, .803), 3.6)
+    grain = samples('maple_albedo')[..., :3].mean(2) ** .4545
+    normals = samples('maple_normal')
+    field('cortex', np.stack((grain, normals[..., 0], normals[..., 1], normals[..., 2]), -1))
     for o in objects:
         n = clean(o.name)
         if n.startswith('Andon /') and o.type in ('MESH', 'CURVE'):
@@ -98,6 +116,8 @@ def threshold():
             if name in ('Foot', 'Oil drawer', 'Slipped base', 'Floor of the lamp'):
                 mat = 'lacquer'
             collect(o, 'andon', lantern @ o.matrix_world, mat, evaluated=mat != 'paper')
+        elif n == 'Felt runner':
+            collect(o, 'runner', frame((0., .79, -.003), 1) @ o.matrix_world, 'felt')
         elif n.startswith('West •') and 'garden light' not in n and 'Yukimi' in o.users_collection[0].name:
             mat = 'shoji' if 'rice paper' in n else 'cedar'
             collect(o, 'screen', screen @ o.matrix_world, mat)
@@ -105,6 +125,7 @@ def threshold():
 
 def sanctuary():
     temple = frame((138.47, 197.546, 42.4), .112, 15)
+    roof = frame((.24, 33.2, 1.1), .55)
     branch = Matrix.Translation((.53, -.25, 6.8)) @ camera_space()
     instances = []
     originals = {}
@@ -140,6 +161,22 @@ def sanctuary():
             collect(o, 'bough', branch @ o.matrix_world, 'bark', 3600 if 'stem' in n or 'long lean' in n else 530)
         elif n in ('Rime / Supple twigs', 'Rime / Sun-bleached arm', 'Rime / Toward the hill'):
             collect(o, 'twigs', branch @ o.matrix_world, 'twig', 11500 if 'twigs' in n else 1750)
+        elif n.startswith(('East pitch •', 'West pitch •', 'Front gable •', 'Onigawara •')):
+            # Omit the local-space prototypes. Only positioned roof sections
+            # belong to the hall seen behind the branches.
+            center = o.matrix_world @ (sum((Vector(x) for x in o.bound_box), Vector()) / 8)
+            if center.y < 29 or 'moulded tile crests' in n:
+                continue
+            mat, limit = 'kawara', 680
+            if 'overlapping tiles' in n:
+                limit = 17600
+            elif 'Onigawara' in n:
+                mat, limit = 'crest', 3500
+            elif 'shikkui wall' in n:
+                mat = 'gable'
+            elif any(v in n for v in ('bargeboard', 'cypress', 'rafter', 'timbers')):
+                mat, limit = 'sugi', 1750
+            collect(o, 'hall', roof @ o.matrix_world, mat, limit)
     for key, trees in slopes.items():
         np.array(trees, dtype='f').tofile(dest / ('trees' + key + '.raw'))
     np.array(instances, dtype='f').tofile(dest / 'maples.raw')
@@ -147,6 +184,9 @@ def sanctuary():
 
 def copper():
     leaf = Matrix.Scale(47, 4) @ Matrix.Translation((.0112, -.0064, .3919)) @ camera_space()
+    field('veinField', samples('Vascular tissue', 1024))
+    placements = {'filigree': [], 'highFork': [], 'overhang': [], 'midCrown': []}
+    species = {}
     for o in objects:
         n = clean(o.name)
         if n == 'Principal / Copper 0141.001':
@@ -154,15 +194,40 @@ def copper():
         elif n.startswith(('Rain / Dew', 'Rain / Pendant')):
             if o.matrix_world.translation.x < -.016 and o.matrix_world.translation.z > .1:
                 collect(o, 'dew', leaf @ o.matrix_world, 'water', 270)
+        if o.type != 'MESH' or o.hide_render:
+            continue
+        group = next((key for prefix, key in [
+            ('Filigree • leaves', 'filigree'), ('High fork', 'highFork'),
+            ('Overhang', 'overhang'), ('glowing mid-distance', 'midCrown')
+        ] if any(prefix in clean(c.name) for c in o.users_collection)), None)
+        if not group:
+            continue
+        if 'Venation' in o.data.uv_layers:
+            key = o.data.name
+            if key not in species:
+                species[key] = len(species)
+                collect(o, 'acer', Matrix.Identity(4), 'acer',
+                        260 if key.startswith('Specimen') else 108)
+            m = np.array(y_up @ o.matrix_world)[:3, :].flatten()
+            placements[group].append([species[key], *m])
+        elif n.startswith(('Laterals and petioles', 'Main leader')):
+            collect(o, group, y_up @ o.matrix_world, 'twig' if 'Laterals' in n else 'bark',
+                    8200 if 'Laterals' in n else 3400)
+    for key, rows in placements.items():
+        np.array(rows, dtype='f').tofile(dest / (key + '.raw'))
 
 
 def nightfall():
     garden = frame((.727, .168, .82), 1.75)
+    loam = samples('loam_albedo')[..., :3] ** .4545
+    depth = samples('loam_height')[..., 0:1]
+    field('loam', np.concatenate([loam, depth], axis=2))
     axis = Vector((.269, .594, .77)).normalized()
     axis_x = axis.cross(Vector((0, 0, 1))).normalized()
     axis_y = axis.cross(axis_x)
     align = Matrix((axis_x, axis_y, axis)).to_4x4()
     umbrella = Matrix.Scale(3.48, 4) @ align @ Matrix.Translation(Vector((.477, -.532, -.311)))
+    np.array(garden @ umbrella.inverted(), dtype='f').tofile(dest/'rest.raw')
     for o in objects:
         n = clean(o.name)
         if o.type not in ('MESH', 'CURVE'):
@@ -174,6 +239,8 @@ def nightfall():
                     'ribs' if n.startswith('Bamboo') else 'lacquer')
         elif n.startswith(('Night / Brass', 'Night / Runner', 'Night / Heel', 'Night / Polished')):
             collect(o, 'shaft', umbrella @ o.matrix_world, 'brass', 190)
+        elif n.startswith(('Night / Crossed silk', 'Night / Rattan', 'Night / Silk bindings')):
+            collect(o, 'cord', umbrella @ o.matrix_world, 'binding', 1800)
         elif 'Tōrō' in o.users_collection[0].name and 'Haircap' not in n:
             group = 'cap' if 'Kasa' in n or 'Hōju' in n else 'stone'
             budget = 18000 if 'Mushroom' in n else 4400
@@ -199,7 +266,18 @@ def nightfall():
         elif n.startswith(('Acer / Sparse leaves', 'Japanese maple /', 'Azalea /', 'Camellia /')):
             collect(o, 'grove', garden @ o.matrix_world, 'shrub', 4400)
         elif n.startswith(('Haircap moss', 'Moss shoots')):
-            collect(o, 'haircap', garden @ o.matrix_world, 'moss', 9000 if 'Kasa' in n else 1300)
+            collect(o, 'haircap', garden @ o.matrix_world, 'moss', 22400 if 'Kasa' in n else 2200)
+        elif n.startswith(('Koshikake /', 'Sekimori-ishi /', 'Unglazed trough')):
+            mat = 'bench' if n.startswith('Koshikake') else 'slate'
+            collect(o, 'details', garden @ o.matrix_world, mat, 1400)
+        elif n.startswith(('Shibagaki / Hemp', 'Shibagaki / Irregular')):
+            collect(o, 'details', garden @ o.matrix_world, 'binding', 850)
+        elif n.startswith(('Saxifraga /', 'Sasanqua /','Ardisia /','Ophiopogon /', 'Hamamelis /','Woodland / Canopy')):
+            mat = 'golden' if n.startswith('Hamamelis') else 'grass' if n.startswith('Ophiopogon') else 'shrub'
+            collect(o, 'understory', garden @ o.matrix_world, mat, 6600 if mat == 'golden' else 3520)
+        elif n.startswith(('Acorns,', 'Tiny pebbles', 'Momiji / Retaining', 'Moss spilling', 'Windfall / Twigs')):
+            mat = 'petal' if 'Momiji' in n else 'moss' if n.startswith('Moss') else 'gravel'
+            collect(o, 'litter', garden @ o.matrix_world, mat, 600 if mat=='moss' else 5400)
         elif n.startswith(('Kasa / Last leaves', 'Late autumn / Reds', 'Leaf mould', 'Momiji / Cap', 'Momiji / Fallen', 'Momiji / The lower path', 'Momiji / Leaf drifts')):
             collect(o, 'windfall', garden @ o.matrix_world, 'petal', 3250)
         elif n.startswith('Senryō /'):
