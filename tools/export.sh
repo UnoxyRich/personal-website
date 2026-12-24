@@ -8,10 +8,16 @@ scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 destination="${3:-public/koyo}"
 mkdir -p "$destination"
-for script in extract probe; do
+for script in extract probe light space washi; do
   "${BLENDER:-blender}" --background --factory-startup --disable-autoexec "$1/03.blend" \
     --python-exit-code 1 -P "tools/$script.py" -- "$scratch"
 done
 cwebp -quiet -m 6 -q 94 -sharp_yuv -metadata icc "$2/03-blue-hour.png" -o "$destination/03-blue-hour.webp"
 cwebp -quiet -m 6 -q 94 -sharp_yuv "$scratch/radiance.png" -o "$destination/radiance.webp"
+for surface in canopy horizon washi; do
+  quality=94
+  if [[ "$surface" == "washi" ]]; then quality=96; fi
+  cwebp -quiet -m 6 -q "$quality" -sharp_yuv "$scratch/$surface.png" -o "$destination/$surface.webp"
+done
+cp "$scratch/space.kyo" "$destination/space.kyo"
 node --experimental-strip-types tools/pack.mjs "$scratch" "$destination"
