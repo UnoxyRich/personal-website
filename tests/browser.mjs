@@ -17,6 +17,9 @@ const browser = await chromium.launch({
 const issues = []
 async function open(options = {}, fallback = false) {
   const page = await browser.newPage(options)
+  page.on('request', (r) => {
+    if (!r.url().startsWith(url)) issues.push('Off-site request ' + r.url())
+  })
   page.setDefaultTimeout(8000)
   page.on('pageerror', (e) => issues.push(e.message))
   page.on('response', (r) => {
@@ -33,7 +36,7 @@ async function open(options = {}, fallback = false) {
   await page.evaluate(() => document.fonts.ready)
   if (!fallback) {
     await page.waitForSelector('body.ready')
-    await page.waitForSelector('canvas')
+    await page.waitForSelector('#stage canvas')
   }
   return page
 }
@@ -45,10 +48,7 @@ async function atStop(page, p) {
     p,
   )
 }
-const go = async (page, fraction) => {
-  await page.evaluate((t) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * t), fraction)
-  await wait(950)
-}
+
 async function sample(page) {
   const image = PNG.sync.read(await page.screenshot({ scale: 'css' }))
   let saturation = 0,
@@ -75,6 +75,12 @@ async function copy(page, i) {
     bounds.y >= height * 0.08 && bounds.y + bounds.height < height * 0.925,
     'Vertical overlap in chapter ' + i,
   )
+  const footer = await page.locator('footer').boundingBox()
+  const header = await page.locator('header').boundingBox()
+  assert.ok(
+    bounds.y + bounds.height <= footer.y + 1 && bounds.y >= header.y + header.height - 1,
+    'Header/footer overlap in chapter ' + i + ' at ' + width + '×' + height,
+  )
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 }
 
@@ -91,7 +97,10 @@ async function still(page, fraction) {
 
 async function testRecovery(page) {
   const supported = await page.evaluate(() => {
-    const extension = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')
+    const extension = document
+      .querySelector('#stage canvas')
+      .getContext('webgl2')
+      .getExtension('WEBGL_lose_context')
     if (!extension) return false
     window.restoreScene = () => extension.restoreContext()
     extension.loseContext()
@@ -103,16 +112,90 @@ async function testRecovery(page) {
   await page.evaluate(() => window.restoreScene())
   await page.waitForSelector('body.ready')
   await copy(page, 3)
-  assert.ok((await sample(page)) > 10, 'Recovered scene must render in color')
+  assert.ok((await sample(page)) > 5, 'Recovered scene must render in color')
   console.log('Restored the active chapter after a lost WebGL context')
+}
+
+const stops = [0, 0.22, 0.46, 0.71, 1]
+async function chapter(page, i) {
+  await atStop(page, stops[i])
+  await copy(page, i)
+  await wait(125)
+}
+
+const pixels = async (page, clip) => PNG.sync.read(await page.screenshot({ clip, scale: 'css' })).data
+function change(a, b, threshold = 12) {
+  let difference = 0
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > threshold) difference++
+  return difference / (a.length / 4)
+}
+
+async function checkAudit(page) {
+  const report = JSON.parse(readFileSync('dist/koyo/measurements.json', 'utf8'))
+  await page.locator('#precision button').click()
+  await page.waitForSelector('#overlap canvas')
+  const offset = await page.evaluate(() => scrollY)
+  const read = async (selector) => page.locator(selector).textContent()
+  assert.equal(await read('#result'), '99.43%')
+  assert.equal(await read('#mean'), '99.58%')
+  assert.equal(await read('#angle'), '45°')
+  await page.locator('#zoom').click()
+  await page.locator('#azimuth').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.locator('[data-pitch="20"]').click()
+  await page.waitForFunction(() => document.querySelector('#angle').textContent === '60°')
+  await wait(75)
+  for (const variant of ['tuned', 'control']) {
+    await page.locator('[data-variant="' + variant + '"]').click()
+    const stats = (variant === 'tuned' ? report : report.control).silhouette
+    const row = stats.measurements.find((m) => m.azimuth === 60 && m.elevation === 20)
+    await wait(75)
+    assert.equal(await read('#result'), ((100 * row.intersection) / row.union).toFixed(2) + '%')
+    assert.equal(
+      await read('#sample-count'),
+      row.intersection.toLocaleString('en-US') +
+        ' shared pixels · ' +
+        (row.union - row.intersection) +
+        ' differ',
+    )
+    assert.equal(await read('#mean'), (100 * stats.average).toFixed(2) + '%')
+    assert.ok(
+      await page.locator('#overlap canvas').evaluate((c) => {
+        const ctx = c.getContext('2d')
+        const arr = ctx.getImageData(0, 0, c.width, c.height).data
+        return arr.some((v, i) => i % 4 === 0 && v === 255) && arr.some((v, i) => i % 4 === 0 && v === 154)
+      }),
+      'Both overlap and differences should be visible',
+    )
+  }
+  await page.locator('#worst').click()
+  await page.waitForFunction(() => document.querySelector('#result').textContent === '99.32%')
+  await page.locator('#overlap').click()
+  assert.equal(await page.locator('#overlap').getAttribute('aria-pressed'), 'false')
+  await page.locator('#audit summary').click()
+  await page.locator('details[open] p').last().waitFor()
+  const downloaded = page.waitForEvent('download')
+  await page.locator('.download').click()
+  const download = await downloaded
+  assert.deepEqual(readFileSync(await download.path()), readFileSync('dist/koyo/measurements.json'))
+  await download.delete()
+  await page.keyboard.press('Escape')
+  assert.equal(await page.evaluate(() => scrollY), offset)
+  await copy(page, 3)
+  console.log('Checked dynamic overlap, chain magnification, tuned control and data download')
 }
 
 try {
   const files = readdirSync('dist', { recursive: true }).filter((f) => typeof f === 'string')
-  assert.equal(files.filter((f) => f.endsWith('.kyo')).length, 4)
-  assert.equal(
-    files.filter((f) => /\.(?:png|jpe?g|webp|avif|gif|mp4|webm|mov|blend|zip|tar|gz)$/i.test(f)).length,
-    0,
+  assert.deepEqual(files.filter((f) => f.endsWith('.kyo')).sort(), [
+    'koyo/control.kyo',
+    'koyo/courtyard.kyo',
+    'koyo/lantern.kyo',
+    'koyo/source.kyo',
+  ])
+  assert.deepEqual(
+    files.filter((f) => /\.(?:png|jpe?g|webp|avif|gif|mp4|webm|mov|blend|zip|tar|gz)$/i.test(f)).sort(),
+    ['koyo/03-blue-hour.webp', 'koyo/radiance.webp'],
   )
   const html = readFileSync('dist/index.html', 'utf8')
   assert.doesNotMatch(
@@ -120,33 +203,63 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?/i,
   )
   const page = await open({ viewport: { width: 1366, height: 800 } })
-  await copy(page, 0)
-  assert.ok((await sample(page)) < 10, 'Opening must be graphite')
+  await chapter(page, 0)
+  const resources = () =>
+    page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
+  assert.ok(!(await resources()).includes('source.kyo') && !(await resources()).includes('control.kyo'))
+  assert.ok((await sample(page)) > 20, 'Opening must show Blue Hour in color')
+  const top = { x: 490, y: 370, width: 386, height: 100 }
+  const water = { ...top, y: 493 }
+  const a = await pixels(page, top),
+    b = await pixels(page, water)
+  await wait(440)
+  const landDrift = change(a, await pixels(page, top)),
+    waterDrift = change(b, await pixels(page, water))
+  assert.ok(
+    landDrift < 0.005 && waterDrift > 0.075,
+    'Reflected type and water should move independently ' + [landDrift, waterDrift],
+  )
   await page.locator('#display').click()
   await wait(810)
-  assert.ok((await sample(page)) > 12, 'Render control must reveal color')
+  assert.ok((await sample(page)) < 10, 'Render control must reveal wireframe')
   await page.mouse.wheel(0, 6)
   await wait(270)
-  assert.ok((await sample(page)) > 12, 'A small scroll must not snap back to graphite')
+  assert.ok((await sample(page)) < 10, 'A small scroll must not reset the wireframe')
   await page.locator('#display').click()
   await wait(810)
-  assert.ok((await sample(page)) < 10)
+  assert.ok((await sample(page)) > 20)
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight < 3.6))
   for (const amount of [18, 58, 101, 77, 39, 18, 7, 3, 1]) {
     await page.mouse.wheel(0, amount)
     await wait(18)
   }
-  await atStop(page, 0.145)
-  await copy(page, 1)
+  await chapter(page, 1)
   await page.mouse.wheel(0, 55)
-  await atStop(page, 0.388)
-  await copy(page, 2)
+  await chapter(page, 2)
+  assert.ok((await sample(page)) < 10, 'The topology chapter must be in wireframe')
+  const piece = { x: 720, y: 135, width: 410, height: 526 }
+  const reduced = await pixels(page, piece)
+  await page.locator('#compare').click()
+  await page.waitForSelector('#compare[aria-pressed="true"]')
+  await wait(135)
+  assert.ok(change(reduced, await pixels(page, piece)) > 0.08, 'Source density must differ')
+  await page.locator('#compare').click()
+  await wait(115)
+  assert.ok(change(reduced, await pixels(page, piece)) < 0.02, 'Switching buffers should keep the view')
+  await page.keyboard.press('ArrowRight')
+  await wait(400)
+  assert.ok(change(reduced, await pixels(page, piece)) > 0.1, 'Manual keyboard orbit must rotate the lantern')
+  await page.mouse.move(880, 260)
+  await page.mouse.down()
+  await page.mouse.move(1052, 288, { steps: 7 })
+  await page.mouse.up()
+  await chapter(page, 2)
+  await page.locator('#compare').click()
   await page.mouse.wheel(0, -72)
-  await atStop(page, 0.145)
-  await copy(page, 1)
+  await chapter(page, 1)
+  assert.equal(await page.locator('#compare').getAttribute('aria-pressed'), 'false')
   await page.keyboard.press('PageDown')
-  await atStop(page, 0.388)
-  await wait(150)
+  await chapter(page, 2)
   await page.mouse.move(550, 550)
   await page.mouse.down()
   await page.mouse.move(550, 358, { steps: 6 })
@@ -154,61 +267,40 @@ try {
   await wait(230)
   assert.equal(await page.evaluate(() => scrollY), held)
   await page.mouse.up()
-  await atStop(page, 0.641)
+  await chapter(page, 3)
   await page.mouse.wheel(0, 45)
   await wait(440)
   await page.mouse.wheel(0, -45)
-  await atStop(page, 0.641)
-  await copy(page, 3)
-  for (const [p, i] of [
-    [0.388, 2],
-    [0.641, 3],
-    [0.919, 4],
-  ]) {
-    await go(page, p)
-    await copy(page, i)
-    assert.ok((await sample(page)) > 9, 'Full color at ' + p)
-  }
-  for (const p of [0.778, 0.51, 0.27]) {
-    await go(page, p)
-    assert.ok((await sample(page)) < 10, 'Full-scene wireframe during morph ' + p)
-    assert.equal(
-      await page.evaluate(() =>
-        [...document.querySelectorAll('.passage')].every((el) => el.style.opacity === '0'),
-      ),
-      true,
-    )
-  }
+  await chapter(page, 3)
+  await checkAudit(page)
   await page.locator('#index-open').click()
-  assert.equal(await page.locator('dialog').isVisible(), true)
+  assert.equal(await page.locator('#index').isVisible(), true)
   await page.keyboard.press('Escape')
-  assert.equal(await page.locator('dialog').isVisible(), false)
+  assert.equal(await page.locator('#index').isVisible(), false)
   await page.locator('#index-open').click()
-  await page.locator('.index-list a').nth(2).click()
-  await copy(page, 3)
+  await page.locator('.index-list a').nth(1).click()
+  await chapter(page, 2)
   await page.keyboard.press('End')
-  await page.getByRole('button', { name: 'Back to start' }).waitFor()
-  await page.locator('#advance').click()
-  await copy(page, 0)
+  await chapter(page, 4)
+  await page.getByRole('button', { name: 'Back to start' }).click()
+  await chapter(page, 0)
   await page.locator('.marker a').nth(1).click()
-  await copy(page, 2)
+  await chapter(page, 2)
   await page.locator('.brand').click()
-  await copy(page, 0)
+  await chapter(page, 0)
   await page.close()
-  console.log('Desktop passed: pixels, wheel, reverse scroll, keyboard, menu, chapters and render switch')
-
+  console.log('Desktop passed including reflection, gesture pacing, scrub, reverse and mesh comparison')
   const frozen = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
-  for (const p of [0.268, 0.519, 0.778]) {
+  for (const p of [0, 0.08, 0.33, 0.61, 0.83]) {
     const before = await still(frozen, p)
-    assert.ok(before.equals(await still(frozen, p)), 'The paused shape moved at ' + p)
-    assert.ok(!before.equals(await still(frozen, p + 0.016)), 'The shape did not change at ' + p)
-    assert.ok(before.equals(await still(frozen, p)), 'Reversing the scroll changed the shape at ' + p)
+    assert.ok(before.equals(await still(frozen, p)), 'The paused camera moved at ' + p)
+    assert.ok(!before.equals(await still(frozen, p + 0.016)), 'The camera did not change at ' + p)
+    assert.ok(before.equals(await still(frozen, p)), 'Reversing the scroll changed the pixels at ' + p)
   }
-  await still(frozen, 0.641)
+  await still(frozen, 0.71)
   await testRecovery(frozen)
   await frozen.close()
-  console.log('Reversibility passed: pause, scrub and exact pixel comparison for all three morphs')
-
+  console.log('Reversibility passed with exact pixel comparisons for the full path')
   const phone = await open({
     isMobile: true,
     hasTouch: true,
@@ -217,8 +309,8 @@ try {
   })
   await copy(phone, 0)
   const client = await phone.context().newCDPSession(phone)
-  const finger = async (type, y) =>
-    client.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 214, y }] : [] })
+  const finger = async (type, y, x = 214) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x, y }] : [] })
   await finger('touchStart', 712)
   for (let step = 0; step < 6; step++) {
     await finger('touchMove', 705 - step * 9)
@@ -226,24 +318,37 @@ try {
   }
   await wait(190)
   await finger('touchEnd')
-  await atStop(phone, 0.145)
-  assert.ok((await phone.evaluate(() => scrollY)) > 240)
+  await chapter(phone, 1)
+  const piecePhone = { x: 65, y: 50, width: 265, height: 358 }
+  const front = await pixels(phone, piecePhone)
+  await finger('touchStart', 250, 310)
+  for (let step = 0; step < 7; step++) await finger('touchMove', 250 + step * 2, 302 - step * 18)
+  await finger('touchEnd')
+  await chapter(phone, 1)
+  assert.ok(change(front, await pixels(phone, piecePhone)) > 0.09, 'Touch orbit must change the view')
   await phone.locator('#index-open').tap()
   await phone.locator('#motion').tap()
   await phone.locator('.index-list a').nth(3).tap()
   await copy(phone, 4)
   assert.equal(await phone.evaluate(() => document.documentElement.dataset.motion), 'reduced')
-  await phone.setViewportSize({ width: 844, height: 390 })
-  await wait(240)
-  await copy(phone, 4)
-  await phone.setViewportSize({ width: 390, height: 844 })
-  await wait(240)
-  await copy(phone, 4)
+  for (const [width, height] of [
+    [844, 390],
+    [390, 844],
+  ]) {
+    await phone.setViewportSize({ width, height })
+    await wait(240)
+    await copy(phone, 4)
+  }
   await phone.locator('#display').tap()
-  await wait(100)
+  await wait(110)
   assert.ok((await sample(phone)) < 10)
-  await phone.locator('#advance').tap()
-  await phone.getByRole('button', { name: 'Back to start' }).waitFor()
+  await phone.locator('#scale button').tap()
+  await phone.waitForSelector('#overlap canvas')
+  await phone.locator('#zoom').tap()
+  await phone.locator('[data-variant="control"]').tap()
+  await phone.locator('#worst').tap()
+  await phone.waitForFunction(() => document.querySelector('#result').textContent === '99.32%')
+  await phone.locator('#audit-close').tap()
   await phone.locator('#advance').tap()
   await copy(phone, 0)
   for (const [width, height] of [
@@ -256,27 +361,23 @@ try {
     [1920, 1080],
   ]) {
     await phone.setViewportSize({ width, height })
-    for (const [p, i] of [
-      [0, 0],
-      [0.146, 1],
-      [0.388, 2],
-      [0.641, 3],
-      [0.919, 4],
-    ]) {
+    await wait(140)
+    for (const [i, p] of stops.entries()) {
       await phone.evaluate((t) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * t), p)
       await copy(phone, i)
     }
   }
   await phone.close()
-  console.log('Mobile passed: touch, chapter navigation, motion control and seven viewport sizes')
-
+  console.log(
+    'Mobile passed with vertical touch, sideways orbit, motion control, rotation and seven additional sizes',
+  )
   const fallback = await open({ viewport: { width: 390, height: 844 } }, true)
   assert.equal(await fallback.locator('canvas').count(), 0)
   assert.equal(await fallback.locator('section:visible').count(), 5)
   assert.equal(await fallback.locator('#index-open').isVisible(), false)
   await fallback.close()
   assert.deepEqual(issues, [])
-  console.log('Build and text fallback passed, no browser or network errors')
+  console.log('Build contents, text fallback and clean browser logs passed')
 } finally {
   await browser.close()
   server.httpServer.close()

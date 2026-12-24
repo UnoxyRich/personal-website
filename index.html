@@ -11,11 +11,12 @@
     <meta property="og:title" content="Koyo — UnoxyRich" />
     <meta
       property="og:description"
-      content="From the first cedar frame to the last light in a garden. Four scenes in AI-assisted 3D game environment design."
+      content="UnoxyRich used AI to reduce a 40,928-triangle game asset to 9,864 triangles. Orbit the lantern and compare the original and optimized meshes."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta name="twitter:card" content="summary" />
+    <link rel="preload" as="image" type="image/webp" href="./koyo/03-blue-hour.webp" fetchpriority="high" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
     <title>Koyo — UnoxyRich · AI for 3D game environments</title>
@@ -32,56 +33,77 @@
         UnoxyRich
       </a>
       <button id="index-open" class="index-open interactive" aria-haspopup="dialog" aria-controls="index">
-        Scene index <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 6H25M1 12H25" /></svg>
+        Study index <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 6H25M1 12H25" /></svg>
       </button>
     </header>
 
     <main id="story">
       <section id="opening" class="passage intro">
         <div class="title">
-          <h1 aria-label="Koyo">Kōyō</h1>
-          <span class="kanji" lang="ja" aria-hidden="true">紅葉</span>
+          <h1 aria-label="Kōyō">Kōyō</h1>
         </div>
         <p>We use AI to design realistic 3D environments for games.</p>
       </section>
-      <section id="threshold" class="passage">
-        <span class="chapter">01 <i></i> Procedural modeling</span>
-        <h2>Threshold</h2>
+      <section id="assembly" class="passage">
+        <span class="chapter">01 <i></i> AI-assisted modeling</span>
+        <h2>76 parts</h2>
         <p>
-          AI wrote a Blender script for the cedar lattice. Change the spacing between strips and every paper
-          panel resizes to fit.
+          We used AI to script a single Blender export for the entire lantern. It turns curves and bevels into
+          triangles and keeps every bell, link and paper screen aligned around one pivot.
         </p>
+        <span class="hint interactive"
+          ><svg viewBox="0 0 28 22" aria-hidden="true">
+            <path
+              d="M11 17c-5.5-.6-9-2.6-9-5.3C2 8.5 7.4 6 14 6s12 2.5 12 5.7c0 2.2-2.8 4.2-7.1 5.1M8 13.6l3.4 3.6L7 20M14 1v9"
+            /></svg
+          >Drag sideways or use ← → to orbit</span
+        >
       </section>
-      <section id="moonrise" class="passage">
-        <span class="chapter">02 <i></i> Scene composition</span>
-        <h2>Moonrise</h2>
+      <section id="topology" class="passage">
+        <span class="chapter">02 <i></i> Triangle reduction</span>
+        <h2>75.9% fewer</h2>
         <p>
-          AI placed thousands of trees using 45 combinations of mesh and material. A few changes to the
-          planting rules reshape the whole hillside.
+          We cut each chain link from 880 triangles to 192 and rebuilt six washi panels on a coarser grid. The
+          whole lantern dropped from 40,928 triangles to 9,864.
         </p>
+        <button class="action interactive" id="compare" aria-pressed="false">
+          <svg viewBox="0 0 26 22" aria-hidden="true"><path d="M2 7h21l-5-5M24 15H3l5 5" /></svg>
+          <span>Show source mesh · 40,928</span>
+        </button>
       </section>
-      <section id="maple" class="passage">
-        <span class="chapter">03 <i></i> Surface detail</span>
-        <h2>Maple</h2>
+      <section id="precision" class="passage">
+        <span class="chapter">03 <i></i> Mean silhouette overlap</span>
+        <h2>99.58%</h2>
         <p>
-          AI varied the serrated edges and branching veins of each leaf. Evening light shines through the thin
-          tissue between the veins.
+          We trained a Gaussian process on 144 views of the chain to tune each link’s shape. Across 72 test
+          views of the lantern, that cut mismatched pixels by 25% at the same triangle count.
         </p>
+        <button class="action interactive audit-open" aria-haspopup="dialog" aria-controls="audit">
+          Inspect 72 views
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
+        </button>
+        <a class="fallback-data" href="./koyo/measurements.json" download="Koyo-measurements.json"
+          >Download measurements</a
+        >
       </section>
-      <section id="nightfall" class="passage">
-        <span class="chapter">04 <i></i> Lighting</span>
-        <h2>Nightfall</h2>
+      <section id="scale" class="passage">
+        <span class="chapter">04 <i></i> Research direction</span>
+        <h2>Scene scale</h2>
         <p>
-          We used AI to compare mist and moonlight in the same garden. As dusk falls, the oil flame draws the
-          eye along the path.
+          The compressed lantern shrank from 139.2 to 35.6 KiB. Can AI distribute a triangle budget across
+          thousands of objects as the game camera moves, without visible jumps in detail?
         </p>
+        <button class="action interactive audit-open" aria-haspopup="dialog" aria-controls="audit">
+          View measurements
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
+        </button>
       </section>
     </main>
 
     <footer class="interactive">
       <button class="advance" id="advance">
         <svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1V30 M2 22L10 30 18 22" /></svg>
-        <span>Scroll to explore</span>
+        <span>Scroll to inspect</span>
       </button>
       <div class="bottom-controls">
         <button class="display" id="display" aria-label="Render in color" title="Render in color">
@@ -91,18 +113,18 @@
           </svg>
           <span>Render</span>
         </button>
-        <nav class="marker" aria-label="Jump to a scene"></nav>
+        <nav class="marker" aria-label="Jump to a chapter"></nav>
       </div>
     </footer>
 
     <dialog id="index" aria-labelledby="index-title">
       <div class="index-head">
-        <span id="index-title">Scene index</span>
-        <button class="close" id="index-close" aria-label="Close scene index" autofocus>
+        <span id="index-title">Study index</span>
+        <button class="close" id="index-close" aria-label="Close study index" autofocus>
           Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
         </button>
       </div>
-      <nav class="index-list" aria-label="Koyo scenes"></nav>
+      <nav class="index-list" aria-label="Lantern study"></nav>
       <button id="motion">
         <svg viewBox="0 0 28 22" aria-hidden="true">
           <path d="M1 11H8 M5 6H10 M5 16H10" />
@@ -111,8 +133,79 @@
         <span>Reduce motion</span>
       </button>
     </dialog>
+    <dialog id="audit" aria-labelledby="audit-title">
+      <div class="index-head">
+        <span>Kōyō &nbsp; / &nbsp; Mesh comparison</span>
+        <button class="close" id="audit-close" aria-label="Close measurements" autofocus>
+          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
+        </button>
+      </div>
+      <section class="report">
+        <div class="method">
+          <h2 id="audit-title">Silhouette test</h2>
+          <p id="audit-note">
+            We project the original and a 9,864-triangle mesh onto the same 1,024 × 1,024 grid. Overlap is the
+            number of pixels they share divided by all pixels covered by either mesh.
+          </p>
+          <dl>
+            <div>
+              <dt>Mean overlap</dt>
+              <dd id="mean">99.58%</dd>
+            </div>
+            <div>
+              <dt>Lowest overlap</dt>
+              <dd id="minimum">99.43%</dd>
+            </div>
+          </dl>
+          <details>
+            <summary>How the model tuned the chain</summary>
+            <p>
+              We tested 64 link shapes from 144 training views. A Gaussian process predicted which combination
+              of wire radius, loop size, facet rotation and sample spacing to try next.
+            </p>
+            <p>
+              On 72 separate views of the whole lantern, the untuned mesh missed or added 33,378 pixels. The
+              tuned mesh reduced that to 25,032. Only the chain vertices moved.
+            </p>
+          </details>
+          <a class="download" href="./koyo/measurements.json" download="Koyo-measurements.json"
+            >Download the data
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg
+          ></a>
+        </div>
+        <figure>
+          <button id="overlap" aria-label="Zoom in on chain" aria-pressed="false"></button>
+          <figcaption>
+            <button id="zoom">Inspect chain ×6</button>
+            <span class="key">Overlap</span><span class="key error">Difference</span>
+          </figcaption>
+        </figure>
+        <div class="angles">
+          <div class="variants" role="group" aria-label="Chain geometry">
+            <button data-variant="tuned" aria-pressed="true">Tuned</button>
+            <button data-variant="control" aria-pressed="false">Untuned</button>
+          </div>
+          <output id="result" aria-live="polite">99.43%</output>
+          <span id="sample-count">Calculating from both meshes…</span>
+          <div class="axis">
+            <label for="azimuth">Azimuth</label>
+            <output id="angle" for="azimuth">45°</output>
+          </div>
+          <input id="azimuth" type="range" min="0" max="345" step="15" value="45" />
+          <div class="axis">
+            <span>Elevation</span>
+            <div class="pitches" role="group" aria-label="Elevation">
+              <button data-pitch="-20" aria-pressed="false">−20°</button>
+              <button data-pitch="0" aria-pressed="true">0°</button>
+              <button data-pitch="20" aria-pressed="false">+20°</button>
+            </div>
+          </div>
+          <button id="worst">Go to lowest overlap</button>
+        </div>
+      </section>
+    </dialog>
     <div class="loader interactive" role="status"><span>Loading geometry</span> <output>0%</output></div>
-    <noscript>Enable JavaScript to explore the real-time 3D scenes.</noscript>
+    <noscript>Enable JavaScript to orbit the lantern in real time.</noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

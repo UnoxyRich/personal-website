@@ -38,6 +38,9 @@ async function read(name: string) {
 }
 
 let reference: Promise<Lantern> | undefined
+export function loadControl() {
+  return read('control').then(unpack)
+}
 export function loadSource() {
   return (reference ??= read('source')
     .then(unpack)

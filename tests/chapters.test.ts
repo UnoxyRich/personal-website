@@ -11,7 +11,7 @@ test('One wheel or trackpad impulse selects one stop, even with a long momentum 
   assert.equal(gate.push(-26, (t += 210)), -1)
 })
 
-test('Four deliberate steps reach the garden, with an optional fifth step into night', () => {
+test('Four short gestures reach the final view and four gestures reverse the path', () => {
   const j = new Journey()
   for (const sign of [1, -1]) {
     for (const stop of (sign > 0 ? positions : positions.toReversed()).slice(1)) {
@@ -28,7 +28,7 @@ test('Four deliberate steps reach the garden, with an optional fifth step into n
   }
 })
 
-test('You can hold the morph, turn back mid-gesture, and step instantly in reduced motion', () => {
+test('You can hold the camera, turn back mid-gesture, and step instantly in reduced motion', () => {
   const j = new Journey()
   j.sync(positions[1])
   j.step(1, false)

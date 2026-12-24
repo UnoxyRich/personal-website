@@ -1,6 +1,6 @@
-import { clamp, cue, mix } from './timeline.ts'
+import { clamp, stops, mix } from './timeline.ts'
 
-export const positions = [0, ...cue]
+export const positions = [0, ...stops]
 
 // The path is continuous. Stops only determine where a gesture will land.
 export function neighbor(p: number, direction: number) {
@@ -12,8 +12,8 @@ export function neighbor(p: number, direction: number) {
   return 0
 }
 
-// Ease the first and last fifth of the move, leaving the central morph
-// almost constant in speed. The geometry has its own local easing.
+// Ease the first and last fifth of the move, leaving the camera
+// almost constant in speed. The camera rail eases each change in direction.
 export function glide(t: number) {
   const ease = 0.21
   const distance = (v: number) => {
