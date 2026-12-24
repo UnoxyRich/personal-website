@@ -1,28 +1,38 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#101113">
-    <meta name="description" content="Explore Koyo in real time. UnoxyRich uses AI to model, light and refine realistic 3D environments for games.">
-    <meta property="og:title" content="Koyo — UnoxyRich">
-    <meta property="og:description" content="From the first cedar frame to the last light in a garden. Four scenes in AI-assisted 3D game environment design.">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="UnoxyRich">
-    <meta name="twitter:card" content="summary">
-    <link rel="icon" href="./mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./src/style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101113" />
+    <meta
+      name="description"
+      content="Explore Koyo in real time. UnoxyRich uses AI to model, light and refine realistic 3D environments for games."
+    />
+    <meta property="og:title" content="Koyo — UnoxyRich" />
+    <meta
+      property="og:description"
+      content="From the first cedar frame to the last light in a garden. Four scenes in AI-assisted 3D game environment design."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="UnoxyRich" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/style.css" />
     <title>Koyo — UnoxyRich · AI for 3D game environments</title>
   </head>
   <body>
     <div class="stage" id="stage" aria-hidden="true"></div>
     <header>
       <a href="#opening" class="brand" aria-label="UnoxyRich, back to the opening">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"/></svg>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          />
+        </svg>
         UnoxyRich
       </a>
       <button id="index-open" class="index-open interactive" aria-haspopup="dialog" aria-controls="index">
-        Scene index <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 6H25M1 12H25"/></svg>
+        Scene index <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 6H25M1 12H25" /></svg>
       </button>
     </header>
 
@@ -37,35 +47,47 @@
       <section id="threshold" class="passage">
         <span class="chapter">01 <i></i> Procedural modeling</span>
         <h2>Threshold</h2>
-        <p>AI wrote a Blender script for the cedar lattice. Change the spacing between strips and every paper panel resizes to fit.</p>
+        <p>
+          AI wrote a Blender script for the cedar lattice. Change the spacing between strips and every paper
+          panel resizes to fit.
+        </p>
       </section>
       <section id="moonrise" class="passage">
         <span class="chapter">02 <i></i> Scene composition</span>
         <h2>Moonrise</h2>
-        <p>AI placed thousands of trees using 45 combinations of mesh and material. A few changes to the planting rules reshape the whole hillside.</p>
+        <p>
+          AI placed thousands of trees using 45 combinations of mesh and material. A few changes to the
+          planting rules reshape the whole hillside.
+        </p>
       </section>
       <section id="maple" class="passage">
         <span class="chapter">03 <i></i> Surface detail</span>
         <h2>Maple</h2>
-        <p>AI varied the serrated edges and branching veins of each leaf. Evening light shines through the thin tissue between the veins.</p>
+        <p>
+          AI varied the serrated edges and branching veins of each leaf. Evening light shines through the thin
+          tissue between the veins.
+        </p>
       </section>
       <section id="nightfall" class="passage">
         <span class="chapter">04 <i></i> Lighting</span>
         <h2>Nightfall</h2>
-        <p>We used AI to compare mist and moonlight in the same garden. As dusk falls, the oil flame draws the eye along the path.</p>
+        <p>
+          We used AI to compare mist and moonlight in the same garden. As dusk falls, the oil flame draws the
+          eye along the path.
+        </p>
       </section>
     </main>
 
     <footer class="interactive">
       <button class="advance" id="advance">
-        <svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1V30 M2 22L10 30 18 22"/></svg>
+        <svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1V30 M2 22L10 30 18 22" /></svg>
         <span>Scroll to explore</span>
       </button>
       <div class="bottom-controls">
         <button class="display" id="display" aria-label="Render in color" title="Render in color">
           <svg viewBox="0 0 26 26" aria-hidden="true">
-            <path d="M13 1 24 7V19L13 25 2 19V7Z M2 7 13 13 24 7 M13 13V25"/>
-            <path class="inside" d="M2 19 13 13 13 1M13 13 24 19"/>
+            <path d="M13 1 24 7V19L13 25 2 19V7Z M2 7 13 13 24 7 M13 13V25" />
+            <path class="inside" d="M2 19 13 13 13 1M13 13 24 19" />
           </svg>
           <span>Render</span>
         </button>
@@ -77,14 +99,14 @@
       <div class="index-head">
         <span id="index-title">Scene index</span>
         <button class="close" id="index-close" aria-label="Close scene index" autofocus>
-          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3"/></svg>
+          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
         </button>
       </div>
       <nav class="index-list" aria-label="Koyo scenes"></nav>
       <button id="motion">
         <svg viewBox="0 0 28 22" aria-hidden="true">
-          <path d="M1 11H8 M5 6H10 M5 16H10"/>
-          <circle cx="18" cy="11" r="8"/>
+          <path d="M1 11H8 M5 6H10 M5 16H10" />
+          <circle cx="18" cy="11" r="8" />
         </svg>
         <span>Reduce motion</span>
       </button>

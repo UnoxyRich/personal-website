@@ -9,9 +9,9 @@ export default defineConfig({
           groups: [
             { name: 'three-core', test: /\/three\/build\/three\.core\.js$/ },
             { name: 'three-webgl', test: /\/three\/build\/three\.module\.js$/ },
-          ]
-        }
-      }
-    }
-  }
+          ],
+        },
+      },
+    },
+  },
 })
