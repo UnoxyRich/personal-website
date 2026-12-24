@@ -1,4 +1,7 @@
 uniform sampler2D uMap;
+#ifdef NIGHTFALL
+#include <nightfall>
+#endif
 uniform vec4 uFrame;
 uniform float uLight;
 uniform bool uDirect;
@@ -19,6 +22,9 @@ void main(){
     vec2 edge=abs(uv-.5);
     vec3 fog=vec3(.024,.048,.079)+vec3(.055,.116,.169)*smoothstep(-.29,.45,plane.y);
     color=mix(texture2D(uMap,uv,1.).rgb,fog,smoothstep(.455,.515,max(edge.x,edge.y)));
+    #ifdef NIGHTFALL
+      color+=moonbeam(surface+cameraPosition);
+    #endif
     color*=mix(.11,1.,uLight);
     gl_FragColor=vec4(color,uDirect?1.:0.);
   #else
@@ -55,6 +61,9 @@ void main(){
         color+=vec3(.126,.144,.182)*shine*(.06+.32*tex.b);
         color+=.032*edge*tex;
       #endif
+    #endif
+    #ifdef NIGHTFALL
+      color+=moonbeam(surface);
     #endif
     float grey=dot(color,vec3(.33,.56,.11));
     vec3 graphite=vec3(.13,.155,.185)*(.25+grey+.128*key+.23*edge);

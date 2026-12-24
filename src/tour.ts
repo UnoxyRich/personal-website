@@ -20,7 +20,7 @@ export const notes: Record<string, SceneNote> = {
   '07': {
     topic: 'Silhouette fitting',
     detail:
-      'Our AI scores the outline of a lamp from dozens of angles. That lets us trim hidden faces while protecting the curved edges a player sees from across the courtyard.',
+      'A lamp has to read from across the garden. At the same triangle count, our AI-fitted chain cut silhouette errors by 25% across 72 views of the bronze lantern.',
   },
   '05': {
     topic: 'Level of detail',
@@ -45,7 +45,7 @@ export const notes: Record<string, SceneNote> = {
   '02': {
     topic: 'Foliage',
     detail:
-      'Here, 2,532 leaves share 44 meshes. Each keeps its own angle, light and motion. Low power draws 358,472 triangles and keeps the veins visible as the branches move.',
+      'Here, 2,532 leaves share 44 meshes. Each keeps its own angle, light and motion. Switch on low power to cut the leaf triangles by another 75% while keeping the veins visible.',
   },
   '08': {
     topic: 'Pixel budget',

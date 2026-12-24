@@ -51,9 +51,30 @@ export function loadSource() {
       throw e
     }))
 }
-export async function texture(name: string) {
+export type LightSource = HTMLImageElement | ImageBitmap
+export function releaseLight(image: LightSource | null) {
+  if (image && 'close' in image) image.close()
+}
+export async function texture(name: string): Promise<LightSource> {
+  const url = import.meta.env.BASE_URL + 'koyo/' + name + '.webp'
+  if (typeof createImageBitmap === 'function') {
+    const result = await fetch(url)
+    if (!result.ok) throw Error('Missing Kōyō light map ' + name)
+    const blob = await result.blob()
+    try {
+      // Decode and orient off the hot path. Doing the vertical flip on
+      // first use forces a full image conversion inside texSubImage2D.
+      return await createImageBitmap(blob, {
+        imageOrientation: 'flipY',
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      })
+    } catch {
+      // Older WebKit builds may implement only a subset of the options.
+    }
+  }
   const image = new Image()
-  image.src = import.meta.env.BASE_URL + 'koyo/' + name + '.webp'
+  image.src = url
   await image.decode()
   return image
 }

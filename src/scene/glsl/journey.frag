@@ -45,8 +45,9 @@ void main(){
   vec4 b=texture2D(uBackgroundB,coord);
   vec3 color;
   if(uLamp){
-    float sweep=dot(coord-.5,vec2(.15,.065));
-    float t=smoothstep(.24+sweep,.76+sweep,uStep);
+    float gap=progress(coord,vec2(-.349,.128),mix(.5,b.a,.53),uStep);
+    float t=smoothstep(-.137,.137,gap);
+    b.rgb=develop(uBackgroundB,b,uIris.y);
     float turn=sin(3.14159265*uStep);
     color=mix(a.rgb,b.rgb,t)*(1.-.38*turn*turn);
     // The two opaque lamp objects never coexist. Between them, only

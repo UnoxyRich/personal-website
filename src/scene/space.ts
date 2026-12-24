@@ -25,11 +25,16 @@ export function unpackSpace(bytes: ArrayBuffer) {
   } = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length)))
   if (meta.version !== 1) throw Error('Unsupported Kōyō geometry')
   const start = 4 + Math.ceil(length / 4) * 4
-  const positions = ({ offset, count, low, step }: Positions) =>
-    Float32Array.from(
-      new Uint16Array(bytes, start + offset, count * 3),
-      (v, i) => low[i % 3] + step[i % 3] * v,
-    )
+  const positions = ({ offset, count, low, step }: Positions) => {
+    const xyz = new Uint16Array(bytes, start + offset, count * 3)
+    const result = new Float32Array(count * 3)
+    for (let i = 0; i < xyz.length; i += 3) {
+      result[i] = low[0] + step[0] * xyz[i]
+      result[i + 1] = low[1] + step[1] * xyz[i + 1]
+      result[i + 2] = low[2] + step[2] * xyz[i + 2]
+    }
+    return result
+  }
   const shapes = meta.shapes.map((s) => ({
     name: s.name,
     layer: s.layer,

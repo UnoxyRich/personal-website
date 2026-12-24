@@ -11,7 +11,7 @@
     <meta property="og:title" content="Koyo — UnoxyRich" />
     <meta
       property="og:description"
-      content="UnoxyRich used AI to reduce a 40,928-triangle game asset to 9,864 triangles. Orbit the lantern and compare the original and optimized meshes."
+      content="Explore nine 3D game scenes. See how UnoxyRich tuned a 9,864-triangle lantern with AI and measured its silhouette across 72 views."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
@@ -71,7 +71,7 @@
           <h2 id="result-heading">75.9% fewer <em>triangles</em></h2>
           <p class="totals">40,928 <span>→</span> 9,864 <b>·</b> 76 parts</p>
           <p>
-            We cut each link from 880 triangles to 192. A Gaussian process guided 64 design tests across 144
+            We cut each link from 880 triangles to 192. A Gaussian process helped us test 64 shapes from 144
             angles. The lantern kept <strong>99.58% silhouette overlap</strong> across 72 new views.
           </p>
           <h3>On low-end GPUs</h3>
@@ -170,8 +170,8 @@
         <p>Skip the flight, moving reflections and automatic wireframe cycle.</p>
         <button id="budget" aria-pressed="false"><span>Low power</span><b>Off</b></button>
         <p>
-          We draw 63,801 leaves in two batches per pass. Low power halves the triangles per leaf, limits the
-          render to 921,600 pixels and cuts blur samples from 16 to 6.
+          We draw the opening garden’s 63,801 leaves in two batches per pass. Low power halves the triangles
+          per leaf, limits the render to 921,600 pixels and cuts blur samples from 16 to 6.
         </p>
         <p id="live-budget"></p>
       </div>
@@ -228,8 +228,9 @@
           <details>
             <summary>How the model tuned the chain</summary>
             <p>
-              We tested 64 link shapes from 144 training views. A Gaussian process predicted which combination
-              of wire radius, loop size, facet rotation and sample spacing to try next.
+              We started with 16 link shapes and measured each from 144 angles. A Gaussian process guided
+              the next 48 tests by predicting how wire thickness, loop size, facet rotation and sample
+              spacing would affect the silhouette.
             </p>
             <p>
               On 72 separate views of the whole lantern, the untuned mesh missed or added 33,378 pixels. The

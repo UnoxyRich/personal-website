@@ -1,4 +1,5 @@
 import {
+  type WebGLRenderer,
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
@@ -16,11 +17,12 @@ import {
   SrcAlphaFactor,
   OneMinusSrcAlphaFactor,
 } from 'three'
-import { read, texture } from './geometry.ts'
+import { read, texture, releaseLight, type LightSource } from './geometry.ts'
 import { unpackSpace } from './space.ts'
 import { travel, type Motion } from './garden-rail.ts'
 import { loadSpecimens } from './specimens.ts'
 import { addGrove, leafBudget } from './canopy.ts'
+import nightfall from './glsl/nightfall.glsl?raw'
 import trace from './glsl/trace.glsl?raw'
 import traceFragment from './glsl/trace.frag?raw'
 import vertexShader from './glsl/structure.vert?raw'
@@ -57,13 +59,18 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     uScan: { value: new Vector4(0, 0, 0, 0) },
     uPixel: { value: new Vector2() },
   }
-  const image = (img: HTMLImageElement | null) => {
+  const image = (img: LightSource | null) => {
     const tex = new Texture(img)
-    if (img) tex.needsUpdate = true
+    if (img) {
+      tex.flipY = !('close' in img)
+      tex.needsUpdate = true
+    }
     return tex
   }
   const images = start.map((img) => ({ value: image(img) }))
   const env = { value: image(environment) }
+  const scheduled = [env, ...images]
+  const primed = new WeakSet<Texture>()
   const materials = new Map<string, ShaderMaterial>()
   const geometries: BufferGeometry[] = []
   const material = (name: string, flags: string[], bounds: number[], map: { value: Texture }) => {
@@ -72,10 +79,15 @@ export async function loadView(id: string, quality: Quality = 'preview') {
         name,
         new ShaderMaterial({
           vertexShader,
-          fragmentShader: fragmentShader.replace('#include <trace>', trace),
+          fragmentShader: fragmentShader
+            .replace('#include <trace>', trace)
+            .replace('#include <nightfall>', nightfall),
           side: DoubleSide,
           uniforms: { ...light, uFrame: { value: new Vector4().fromArray(bounds) }, uMap: map },
-          defines: Object.fromEntries(flags.map((key) => [key, 1])),
+          defines: {
+            ...Object.fromEntries(flags.map((key) => [key, 1])),
+            ...(id === '09' ? { NIGHTFALL: 1 } : {}),
+          },
         }),
       )
     return materials.get(name)!
@@ -131,7 +143,14 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   }
   const trees = new Group()
   if (specimens) specimens.add(trees, { ...light, uIrradiance: images[0] })
-  else addGrove(trees, plants, light)
+  else {
+    const canopyLight = {
+      ...light,
+      uIllumination: images[0],
+      uBounds: { value: new Vector4().fromArray(frame) },
+    }
+    addGrove(trees, plants, canopyLight, id)
+  }
   group.add(trees, lines)
   const camera = new PerspectiveCamera()
   const angle = (frame[1] - frame[0]) / (frame[3] - frame[2])
@@ -140,9 +159,10 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   for (let i = 2; i < size.length; i += 3) if (size[i] < 0) z.push(-size[i])
   z.sort((a, b) => a - b)
   const pivot = z[Math.floor(0.45 * z.length)]
-  function upload(imgs: (HTMLImageElement | null)[]) {
+  function upload(imgs: (LightSource | null)[]) {
     images.forEach((m, i) => {
       if (!imgs[i] || m.value.image === imgs[i]) return
+      if (m.value.image !== start[i]) releaseLight(m.value.image as LightSource)
       m.value.dispose()
       m.value = image(imgs[i])
     })
@@ -172,6 +192,18 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     after,
     plants,
     foliage: specimens?.totals,
+    prime(renderer: WebGLRenderer) {
+      for (const map of scheduled) {
+        if (!map.value.image || primed.has(map.value)) continue
+        renderer.initTexture(map.value)
+        primed.add(map.value)
+        return true
+      }
+      return false
+    },
+    isolate(enabled: boolean) {
+      light.uDirect.value = enabled
+    },
     trace(sweep: Vector2, t: number, focus: number, width: number, height: number) {
       light.uScan.value.set(sweep.x, sweep.y, t, focus)
       light.uPixel.value.set(1 / width, 1 / height)
@@ -187,12 +219,13 @@ export async function loadView(id: string, quality: Quality = 'preview') {
       const ticket = ++version
       const imgs = await maps(low ? 'compact' : 'large')
       if (ticket === version) upload(imgs)
+      else imgs.forEach(releaseLight)
     },
     blur() {
       version++
       upload(start)
     },
-    move(x: number, y: number, mesh: boolean, thumbnail = false) {
+    move(x: number, y: number, mesh: boolean, thumbnail = false, time = 0) {
       const shift = pivot * (frame[1] - frame[0])
       camera.position.set(x * shift * 0.068, y * shift * 0.036, -pivot * 0.032)
       camera.lookAt(0, 0, -pivot)
@@ -205,10 +238,12 @@ export async function loadView(id: string, quality: Quality = 'preview') {
         950,
       )
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-      surface(Number(mesh), thumbnail, 0, true)
+      surface(Number(mesh), thumbnail, time, true)
     },
     dispose() {
       version++
+      const sources = new Set([...start, environment, ...images.map((m) => m.value.image as LightSource)])
+      sources.forEach(releaseLight)
       for (const m of [...images, env]) m.value.dispose()
       for (const geo of [...geometries, dome]) geo.dispose()
       for (const mat of [...materials.values(), wire]) mat.dispose()

@@ -7,6 +7,7 @@ import {
   Mesh,
   ShaderMaterial,
 } from 'three'
+import nightfall from './glsl/nightfall.glsl?raw'
 import trace from './glsl/trace.glsl?raw'
 import leafVert from './glsl/leaf.vert?raw'
 import leafFrag from './glsl/leaf.frag?raw'
@@ -36,7 +37,6 @@ function maple(detail: number) {
     for (let j = 0; j < detail + (i === 6 ? 1 : 0); j++) {
       const a = (j / detail) * 2 - 1
       const distance = Math.abs(a)
-      const side = a > 0 ? 1 : -1
       const u = (1 - distance) ** 1.24
       const h = sinuses[i + (a > 0 ? 1 : 0)]
       const r = h + (radius - h) * u
@@ -45,8 +45,7 @@ function maple(detail: number) {
         h * Math.sin(delta) * Math.pow(distance, 0.81) * (1 + 0.58 * Math.sin(Math.PI * distance))
       const theta = aim * radians
       const vein = 0.023 * Math.sin(0.85 * theta) * r - 0.092 * r * r + 0.095 * Math.abs(across)
-      const serration = detail > 5 && j % 2 !== 0 ? 0.0055 * side : 0
-      const width = across + serration
+      const width = across
       points.push(
         r * Math.cos(theta) - width * Math.sin(theta),
         r * Math.sin(theta) + width * Math.cos(theta),
@@ -70,11 +69,11 @@ function evergreen() {
   return { points, veins }
 }
 
-export function addGrove(group: Group, plants: Grove[], light: FoliageLight, close = false, main = false) {
+export function addGrove(group: Group, plants: Grove[], light: FoliageLight, id: string) {
   for (const tree of plants) {
     const { kind, center, axes, rgb, count, scale } = tree
     const broad = kind === 'maple'
-    const { points, veins } = broad ? maple(close ? 20 : 4) : evergreen()
+    const { points, veins } = broad ? maple(4) : evergreen()
     const geo = new InstancedBufferGeometry()
     geo.setAttribute('position', new BufferAttribute(new Float32Array(points), 3))
     geo.setAttribute('rib', new BufferAttribute(new Float32Array(veins), 2))
@@ -95,18 +94,18 @@ export function addGrove(group: Group, plants: Grove[], light: FoliageLight, clo
       return new BufferAttribute(new Uint16Array(f), 1)
     }
     geo.userData.full = topology(1)
-    geo.userData.low = topology(close && broad ? 5 : 2)
+    geo.userData.low = topology(2)
     geo.userData.count = count
     geo.setIndex(light.uLow.value ? geo.userData.low : geo.userData.full)
     geo.instanceCount = count
     const material = new ShaderMaterial({
       uniforms: { ...light, uScale: { value: scale } },
       vertexShader: leafVert,
-      fragmentShader: leafFrag.replace('#include <trace>', trace),
+      fragmentShader: leafFrag.replace('#include <trace>', trace).replace('#include <nightfall>', nightfall),
       defines: {
-        ...(main ? { OPENING: 1 } : {}),
+        ...(id === '03' ? { OPENING: 1 } : {}),
         ...(broad ? { MAPLE: 1 } : {}),
-        ...(close ? { NEAR_LEAF: 1 } : {}),
+        ...(id === '09' ? { NIGHTFALL: 1 } : {}),
       },
       side: DoubleSide,
     })

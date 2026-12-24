@@ -19,8 +19,9 @@ import lampFragment from './glsl/surface.frag?raw'
 import courtVertex from './glsl/court.vert?raw'
 import courtFragment from './glsl/court.frag?raw'
 
-function imageTexture(img: HTMLImageElement) {
+function imageTexture(img: Library['radiance']) {
   const t = new Texture(img)
+  t.flipY = !('close' in img)
   t.needsUpdate = true
   return t
 }
@@ -149,7 +150,7 @@ export function garden(lib: Library, uniforms: Globals) {
     }
     add(geo, name, flags[name] ? [flags[name]] : [])
   }
-  addGrove(group, lib.grove.plants, uniforms, false, true)
+  addGrove(group, lib.grove.plants, uniforms, '03')
   return group
 }
 

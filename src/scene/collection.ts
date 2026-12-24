@@ -73,7 +73,7 @@ export async function openCollection(dialog: HTMLDialogElement, main: Theatre, r
           })
       const range = entry ? [entry.before, entry.after] : [40928, 9864]
       get('.view-stats').textContent =
-        (entry ? 'Foreground' : 'Lantern') +
+        (entry ? 'Solid meshes' : 'Lantern') +
         '  ·  ' +
         range.map((x) => x.toLocaleString('en-US')).join(' → ') +
         ' triangles'
@@ -98,8 +98,8 @@ export async function openCollection(dialog: HTMLDialogElement, main: Theatre, r
     if (!dialog.open || signal.aborted) return
     const w = renderer.domElement.width,
       h = renderer.domElement.height
-    x += (goalX - x) * (reduced() ? 1 : 0.12)
-    y += (goalY - y) * (reduced() ? 1 : 0.12)
+    x += (goalX - x) * (reduced() ? 1 : 0.21)
+    y += (goalY - y) * (reduced() ? 1 : 0.21)
     const moving = Math.abs(x - goalX) + Math.abs(y - goalY) > 0.0008
     renderer.setScissor(0, 0, w, h)
     renderer.setClearColor(0x090b0e)
@@ -121,16 +121,16 @@ export async function openCollection(dialog: HTMLDialogElement, main: Theatre, r
       const cropX = [0.29, 0.5, 0.692, 0.52, 0.52, 0.52, 0.105, 0.52, 0.6][i]
       const cropY = [0.5, 0.5, 0.5, 0.4, 0.5, 0.21, 0.5, 0.5, 0.5][i]
       renderer.setViewport(left + (rw - tw) * cropX, bottom + (rh - th) * cropY, tw, th)
-      const sway = reduced() ? 0 : Math.sin(now * 0.00052 + i) * 0.19
+      const sway = reduced() || n < 0 ? 0 : Math.sin(now * 0.00052 + i) * 0.19
       const active = i === n || i === hover
       const ax = active ? x + sway : sway,
         ay = active ? y : 0
       if (item) {
-        item.move(ax, ay, wire, n < 0 || main.budget.low)
+        item.move(ax, ay, wire, n < 0 || main.budget.low, n >= 0 && !reduced() ? now * 0.001 : 0)
         renderer.render(item.group, item.camera)
       } else session.original(initial, ax, ay, wire)
     }
-    if (moving || (!reduced() && (n >= 0 || hover !== -1))) schedule()
+    if (moving || (!reduced() && n >= 0)) schedule()
   }
   grid.replaceChildren()
   names.forEach((name, i) => {

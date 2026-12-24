@@ -1,4 +1,7 @@
 uniform float uLight;
+#ifdef NIGHTFALL
+#include <nightfall>
+#endif
 uniform bool uDirect;
 uniform bool uLow;
 #ifndef OPENING
@@ -35,6 +38,9 @@ void main(){
     float rim=pow(1.-abs(dot(N,E)),3.);
     paper+=edge*(vec3(.154,.088,.032)*(center+.44*veins)+vec3(.23,.27,.32)*glint+vec3(.09,.077,.044)*rim);
   }
+  #ifdef NIGHTFALL
+    paper+=moonbeam(world);
+  #endif
   float value=dot(paper,vec3(.31,.59,.1));
   vec3 traced=vec3(.72,.806,.9)*(value*.46+.11*center*edge);
   #ifndef OPENING

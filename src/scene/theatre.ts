@@ -46,6 +46,7 @@ export class Theatre {
   private rail: Rail
   private uniforms: Globals
   private film = buffer(true)
+  private parked = false
   private first = buffer()
   private second = buffer()
   private flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -125,6 +126,7 @@ export class Theatre {
         ...surface,
         uPortrait: { value: 0 },
         uText: { value: 0 },
+        uIsolate: { value: false },
         uType: { value: word.texture },
         uInk: {
           value: new Vector2(
@@ -261,6 +263,18 @@ export class Theatre {
     x: number,
     y: number,
   ) {
+    // The multisampled, half-float film and its depth attachment are
+    // only needed near the first lamp. Free them on the garden route.
+    if (position >= 2.48 && !this.parked) {
+      this.parked = true
+      this.film.dispose()
+      this.first.dispose()
+      this.second.dispose()
+    } else if (position < 2.21 && this.parked) {
+      this.parked = false
+      this.renderer.initRenderTarget(this.film)
+    }
+    this.flight.prime(this.renderer, position)
     const original = (target: WebGLRenderTarget | null, solo?: WebGLRenderTarget) => {
       const piece = this.reference?.visible ? this.reference : this.asset
       if (solo) piece.visible = false
@@ -268,12 +282,13 @@ export class Theatre {
       if (solo) {
         const renderer = this.renderer
         piece.visible = true
-        renderer.setRenderTarget(solo)
+        // Run the same lens and glow as the inspection. Switching to
+        // an ungraded material at the start of a morph changes exposure.
+        renderer.setRenderTarget(this.film)
         renderer.setClearColor(0, 0)
-        this.uniforms.uDirect.value = true
         renderer.render(piece, this.lens)
-        this.uniforms.uDirect.value = false
         renderer.setClearColor(0, 1)
+        this.develop(solo, true)
       }
       return { camera: this.lens, distance: this.lens.position.length() }
     }
@@ -311,6 +326,11 @@ export class Theatre {
     this.mirror.render(renderer, this.world, this.lens)
     renderer.setRenderTarget(this.film)
     renderer.render(this.world, this.lens)
+    this.develop(output, false)
+  }
+  private develop(output: WebGLRenderTarget | null, isolate: boolean) {
+    const renderer = this.renderer
+    this.finish.uniforms.uIsolate.value = isolate
     this.screen.material = this.bloom
     this.bloom.uniforms.uSource.value = this.film.texture
     this.bloom.uniforms.uStep.value.set(1.34 / this.first.width, 0)

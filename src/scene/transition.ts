@@ -69,6 +69,15 @@ export class Crossing {
     this.mesh.frustumCulled = ambient.frustumCulled = false
     this.stage.add(ambient, this.mesh)
   }
+  prime(renderer: WebGLRenderer, loft: BufferGeometry) {
+    if (this.mesh.geometry === loft) return
+    this.mesh.geometry = loft
+    void renderer.compileAsync(this.stage, this.lens)
+  }
+  releaseLamp() {
+    this.bronze.setSize(1, 1)
+    this.paper.setSize(1, 1)
+  }
   size(w: number, h: number, first: boolean, low: boolean) {
     this.uniforms.uLow.value = low
     this.uniforms.uTexel.value.set(1 / w, 1 / h)

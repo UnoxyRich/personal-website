@@ -1506,3 +1506,15 @@ body:not(.playing) #travel-status {
     line-height: 1.35;
   }
 }
+@media (min-aspect-ratio: 11/10) and (min-height: 461px) {
+  #field[data-scene='09'] .field-note {
+    top: max(15svh, calc(var(--top) + 62px));
+    bottom: auto;
+  }
+  #field[data-scene='09']::before {
+    transform: scaleY(-1);
+  }
+  #field[data-scene='09'] {
+    background: linear-gradient(180deg, #02040799, transparent 27%, transparent 83%, #010306cb);
+  }
+}

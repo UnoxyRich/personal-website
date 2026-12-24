@@ -10,7 +10,7 @@ import {
   type Group,
   type IUniform,
 } from 'three'
-import { read, texture } from './geometry.ts'
+import { read, texture, releaseLight } from './geometry.ts'
 import vertexShader from './glsl/acer.vert?raw'
 import fragmentShader from './glsl/acer.frag?raw'
 import trace from './glsl/trace.glsl?raw'
@@ -42,6 +42,7 @@ export async function loadSpecimens() {
   }
   if (version !== 1) throw Error('Unknown maple geometry')
   const veins = new Texture(img)
+  veins.flipY = !('close' in img)
   veins.needsUpdate = true
   const add = (group: Group, light: Record<string, IUniform>) => {
     const mat = new ShaderMaterial({
@@ -77,5 +78,12 @@ export async function loadSpecimens() {
       group.add(node)
     }
   }
-  return { add, totals, dispose: () => veins.dispose() }
+  return {
+    add,
+    totals,
+    dispose: () => {
+      veins.dispose()
+      releaseLight(img)
+    },
+  }
 }

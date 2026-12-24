@@ -72,12 +72,14 @@ function syncScroll() {
 
 function go(p: number) {
   if (menu.open) menu.close()
+  engine?.flight.retry()
   path.go(p, reduced)
   syncScroll()
   wake()
 }
 
 function step(direction: number) {
+  engine?.flight.retry()
   path.step(direction, reduced)
   syncScroll()
   wake()
@@ -131,6 +133,7 @@ function controls() {
     if (!enabled() || !e.isPrimary || e.button !== 0 || (e.target as Element)?.closest('a,button,dialog'))
       return
     pointer = e.pointerId
+    engine?.flight.retry()
     startX = e.clientX
     startY = e.clientY
     startAngle = angleTarget
@@ -232,13 +235,19 @@ function updateMotion() {
   wake()
 }
 
+function updateTotals(stop: number) {
+  const stats = engine?.flight.stats(stop)
+  $('#field .totals').textContent = stats
+    ? stats.label + '  ·  ' + stats.range.map((n) => n.toLocaleString('en-US')).join(' → ') + ' triangles'
+    : ''
+}
 function updatePower() {
   if (!engine) return
   const { low, width, height } = engine.budget
   for (const id of ['#power', '#budget']) $(id).setAttribute('aria-pressed', String(low))
   $('#budget b').textContent = low ? 'On' : 'Off'
   $('#live-budget').textContent =
-    (low ? '779,934' : '1,559,868') + ' leaf triangles  ·  ' + width + ' × ' + height + ' px'
+    (low ? '779,934' : '1,559,868') + ' opening leaf triangles  ·  ' + width + ' × ' + height + ' px'
 }
 function changePower() {
   if (!engine) return
@@ -398,14 +407,24 @@ function render(now: number) {
   last = now
   const follow = (source: number, end: number, speed: number) =>
     reduced || Math.abs(end - source) < 0.000035 ? end : end + (source - end) * Math.exp(-delta * speed)
+  // Keep the animation clock at the source until the next mesh is ready.
+  // A delayed download must not consume any of the camera move.
+  const hold =
+    path.active &&
+    !path.held &&
+    !reduced &&
+    Number.isInteger(path.destination) &&
+    !engine.flight.buffered(path.destination)
+      ? path.destination
+      : 0
   if (path.active) {
-    path.tick(delta, reduced)
+    if (!hold) path.tick(delta, reduced)
     syncScroll()
   } else {
     current = follow(current, target, 13)
     path.sync(current)
   }
-  const p = engine.flight.prepare(current, engine.budget.low)
+  const p = engine.flight.prepare(current, engine.budget.low, hold)
   const frame = score(clamp(p))
   const exit = ramp(1.005, 1.26, p)
   frame.copy[1] *= 1 - exit
@@ -442,12 +461,13 @@ function render(now: number) {
       $('#field-topic').textContent = note.topic
       $('#field h2').textContent = nameOf(id)
       $('#field p').textContent = note.detail
-      const stats = engine.flight.stats(stop)
-      $('#field .totals').textContent = stats
-        ? stats.label + '  ·  ' + stats.range.map((n) => n.toLocaleString('en-US')).join(' → ') + ' triangles'
-        : ''
+      updateTotals(stop)
       field.dataset.scene = id
     }
+  }
+  if (route[stop - 1] === '02' && field.dataset.budget !== String(engine.budget.low)) {
+    field.dataset.budget = String(engine.budget.low)
+    updateTotals(stop)
   }
   if (stop > 1) {
     const reveal = 1 - ramp(0.052, 0.363, Math.abs(p - stop))

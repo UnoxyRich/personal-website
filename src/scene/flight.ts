@@ -14,16 +14,17 @@ export type FlightFrame = {
   light: number
 }
 type RenderLamp = (output: WebGLRenderTarget | null, solo?: WebGLRenderTarget) => Eye
-type Detail = { view: GalleryView; large: boolean }
+type Detail = { view: GalleryView; quality: 'preview' | 'compact' | 'large'; failed?: boolean }
 const routeId = (index: number) => route[index - 1]
 
 export class Flight {
   private views = new Map<number, Detail>()
   private loading = new Set<number>()
   private failed = new Set<number>()
-  private center = 1
+  private center = -1
   private loft?: BufferGeometry
   private crossing = new Crossing()
+  private compiled = new WeakSet<GalleryView>()
   private source: Lantern
   private wake: () => void
   private status = document.querySelector<HTMLOutputElement>('#travel-status')!
@@ -52,7 +53,7 @@ export class Flight {
         view.dispose()
         return
       }
-      const item = { view, large: false }
+      const item: Detail = { view, quality: 'preview' }
       this.views.set(index, item)
       if (index === 2 && !this.loft)
         this.loft = matchProfiles(this.source, view.shapes.find((s) => s.name === 'paper')!)
@@ -67,20 +68,47 @@ export class Flight {
   private resolution(item: Detail, index: number) {
     // Retain the active shot and its two neighbours. Small devices keep
     // the lightest maps for neighbours until the camera starts to turn.
-    const large = Math.abs(this.lastFrame - index) < (this.compact || this.low ? 0.95 : 1.46)
-    if (large === item.large) return
-    item.large = large
-    if (large)
+    const compact = this.compact || this.low
+    const needed = Math.abs(this.lastFrame - index) < (compact ? 1.05 : 1.46)
+    const quality = needed ? (compact ? 'compact' : 'large') : 'preview'
+    if (item.quality === quality || item.failed) return
+    item.quality = quality
+    if (needed)
       void item.view
-        .focus(this.compact || this.low)
+        .focus(compact)
         .then(this.wake)
         .catch(() => {
-          item.large = false
+          // Do not retry 60 times a second on a lost connection. Keep the
+          // working preview until the shot is loaded again.
+          item.failed = true
+          this.wake()
         })
     else item.view.blur()
   }
+  prime(renderer: WebGLRenderer, p: number) {
+    // One GPU upload per frame while the next shot is still outside
+    // the active frustum. Never allocate every map on the first draw.
+    if (Math.abs(p - Math.round(p)) > 0.125 || p < 0.82) return
+    if (this.loft) this.crossing.prime(renderer, this.loft)
+    for (const [i, item] of this.views) {
+      if (Math.abs(i - p) < 0.87) continue
+      const view = item.view
+      if (!this.compiled.has(view)) {
+        this.compiled.add(view)
+        // Match the offscreen output mode so the warmed program is
+        // the same one used in the two-camera depth pass.
+        const output = renderer.getRenderTarget()
+        renderer.setRenderTarget(this.crossing.from)
+        void renderer.compileAsync(view.group, view.camera)
+        renderer.setRenderTarget(output)
+        return
+      }
+      if (item.view.prime(renderer)) break
+    }
+  }
   private manage(index: number) {
     this.center = index
+    if (index >= 3 || index === 0) this.crossing.releaseLamp()
     for (const [i, detail] of this.views) {
       if (Math.abs(i - index) > 1) {
         detail.view.dispose()
@@ -89,34 +117,46 @@ export class Flight {
     }
     for (const i of [index, index + 1, index - 1]) void this.load(i)
   }
+  buffered(index: number) {
+    return index <= 1 || this.views.has(index)
+  }
+  retry() {
+    // A new navigation gesture is an explicit retry. Never spin up
+    // requests every frame when the next asset is unavailable.
+    this.failed.clear()
+    this.loadingSince = 0
+    this.message('')
+  }
   // Hold on the last live scene on slow networks. Never show an empty canvas.
-  prepare(p: number, low: boolean) {
+  prepare(p: number, low: boolean, hold = 0) {
     this.low = low
-    const index = Math.round(p)
+    const index = Math.max(1, Math.round(p))
     if (p < 0.24) {
       if (this.center !== 0) this.manage(0)
       this.lastFrame = 1
       this.message('')
       return p
     }
-    if (index !== this.center || (this.center === 1 && this.views.size === 0)) this.manage(index)
+    if (index !== this.center) this.manage(index)
     this.lastFrame = p
     for (const [i, item] of this.views) this.resolution(item, i)
     const a = Math.floor(p),
       b = Math.ceil(p)
-    const waiting = [a, b].find((i) => i > 1 && !this.views.has(i))
+    const missing = [a, b].find((i) => !this.buffered(i))
+    const waiting = missing || hold
     if (waiting) {
+      void this.load(waiting)
       if (!this.loadingSince) this.loadingSince = performance.now()
       if (this.failed.has(waiting))
-        this.message('Unable to load scene ' + routeId(waiting) + '. Return and try again.')
+        this.message('Unable to load scene ' + routeId(waiting) + '. Scroll again to retry.')
       else if (performance.now() - this.loadingSince > 300)
         this.message('Loading scene ' + routeId(waiting) + '…')
-      for (const i of [a, b, this.center - 1, this.center + 1]) if (this.views.has(i)) return i
+      if (!missing) return p
+      for (const i of [a, b, this.center - 1, this.center + 1]) if (this.buffered(i)) return i
       return 1
     }
     this.loadingSince = 0
     this.message('')
-    if (this.failed.size) this.failed.clear()
     return p
   }
   private message(value: string) {
@@ -125,7 +165,11 @@ export class Flight {
   stats(index: number) {
     const view = this.views.get(index)?.view
     if (!view) return undefined
-    if (view.foliage) return { label: 'Maple leaves', range: [view.foliage.before, view.foliage.after] }
+    if (view.foliage)
+      return {
+        label: 'Maple leaves',
+        range: [view.foliage.before, this.low ? view.foliage.low : view.foliage.after],
+      }
     return { label: 'Solid meshes', range: [view.before, view.after] }
   }
   draw(renderer: WebGLRenderer, f: FlightFrame, original: RenderLamp) {
@@ -142,12 +186,7 @@ export class Flight {
       if (i === 1) return original(target, target ? this.crossing.bronze : undefined)
       const view = this.views.get(i)!.view
       const trace = target && between && a > 1
-      const distance = view.place(
-        { aspect, phase: p - i, x, y, time },
-        1 - light,
-        this.low,
-        a === 1 && between,
-      )
+      const distance = view.place({ aspect, phase: p - i, x, y, time }, 1 - light, this.low, false)
       if (trace) view.trace(this.crossing.direction(a), q, distance, target.width, target.height)
       const solo = a === 1 && between && target ? view.group.getObjectByName('paper') : undefined
       if (solo) solo.visible = false
@@ -155,9 +194,11 @@ export class Flight {
       renderer.render(view.group, view.camera)
       if (solo) {
         solo.visible = true
+        view.isolate(true)
         renderer.setRenderTarget(this.crossing.paper)
         renderer.setClearColor(0, 0)
         renderer.render(solo, view.camera)
+        view.isolate(false)
         renderer.setClearColor(0, 1)
       }
       return { camera: view.camera, distance }

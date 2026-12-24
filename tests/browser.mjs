@@ -399,6 +399,37 @@ async function mobile() {
   await phone.close()
   console.log('Touch, camera gestures and seven responsive sizes passed')
 }
+async function delayed() {
+  const page = await open({ viewport: { width: 1152, height: 720 } })
+  let resume
+  const gate = new Promise((resolve) => {
+    resume = resolve
+  })
+  await page.route('**/koyo/views/07.kyo', async (route) => {
+    await gate
+    await route.continue()
+  })
+  try {
+    await page.keyboard.press('PageDown')
+    await chapter(page, 1)
+    await page.keyboard.press('PageDown')
+    await wait(650)
+    await atStop(page, 1)
+    assert.match(await page.locator('#travel-status').textContent(), /Loading scene 07/)
+    await copy(page, 1)
+    resume()
+    await page.waitForFunction(() => {
+      const p = (9 * scrollY) / (document.documentElement.scrollHeight - innerHeight)
+      return p > 1.3 && p < 1.52
+    })
+    assert.equal(await page.locator('#travel-status').textContent(), '')
+    await chapter(page, 2)
+    console.log('Delayed scene load held the live camera and preserved the full transition')
+  } finally {
+    resume()
+    await page.close()
+  }
+}
 async function fallback() {
   const page = await open({ viewport: { width: 390, height: 844 } }, true)
   assert.equal(await page.locator('canvas').count(), 0)
@@ -430,7 +461,8 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?|drag to orbit/i,
   )
   const only = process.env.CHECK
-  for (const run of [desktop, recovery, mobile, fallback]) if (!only || only.includes(run.name)) await run()
+  for (const run of [desktop, recovery, mobile, delayed, fallback])
+    if (!only || only.includes(run.name)) await run()
   assert.deepEqual(issues, [])
   console.log('Browser checks passed. All requests were local.')
 } finally {
