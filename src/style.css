@@ -1426,6 +1426,22 @@ body:not(.playing) #travel-status {
     gap: 8px;
   }
 }
+/* A short, nearly square preview needs room below the paper lamp. */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 11/10) and (min-height: 641px) and (max-height: 820px) {
+  #field h2 {
+    font-size: clamp(44px, 7svh, 56px);
+  }
+  #field p {
+    font-size: clamp(15px, 2.3svh, 17px);
+  }
+  #field .chapter {
+    font-size: 11px;
+  }
+  #field .totals {
+    font-size: 13px;
+    margin-top: 0.85em;
+  }
+}
 @media (max-height: 640px) {
   #field .field-note {
     bottom: calc(var(--base) + 62px);
