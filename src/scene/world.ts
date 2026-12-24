@@ -5,7 +5,7 @@ import {
 import type { Library } from './geometry.ts'
 import { Surfaces, wire } from './materials.ts'
 import { flowering, joinery, pagoda, shoot } from './shapes.ts'
-import { fallenLeaves, forest, headland, mapleTree, wind } from './nature.ts'
+import { fallenLeaves, forest, headland, mapleTree, wind, nearLeaves } from './nature.ts'
 import { clamp, mix, ramp, type Frame } from '../timeline.ts'
 import skySource from './glsl/sky.frag?raw'
 
@@ -51,6 +51,8 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   western.name='Maple on the west slope'
   horizon.add(western)
   const drift=wind(lib,paint)
+  const closeLeaves=nearLeaves(lib,paint)
+  stage.add(closeLeaves.scene)
   const blade=flowering(lib,paint)
   const stem=shoot(paint)
   blade.group.add(stem)
@@ -66,7 +68,11 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     return {...part,position}
   }),true)
   const shrubs=paint.group([...lib.parts.shrub,...lib.parts.fern],true)
-  const splitBamboo=paint.batch([...lib.parts.fence,...lib.parts.enclosure])
+  const shoji=lib.parts.enclosure.filter(p=>p.name.startsWith('Beyond the garden'))
+  const distantRoom=paint.batch(shoji.map(p=>p.name.endsWith('Paper')?{...p,material:'silk'}:p))
+  distantRoom.position.set(1.55,-.43,.89)
+  garden.add(distantRoom)
+  const splitBamboo=paint.batch([...lib.parts.fence,...lib.parts.enclosure.filter(p=>!shoji.includes(p))])
   const terrace=paint.batch([...lib.parts.terrace,...lib.parts.trunks,...lib.parts.grove])
   const floorCover=paint.batch([...lib.parts.windfall,...lib.parts.haircap])
   garden.add(stone,oil,flame,paths,shrubs,splitBamboo,terrace,floorCover)
@@ -125,6 +131,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     western.scale.set(3.4,3.46,2.08)
     western.rotation.set(-.09,-.21,-.056)
     drift.move(time,p)
+    closeLeaves.move(p,time,portrait)
     drift.group.position.y=-.12*r+.41*a
     // Bring a fork forward from the canopy, then open it in place.
     const appear=ramp(.377,.534,p)

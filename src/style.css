@@ -182,8 +182,7 @@ h2 { font-size: min(7.95vw,16svh); line-height: 1.06; margin: .12em 0 .29em -.04
 output { color: var(--paper) }
 body:has(dialog[open]) { overflow: hidden }
 dialog {
-  background: linear-gradient(112deg, #0d0f12f5 5%, #111214e0 45%, #131415a3);
-  backdrop-filter: blur(18px);
+  background: linear-gradient(95deg, #08090cf0 0%, #090b10ce 34%, #0c0e1248 61%, #0c0e120d 85%);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -195,12 +194,13 @@ dialog {
   color: var(--paper);
   border: none;
 }
-dialog::backdrop { background: #10101040 }
+dialog::backdrop { background: #10101038 }
+body:has(dialog[open]) :is(.passage,header,footer) { visibility: hidden }
 dialog[open] { display: flex; flex-direction: column; justify-content: center }
 #index-title { letter-spacing: .08em }
-.index-list { display: flex; flex-direction: column; padding-left: 12vw; align-items: flex-start; gap: 1.1svh }
+.index-list { display: flex; flex-direction: column; padding-left: 9vw; align-items: flex-start; gap: 1.1svh }
 .index-list a {
-  font-size: min(11.5svh, 10vw);
+  font-size: min(11.5svh, 7.3vw);
   line-height: 1.12;
   display: flex;
   align-items: center;
@@ -209,6 +209,17 @@ dialog[open] { display: flex; flex-direction: column; justify-content: center }
 }
 .index-list small { font: 500 clamp(12px,1vw,16px) 'Manrope', sans-serif; letter-spacing: .05em }
 .index-list a[aria-current] small { color: var(--accent) }
+.index-list a { animation: emerge .47s cubic-bezier(.18,.8,.24,1) calc(var(--order)*58ms) backwards }
+@keyframes emerge {
+  from { opacity: 0; transform: translateY(.25em) }
+  to { opacity: 1; transform: translateY(0) }
+}
+#motion svg { width: 25px }
+[data-motion="reduced"] #motion svg { color: var(--accent) }
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
 #motion { position: absolute; bottom: var(--base); left: var(--gutter); font-size: 14px }
 .playing .interactive { display: flex }
 .playing .stage { display: block; position: fixed; inset: 0; overflow: hidden; pointer-events:none }
@@ -228,6 +239,19 @@ canvas { width: 100%; height: 100%; display: block }
 body:not(.playing) header { position: absolute }
 body:not(.playing) .passage p { width: min(100%,30em); max-width: none }
 @media (hover:hover) {
+  .marker a::after {
+    content: attr(aria-label);
+    position: absolute;
+    bottom: 95%;
+    right: 0;
+    letter-spacing: 0;
+    color: var(--paper);
+    opacity: 0;
+    transform: translateY(5px);
+    transition: transform .25s, opacity .25s;
+    pointer-events: none;
+  }
+  .marker a:is(:hover,:focus-visible)::after { opacity: 1; transform: translateY(0) }
   .advance:not(.return):hover svg { transform: translateY(5px) }
   .advance.return:hover svg { transform: rotate(180deg) translateY(5px) }
   button:hover, .marker a:hover, .index-list a:hover { color: var(--accent) }
@@ -242,8 +266,10 @@ body:not(.playing) .passage p { width: min(100%,30em); max-width: none }
   .kanji { font-size: min(4.5vw,2.4svh); margin-top: 2.5svh }
   .title { margin-bottom: 3.25svh; gap: 4vw }
   h2 { font-size: min(14vw,7.4svh); margin: .12em 0 .2em }
-  .index-list a { font-size: min(15vw,9svh); gap: 5vw }
-  .index-list { padding-left: 8vw; gap: 2.2svh }
+  dialog { background: linear-gradient(0deg,#090a0dfc 3%,#090a0def 41%,#08090c36 82%) }
+  dialog[open] { justify-content: flex-end; padding-bottom: 13svh }
+  .index-list a { font-size: min(11.4vw,6.5svh); gap: 5vw; line-height: 1.06 }
+  .index-list { padding-left: 8vw; gap: 1.35svh }
   .display span { display:none }
   .display { justify-content: center; width: 40px }
   .display svg { width: 22px }

@@ -1,7 +1,8 @@
 import {
   BufferGeometry, Group, InstancedMesh, Matrix4, Object3D,
-  Vector3,
+  Vector3, CatmullRomCurve3, TubeGeometry,
 } from 'three'
+import { clamp } from '../timeline.ts'
 import { attribute, model, wire, type Surfaces } from './materials.ts'
 import type { Library } from './geometry.ts'
 
@@ -201,4 +202,38 @@ export function headland(lib:Library,paint:Surfaces,small:boolean) {
     head.add(saplings)
   }
   return head
+}
+
+export function nearLeaves(lib:Library,paint:Surfaces) {
+  const scene=new Group()
+  const specimen=wire(model(lib.parts.specimen[0]))
+  const stalk=new TubeGeometry(new CatmullRomCurve3([
+    new Vector3(-.036,-.98,.38),new Vector3(-.097,-1.29,.395),
+    new Vector3(-.26,-1.63,.42),new Vector3(-.28,-1.87,.52),
+  ]),10,.013,5)
+  const leaves=Array.from({length:3},()=>{
+    const branch=new Group()
+    branch.add(paint.mesh(specimen,'scarlet'),paint.mesh(stalk,'twig'))
+    scene.add(branch)
+    return branch
+  })
+  // Close leaves take individual arcs along the plane of focus. Their path
+  // is scroll-driven. A light flutter remains at rest in full-motion mode.
+  function move(p:number,t:number,narrow:boolean) {
+    const a=leaves[0], b=leaves[1], c=leaves[2]
+    const arc=Math.sin(Math.PI*clamp(p/.3))
+    const wave=t*.58+p*23
+    const x=narrow ? -1.13 : -1.397
+    a.position.set(x+.194*Math.sin(wave*.52)-arc*.38, .36+.157*Math.sin(wave*.73)-p*8,1.21+.22*Math.cos(wave))
+    a.rotation.set(.24+.49*Math.sin(wave),.23+.24*Math.sin(wave*.86),2.27+.35*Math.sin(wave)+p*5.26)
+    a.scale.setScalar(narrow?.079:.084)
+    b.position.set(1.537+.17*Math.sin(wave),-.586+.194*Math.cos(.69*wave)-p*5.3,.91+.35*Math.cos(.27*wave))
+    b.rotation.set(-.49+.39*Math.sin(wave*.74),.21+.41*Math.cos(wave*.47),-1.+Math.sin(wave*.41)*.62+p*6.8)
+    b.scale.setScalar(.114)
+    c.position.set(-1.173+.287*Math.cos(wave*.37),2.04-.215*Math.sin(wave*.5)-p*7.13,2.83)
+    c.rotation.set(.48+.65*Math.cos(wave*.79),.344+.48*Math.cos(wave*.52),.72+.46*Math.cos(wave*.83))
+    c.scale.setScalar(.097)
+    scene.visible=p<.67
+  }
+  return {scene,move}
 }

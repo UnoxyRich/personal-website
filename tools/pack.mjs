@@ -59,6 +59,18 @@ for (const chapter of ['01','05','02','09']) {
 }
 const {veins, ...blade} = weave(cuts.get('leaf')[0], cuts.get('wagasa')[0])
 cuts.set('blade', [{...blade, name:'Copper / Washi', material:'leaf'}])
+// A lighter cut of the same leaf for individual leaves caught in the breeze.
+const small=simplify.simplify(blade.index,blade.position,3,3*1150,.012,['RegularizeLight'])[0]
+const [lookup,vertices]=simplify.compactMesh(small)
+const sample=new Float32Array(3*vertices)
+const detail=new Float32Array(4*vertices)
+for(let i=0;i<lookup.length;++i) {
+  const j=lookup[i]
+  if(j===0xffffffff) continue
+  sample.set(blade.position.subarray(i*3,i*3+3),3*j)
+  detail.set(blade.parameters.subarray(i*4,i*4+4),4*j)
+}
+cuts.set('specimen',[{name:'Copper / Airborne',position:sample,parameters:detail,index:small,material:'scarlet'}])
 const maples = new Float32Array(new Uint8Array(read('05','maples.raw')).buffer)
 const groves = Object.fromEntries(['09','10'].map(id => ['trees'+id,[new Float32Array(new Uint8Array(read('05','trees'+id+'.raw')).buffer),13]]))
 const orientation = new Float32Array(JSON.parse(read('09','orient.json')).flat())
@@ -116,5 +128,5 @@ function pack(name, groups, extras = {}) {
 }
 pack('threshold',['andon','screen'])
 pack('moonrise',['temple','windows','spire','bough','twigs','canopy','slope09','slope10','sapling'],{...groves,maples:[maples,13]})
-pack('maple',['blade','dew','ribs','shaft'],{veins:[veins,3], orientation:[orientation,4]})
+pack('maple',['blade','dew','ribs','shaft','specimen'],{veins:[veins,3], orientation:[orientation,4]})
 pack('nightfall',['stone','cap','flame','oil','path','fence','fern','shrub','enclosure','terrace','trunks','grove','haircap','windfall'])

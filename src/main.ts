@@ -45,7 +45,7 @@ function resize() {
 }
 
 function updateMotion() {
-  motion.textContent = reduced ? 'Use full motion' : 'Reduce motion'
+  $('#motion span').textContent = reduced ? 'Use full motion' : 'Reduce motion'
   document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
   wake()
 }
@@ -60,6 +60,7 @@ function setup() {
       const a = document.createElement('a')
       a.href='#'+label.toLowerCase()
       a.setAttribute('aria-label',label)
+      a.style.setProperty('--order',String(i))
       a.dataset.index=String(i)
       if(nav.classList.contains('marker')) a.textContent='0'+(i+1)
       else {
@@ -79,7 +80,10 @@ function setup() {
   $('#index-close').addEventListener('click',()=>menu.close())
   motion.addEventListener('click',()=>{ reduced=!reduced; updateMotion() })
   queries.reduce.addEventListener('change',()=>{ reduced=queries.reduce.matches; updateMotion() })
-  advance.addEventListener('click',()=>go(cue.find(stop=>stop>target+.02)??0))
+  advance.addEventListener('click',()=>{
+    if(current>=.98) go(0)
+    else go(cue.find(stop=>stop>target+.02)??1)
+  })
   display.addEventListener('click',()=>{
     const natural = score(current).light
     const desired = light>.5 ? 0 : 1
@@ -121,7 +125,7 @@ function render(now:number) {
     reduced||Math.abs(end-source)<.000035 ? end : end+(source-end)*Math.exp(-delta*speed)
   current=follow(current,target,13)
   const frame=score(current,reduced)
-  light=override===null&&Math.abs(light-frame.light)<.09 ? frame.light : follow(light,override??frame.light,9)
+  light=override===null ? frame.light : follow(light,override,9)
   if(frame.subject!==subject) {
     subject=frame.subject
     document.querySelectorAll<HTMLAnchorElement>('a[data-index]').forEach(a=>{
@@ -129,9 +133,9 @@ function render(now:number) {
       else a.removeAttribute('aria-current')
     })
   }
-  const toStart = current>.979
+  const toStart = current>=.98
   advance.classList.toggle('return',toStart)
-  const text=toStart?'Back to start':current<.047?'Scroll to explore':current>.9?'Into nightfall':'Continue'
+  const text=toStart?'Back to start':current<.107?'Scroll to explore':current>.898?'Into nightfall':'Next scene'
   if($('#advance span').textContent!==text) $('#advance span').textContent=text
   const color=light>.5
   const title = color ? 'View wireframe' : 'View in color'

@@ -224,7 +224,8 @@ void main() {
     base=.137+.09*vSeed+.033*back;
     lineLevel=.19;
     if(k==M_PETAL) lineLevel=.35;
-  } else if(k==M_LEAF) {
+  } else if(k==M_LEAF||k==M_SCARLET) {
+    if(k==M_SCARLET) fan=0.;
     float x=vData.x, y=abs(vData.y*2.-1.);
     float r=vData.z, a=vData.w;
     // The two UV components run along and across each of the seven lobes.
@@ -273,6 +274,11 @@ void main() {
     base=.15+.137*abs(n.z);
     detail=mix(tissue*.78+rim*.29+grid(x*22.,1.)*.16, .52*ribs+.27*grid(r*15.,1.),fan);
     emissive=.09*dapple*(1.-fan);
+    if(k==M_SCARLET) {
+      lineLevel=.33;
+      detail=.45*max(secondary,primary)+.065*rim;
+      rgb*=.69+.36*abs(n.z);
+    }
   } else if(k==M_RIBS) {
     rgb=mix(vec3(.3,.122,.046),vec3(1.,.41,.095),leaf);
     rgb*=.37+.85*ambient;
@@ -288,7 +294,8 @@ void main() {
     float gleam=pow(max(.0,dot(n,normalize(vec3(.16,.41,.89)))),145.);
     float fresnel=.054+.94*pow(1.-abs(dot(n,eye)),3.);
     vec3 env=mix(vec3(.034,.071,.12),vec3(.54,.67,.89),smoothstep(.01,.93,reflected.y));
-    rgb=mix(vec3(.335,.032,.024)*(.47+.54*abs(n.y)),env,fresnel+.21*smoothstep(.05,.8,n.y));
+    rgb=mix(vec3(.638,.073,.059)*(.59+.36*abs(n.y)),env,fresnel+.21*smoothstep(.05,.8,n.y));
+    rgb+=vec3(.105,.164,.217)*pow(max(.0,dot(n,normalize(vec3(-.24,.56,.88)))),11.);
     rgb+=vec3(.89,.325,.118)*bottom+1.4*top+.47*gleam;
     emissive=top;
     base=.24;
@@ -308,6 +315,17 @@ void main() {
     if(k==M_PINE) rgb*=.6+.55*vSeed;
     lineLevel=.11;
     base=.066;
+  } else if(k==M_SILK) {
+    rgb=mix(vec3(.52,.188,.083),vec3(1.,.674,.367),noise(q.xy*3.8));
+    rgb*=.8+.2*grain;
+    emissive=.64;
+    base=.26;
+    lineLevel=.35;
+  } else if(k==M_WICK) {
+    rgb=vec3(1.1,.628,.327)*(.8+.34*abs(dot(n,eye)));
+    emissive=1.;
+    base=.28;
+    lineLevel=.33;
   } else if(k==M_MOON) {
     rgb=vec3(1.09,1.065,.977)*(.88+.18*noise(n.xy*3.));
     emissive=.95;
@@ -355,11 +373,18 @@ void main() {
   vec3 fogTint=air*(.83+.16*p.y/max(dist*.4,1.));
   rgb=mix(rgb,fogTint,haze);
   silver=mix(silver,vec3(.31,.321,.336),haze);
-  vec3 col=mix(silver,rgb,uLight);
+  // Light spreads over surfaces at slightly different times according to
+  // their height, proximity to the lamp and depth. Endpoints remain exact.
+  float shade=clamp(.5+.19*tanh(p.y)+.19*tanh((dist-8.)*.61)+.16*(1.-sh),0.,1.);
+  if(k==M_PAPER||k==M_FLAME||k==M_PLASTER) shade*=.33;
+  float local=smoothstep(.39*shade,.61+.39*shade,uLight);
+  float trace=4.*local*(1.-local);
+  vec3 col=mix(silver,rgb,local);
+  col+=.106*trace*line*vec3(1.,.88,.71);
   float edgeWeight=1.;
   if(k==M_BARK||k==M_TWIG||k==M_BAMBOO||k==M_CEDAR||k==M_SHOJI) edgeWeight=.52;
   if(k==M_FOLIAGE||k==M_BERRY||k==M_SHRUB||k==M_FERN) edgeWeight=.51;
   if(k==M_RIDGE||k==M_PINE||k==M_BOULDER||k==M_MOSS||k==M_SOIL) edgeWeight=.093;
   if(k==M_PETAL)edgeWeight=.73;
-  gl_FragColor=vec4(max(col,vec3(0.)),.333*edgeWeight+.666*emissive*uLight);
+  gl_FragColor=vec4(max(col,vec3(0.)),.333*edgeWeight+.666*emissive*local);
 }

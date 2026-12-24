@@ -12,7 +12,7 @@ export const kinds = [
   'foundation','plaster','timber','vermilion','tile','windows','gilt',
   'bark','twig','foliage','leaf','ribs','water',
   'rock','slate','soil','bamboo','fern','berry','shrub','flame','bronze',
-  'ridge','pine','petal','moss','boulder','limb','moon'
+  'ridge','pine','petal','moss','boulder','limb','moon','scarlet','silk','wick'
 ] as const
 export type Kind = typeof kinds[number]
 const definitions = Object.fromEntries(kinds.map((name,index)=>['M_'+name.toUpperCase(),index]))

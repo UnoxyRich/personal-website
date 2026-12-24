@@ -6,8 +6,8 @@ export function ramp(a: number, b: number, value: number) {
   const t = clamp((value-a)/(b-a))
   return t*t*(3-2*t)
 }
-export const stops = [0, .388, .641, .919] as const
-export const cue = [.145, stops[1], stops[2], stops[3], 1]
+export const stops = [.145, .388, .641, .919] as const
+export const cue = [...stops, 1]
 export const labels = ['Threshold','Moonrise','Maple','Nightfall'] as const
 
 export function score(p: number, reduced = false) {
@@ -15,13 +15,13 @@ export function score(p: number, reduced = false) {
   const passage = (a:number,b:number,c:number,d:number) => at(a,b)*(1-at(c,d))
   const subject = p < .271 ? 0 : p < .511 ? 1 : p < .791 ? 2 : 3
   const copy = [
-    1-at(.051,.092),
-    passage(.093,.122,.18,.208),
+    1-at(.078,.106),
+    passage(.107,.13,.185,.21),
     passage(.324,.361,.428,.459),
     passage(.563,.606,.675,.71),
     passage(.858,.895,.953,.995)
   ]
-  const light = at(.008,.115) * (
+  const light = at(.004,.076) * (
     1 - passage(.191,.258,.284,.358)
       - passage(.44,.499,.53,.601)
       - passage(.69,.761,.794,.887)
