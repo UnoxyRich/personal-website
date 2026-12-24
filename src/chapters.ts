@@ -1,8 +1,13 @@
 import { clamp, mix } from './timeline.ts'
 
-// A gesture has just two destinations. All annotations share the second.
-function destination(direction: number) {
-  return direction > 0 ? 1 : 0
+import { lastStop } from './tour.ts'
+
+export const bound = (p: number) => Math.max(0, Math.min(lastStop, p))
+
+// Retain integer coordinates for every stop, even when a phone rounds
+// the native scroll offset to an adjacent device pixel.
+export function destination(p: number, direction: number) {
+  return bound(direction > 0 ? Math.floor(p + 0.006) + 1 : Math.ceil(p - 0.006) - 1)
 }
 
 // Ease the first and last fifth of the move, leaving the camera
@@ -59,22 +64,23 @@ export class Journey {
 
   sync(p: number) {
     this.move = this.grip = undefined
-    this.position = clamp(p)
+    this.position = bound(p)
   }
 
   go(p: number, reduced: boolean) {
     this.grip = undefined
+    p = bound(p)
     if (this.move?.to === p && !reduced) return
     const d = Math.abs(p - this.position)
-    if (reduced || d < 0.0005) return this.sync(p)
-    const duration = 0.18 + 1.91 * Math.pow(d, 0.81)
+    if (reduced || d < 0.0005 || d > 1.005) return this.sync(p)
+    const duration = 0.16 + (Math.max(this.position, p) <= 1 ? 1.93 : 1.39) * Math.pow(d, 0.81)
     this.move = { from: this.position, to: p, elapsed: 0, duration }
   }
 
   step(direction: number, reduced: boolean) {
     if (this.held) return
-    if (this.move && this.move.to === destination(direction)) return
-    this.go(destination(direction), reduced)
+    if (this.move && (this.move.to - this.position) * direction > 0) return
+    this.go(destination(this.position, direction), reduced)
   }
 
   press(id: number, y: number) {
@@ -88,7 +94,7 @@ export class Journey {
     if (!grip.distance && Math.abs(distance) < 5) return
     this.move = undefined
     grip.distance = distance
-    grip.to = destination(distance)
+    grip.to = destination(grip.start, distance)
     this.position = mix(
       grip.start,
       grip.to,

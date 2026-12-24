@@ -22,3 +22,4 @@ done
 node tools/terrain.mjs "$scratch/raw" "$scratch/bakes" "${5:-$scratch/canopy.png}" "$destination/views" "${keys[@]}"
 mv "$destination/views/03.kyo" "$destination/grove.kyo"
 bash tools/materials.sh "$scratch/bakes" "$2" "$destination/views"
+bash tools/botany.sh "$1" "$scratch/bakes" "$scratch/specimens" "$destination/views"

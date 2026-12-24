@@ -76,8 +76,8 @@
           </p>
           <h3>On low-end GPUs</h3>
           <p>
-            The GPU draws 31,064 fewer triangles per lantern. Low power mode halves the triangles in 64,320
-            leaves and caps the render at 0.92 megapixels to cut shading work.
+            Each lamp saves 31,064 triangles. Low power halves the triangles in 63,801 leaves and caps the
+            frame at 0.92 megapixels.
           </p>
           <div class="study-links interactive">
             <button class="action audit-open" aria-haspopup="dialog" aria-controls="audit">
@@ -113,6 +113,15 @@
           </button>
         </aside>
       </section>
+      <article id="field" aria-live="polite" aria-atomic="true" hidden>
+        <div class="field-note">
+          <div class="chapter"><span id="field-index"></span><i></i><span id="field-topic"></span></div>
+          <h2></h2>
+          <p></p>
+          <div class="totals"></div>
+        </div>
+      </article>
+      <output id="travel-status" aria-live="polite"></output>
     </main>
 
     <footer class="interactive">
@@ -161,7 +170,7 @@
         <p>Skip the flight, moving reflections and automatic wireframe cycle.</p>
         <button id="budget" aria-pressed="false"><span>Low power</span><b>Off</b></button>
         <p>
-          We draw 64,320 leaves in three batches per pass. Low power halves the triangles per leaf, limits the
+          We draw 63,801 leaves in two batches per pass. Low power halves the triangles per leaf, limits the
           render to 921,600 pixels and cuts blur samples from 16 to 6.
         </p>
         <p id="live-budget"></p>

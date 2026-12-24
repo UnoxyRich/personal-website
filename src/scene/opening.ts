@@ -71,8 +71,8 @@ export class Rail {
       Math.atan2(original.x, original.z) +
       f.yaw +
       ramp(0.67, 0.975, f.p) * azimuth +
-      mix(0.011, 0.047, t) * mouseX
-    const pitch = Math.asin(original.y / original.length()) + f.pitch + mix(0.004, 0.032, t) * mouseY
+      mix(0.019, 0.145, t) * mouseX
+    const pitch = Math.asin(original.y / original.length()) + f.pitch + mix(0.008, 0.074, t) * mouseY
     const fov0 = 2 * Math.atan((0.5 * scale.y) / (view.focal * view.aspect))
     const framing = portrait
       ? Math.max(0.69, 0.391 / aspect) * (1 + 0.19 * close)

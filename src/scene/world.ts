@@ -1,10 +1,8 @@
+import { addGrove } from './canopy.ts'
+export { leafBudget } from './canopy.ts'
 import {
   BufferAttribute,
   BufferGeometry,
-  InstancedBufferGeometry,
-  InstancedBufferAttribute,
-  InstancedInterleavedBuffer,
-  InterleavedBufferAttribute,
   DoubleSide,
   Group,
   Mesh,
@@ -151,28 +149,7 @@ export function garden(lib: Library, uniforms: Globals) {
     }
     add(geo, name, flags[name] ? [flags[name]] : [])
   }
-  for (const { name, template, center, weights } of lib.space.fans) {
-    const geo = new InstancedBufferGeometry()
-    geo.instanceCount = center.length / 3
-    geo.setAttribute('position', new BufferAttribute(template, 3))
-    geo.setAttribute('root', new InstancedBufferAttribute(center, 3))
-    const axes = new InstancedInterleavedBuffer(weights, 9)
-    for (const [i, attr] of ['a', 'b', 'c'].entries()) {
-      geo.setAttribute(attr, new InterleavedBufferAttribute(axes, 3, i * 3))
-    }
-    const faces: number[] = []
-    for (let k = 1; k < template.length / 3 - 1; k++) faces.push(0, k, k + 1)
-    geo.setIndex(faces)
-    // The reduced fan keeps the tips and valleys of every maple leaf.
-    const low: number[] = []
-    for (let k = 1; k < template.length / 3 - 1; k += 2) {
-      low.push(0, k, Math.min(k + 2, template.length / 3 - 1))
-    }
-    geo.userData.full = geo.getIndex()
-    geo.userData.low = new BufferAttribute(new Uint16Array(low), 1)
-    const mesh = add(geo, name, name === 'maple' ? ['PLANT', 'LEAF', 'MAPLE'] : ['PLANT', 'LEAF'])
-    mesh.frustumCulled = false
-  }
+  addGrove(group, lib.grove.plants, uniforms, false, true)
   return group
 }
 
@@ -226,13 +203,4 @@ export function lantern(lib: Lantern, uniforms: Globals) {
   }
   group.name = 'Tsuri-dōrō'
   return group
-}
-
-export function leafBudget(trees: Group, low: boolean) {
-  for (const node of trees.children) {
-    const geometry = (node as Mesh).geometry
-    if (geometry instanceof InstancedBufferGeometry) {
-      geometry.setIndex(low ? geometry.userData.low : geometry.userData.full)
-    }
-  }
 }

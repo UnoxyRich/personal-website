@@ -1,20 +1,29 @@
-// Quantized room meshes and the coefficients of the original foliage.
-// Typed arrays point straight into the decompressed file whenever possible.
+// Positions are 16-bit offsets within each object's bounds. The two local
+// axes and the baked light for each leaf stay quantized on the GPU.
 type Positions = {
   offset: number
   count: number
   low: number[]
   step: number[]
 }
-type Shape = Positions & { name: string; start: number; size: number }
-type Fan = Positions & { species: string; weights: number; template: number[][] }
-
+type Shape = Positions & { name: string; start: number; size: number; layer?: string; input?: number }
+type Leaf = Positions & { kind: string; axes: number; rgb: number; scale: number; original: number }
+export type Grove = Pick<Leaf, 'kind' | 'scale' | 'count' | 'original'> & {
+  center: Float32Array
+  axes: Int8Array
+  rgb: Uint8Array
+}
 export function unpackSpace(bytes: ArrayBuffer) {
   const length = new DataView(bytes).getUint32(0, true)
-  const meta: { version: number; shapes: Shape[]; fans: Fan[] } = JSON.parse(
-    new TextDecoder().decode(new Uint8Array(bytes, 4, length)),
-  )
-  if (meta.version !== 1) throw Error('Unsupported courtyard geometry')
+  const meta: {
+    version: number
+    shapes: Shape[]
+    plants?: Leaf[]
+    frame: number[]
+    room: number[]
+    sky: number[]
+  } = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length)))
+  if (meta.version !== 1) throw Error('Unsupported Kōyō geometry')
   const start = 4 + Math.ceil(length / 4) * 4
   const positions = ({ offset, count, low, step }: Positions) =>
     Float32Array.from(
@@ -23,14 +32,19 @@ export function unpackSpace(bytes: ArrayBuffer) {
     )
   const shapes = meta.shapes.map((s) => ({
     name: s.name,
+    layer: s.layer,
+    input: s.input,
     position: positions(s),
     index: new Uint16Array(bytes, start + s.start, s.size),
   }))
-  const fans = (meta.fans ?? []).map((f) => ({
-    name: f.species,
+  const plants: Grove[] = (meta.plants ?? []).map((f) => ({
+    kind: f.kind,
+    scale: f.scale,
+    original: f.original,
+    count: f.count,
     center: positions(f),
-    template: Float32Array.from(f.template.flat()),
-    weights: new Int8Array(bytes, start + f.weights, 9 * f.count),
+    axes: new Int8Array(bytes, start + f.axes, 6 * f.count),
+    rgb: new Uint8Array(bytes, start + f.rgb, 3 * f.count),
   }))
-  return { shapes, fans }
+  return { shapes, plants, frame: meta.frame, room: meta.room, sky: meta.sky }
 }

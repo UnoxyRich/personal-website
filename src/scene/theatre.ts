@@ -15,6 +15,7 @@ import {
 } from 'three'
 import type { Lantern, Library } from './geometry.ts'
 import { courtyard, garden, globals, lantern, leafBudget, type Globals } from './world.ts'
+import { Flight } from './flight.ts'
 import { Mirror, surfaceUniforms, waves } from './mirror.ts'
 import { lettering, Rail } from './opening.ts'
 import { anchors, markers } from './labels.ts'
@@ -73,7 +74,9 @@ export class Theatre {
   private offset = 0
   private pointer = new Vector2(-2, -2)
 
-  constructor(container: HTMLElement, lib: Library) {
+  readonly flight: Flight
+  constructor(container: HTMLElement, lib: Library, wake: () => void) {
+    this.flight = new Flight(lib.lantern, lib.compact, wake)
     this.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
       throw new Error(
         [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)]
@@ -247,7 +250,46 @@ export class Theatre {
     this.finish.uniforms.uSize.value.set(w, h)
     this.finish.uniforms.uPortrait.value = Number(portrait)
   }
-  draw(f: Frame, light: number, time: number, mouseX: number, mouseY: number, headline: number) {
+  draw(
+    f: Frame,
+    light: number,
+    time: number,
+    mouseX: number,
+    mouseY: number,
+    headline: number,
+    position: number,
+    x: number,
+    y: number,
+  ) {
+    const original = (target: WebGLRenderTarget | null, solo?: WebGLRenderTarget) => {
+      const piece = this.reference?.visible ? this.reference : this.asset
+      if (solo) piece.visible = false
+      this.drawLamp(f, light, time, mouseX, mouseY, headline, target)
+      if (solo) {
+        const renderer = this.renderer
+        piece.visible = true
+        renderer.setRenderTarget(solo)
+        renderer.setClearColor(0, 0)
+        this.uniforms.uDirect.value = true
+        renderer.render(piece, this.lens)
+        this.uniforms.uDirect.value = false
+        renderer.setClearColor(0, 1)
+      }
+      return { camera: this.lens, distance: this.lens.position.length() }
+    }
+    if (position > 1)
+      this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, original)
+    else original(null)
+  }
+  private drawLamp(
+    f: Frame,
+    light: number,
+    time: number,
+    mouseX: number,
+    mouseY: number,
+    headline: number,
+    output: WebGLRenderTarget | null,
+  ) {
     const u = this.uniforms
     u.uTime.value = time
     u.uLight.value = light
@@ -279,7 +321,7 @@ export class Theatre {
     renderer.setRenderTarget(this.second)
     renderer.render(this.frame, this.flat)
     this.screen.material = this.finish
-    renderer.setRenderTarget(null)
+    renderer.setRenderTarget(output)
     renderer.render(this.frame, this.flat)
   }
 }

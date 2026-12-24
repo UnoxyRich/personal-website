@@ -6,163 +6,193 @@ import {
   Mesh,
   PerspectiveCamera,
   ShaderMaterial,
+  SphereGeometry,
   Texture,
-  Vector3,
   Vector4,
+  Vector2,
+  CustomBlending,
+  ZeroFactor,
+  OneFactor,
+  SrcAlphaFactor,
+  OneMinusSrcAlphaFactor,
 } from 'three'
 import { read, texture } from './geometry.ts'
 import { unpackSpace } from './space.ts'
+import { travel, type Motion } from './garden-rail.ts'
+import { loadSpecimens } from './specimens.ts'
+import { addGrove, leafBudget } from './canopy.ts'
+import trace from './glsl/trace.glsl?raw'
+import traceFragment from './glsl/trace.frag?raw'
+import vertexShader from './glsl/structure.vert?raw'
+import fragmentShader from './glsl/structure.frag?raw'
 
-type ViewHeader = {
-  frame: number[]
-  background: number[]
-  cols: number
-  rows: number
-  shapes: { input: number; size: number }[]
-  near: number
-}
-function geometry(position: Float32Array, index: Uint16Array) {
-  const mesh = new BufferGeometry()
-  mesh.setAttribute('position', new BufferAttribute(position, 3))
-  mesh.setIndex(new BufferAttribute(index, 1))
-  return mesh
-}
+type Quality = 'preview' | 'compact' | 'large'
+const shadeBounds = [-0.22450081378, -0.11861846321, -0.045769526, 0.11801723187]
+const folder = (quality: Quality) => (quality === 'large' ? '' : quality + '/')
 
-// Reconstruct the rear surfaces after the foreground was hidden in Cycles.
-function relief({ cols, rows, background: bounds, near }: ViewHeader, depth: Uint16Array) {
-  const p = new Float32Array(cols * rows * 3)
-  const index = new Uint16Array((cols - 1) * (rows - 1) * 6)
-  const direction = new Vector3()
-  let k = 0
-  for (let i = 0; i < depth.length; i++) {
-    const x = i % cols,
-      y = Math.floor(i / cols)
-    const u = (x + 0.5) / cols,
-      v = (y + 0.5) / rows
-    direction
-      .set(bounds[0] + u * (bounds[1] - bounds[0]), bounds[2] + v * (bounds[3] - bounds[2]), -1)
-      .setLength((near * 65535) / depth[i])
-      .toArray(p, 3 * i)
-    if (x && y) {
-      const a = i - cols - 1
-      index.set([a, a + 1, i - 1, i - 1, a + 1, i], k)
-      k += 6
-    }
+export async function loadView(id: string, quality: Quality = 'preview') {
+  const room = id !== '02' && id !== '08'
+  const maps = (quality: Quality) => {
+    const path = 'views/' + folder(quality)
+    return Promise.all([
+      texture(path + id),
+      room ? texture(path + id + '-room') : null,
+      id === '07' ? texture(path + 'paper') : null,
+    ])
   }
-  return geometry(p, index)
-}
-
-function paint(image: HTMLImageElement, frustum: number[], rear = false) {
-  const map = new Texture(image)
-  map.needsUpdate = true
-  const material = new ShaderMaterial({
-    uniforms: {
-      uMap: { value: map },
-      uFrame: { value: new Vector4().fromArray(frustum) },
-      uMesh: { value: 0 },
-      uRear: { value: rear },
-    },
-    vertexShader: `
-      varying vec3 original;
-      void main(){
-        original=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader: `
-      uniform sampler2D uMap;
-      uniform vec4 uFrame;
-      uniform bool uRear;
-      uniform float uMesh;
-      varying vec3 original;
-      void main(){
-        vec2 st=(original.xy/max(.0001,-original.z)-uFrame.xz)/(uFrame.yw-uFrame.xz);
-        vec3 rgb=texture2D(uMap,st,-.34).rgb;
-        if(!uRear && (min(st.x,st.y)<-.015||max(st.x,st.y)>1.015))discard;
-        float luma=dot(rgb,vec3(.26,.62,.12));
-        vec3 grey=vec3(.56,.75,.88)*luma*(uRear?.44:.3);
-        gl_FragColor=vec4(mix(rgb,grey,uMesh),1.);
-      }`,
-    side: DoubleSide,
-  })
-  return material
-}
-
-export async function loadView(id: string) {
-  const [data, light, back] = await Promise.all([
-    read('views/' + id),
-    texture('views/preview/' + id),
-    texture('views/preview/' + id + '-back'),
+  const [data, environment, start, specimens] = await Promise.all([
+    read('views/' + id).then(unpackSpace),
+    texture('views/' + id + '-sky'),
+    maps(quality),
+    id === '02' ? loadSpecimens() : null,
   ])
-  const len = new DataView(data).getUint32(0, true)
-  const meta: ViewHeader = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, len)))
-  const before = meta.shapes.reduce((s, m) => s + m.input, 0)
-  const after = meta.shapes.reduce((s, m) => s + m.size / 3, 0)
-  const { cols, rows, frame } = meta
-  const depth = new Uint16Array(data, 4 + Math.ceil(len / 4) * 4, cols * rows)
+  const { frame, shapes, plants } = data
   const group = new Group()
-  const painted = paint(light, frame)
-  const far = paint(back, meta.background, true)
-  const base = relief(meta, depth)
-  group.add(new Mesh(base, far))
+  const lines = new Group()
+  const light = {
+    uTime: { value: 0 },
+    uLight: { value: 1 },
+    uLow: { value: false },
+    uDirect: { value: true },
+    uScan: { value: new Vector4(0, 0, 0, 0) },
+    uPixel: { value: new Vector2() },
+  }
+  const image = (img: HTMLImageElement | null) => {
+    const tex = new Texture(img)
+    if (img) tex.needsUpdate = true
+    return tex
+  }
+  const images = start.map((img) => ({ value: image(img) }))
+  const env = { value: image(environment) }
+  const materials = new Map<string, ShaderMaterial>()
+  const geometries: BufferGeometry[] = []
+  const material = (name: string, flags: string[], bounds: number[], map: { value: Texture }) => {
+    if (!materials.has(name))
+      materials.set(
+        name,
+        new ShaderMaterial({
+          vertexShader,
+          fragmentShader: fragmentShader.replace('#include <trace>', trace),
+          side: DoubleSide,
+          uniforms: { ...light, uFrame: { value: new Vector4().fromArray(bounds) }, uMap: map },
+          defines: Object.fromEntries(flags.map((key) => [key, 1])),
+        }),
+      )
+    return materials.get(name)!
+  }
+  // The sky probe contains the distant valley only. It has no translational
+  // parallax. Every railing, roof, canopy and lamp in front is solid geometry.
+  const dome = new SphereGeometry(385, 32, 18)
+  const sky = new Mesh(dome, material('sky', ['VAULT'], data.sky, env))
+  group.add(sky)
   const wire = new ShaderMaterial({
     side: DoubleSide,
     wireframe: true,
     transparent: true,
     depthWrite: false,
+    blending: CustomBlending,
+    blendSrc: SrcAlphaFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
+    forceSinglePass: true,
+    uniforms: { uAmount: { value: 1 }, uScan: light.uScan, uPixel: light.uPixel },
     vertexShader:
-      'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.00001*gl_Position.w;}',
-    fragmentShader: 'void main(){gl_FragColor=vec4(.87,.896,.943,.55);}',
+      'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.0000027*gl_Position.w;}',
+    fragmentShader: traceFragment.replace('#include <trace>', trace),
   })
-  const lines = new Group()
-  const shapes = unpackSpace(data).shapes
-  const geometries = shapes.map(({ name, position, index }) => {
-    const geo = geometry(position, index)
-    const object = new Mesh(geo, painted)
-    object.name = name
-    group.add(object)
+  let before = 0,
+    after = 0
+  for (const { name, position, index, input, layer } of shapes) {
+    before += input ?? 0
+    after += index.length / 3
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(position, 3))
+    geo.setIndex(new BufferAttribute(index, 1))
+    geometries.push(geo)
+    const kind =
+      name === 'paper'
+        ? 'paper'
+        : layer === 'garden'
+          ? name === 'spray'
+            ? 'green'
+            : 'bark'
+          : layer === 'room' && room
+            ? 'room'
+            : 'object'
+    const flags =
+      kind === 'paper' ? ['SHADE'] : kind === 'bark' ? ['BARK'] : kind === 'green' ? ['GREEN'] : []
+    const map = kind === 'paper' ? 2 : kind === 'room' ? 1 : 0
+    const bounds = kind === 'paper' ? shadeBounds : kind === 'room' ? data.room : frame
+    const mesh = new Mesh(geo, material(kind, flags, bounds, images[map]))
+    mesh.name = name
+    group.add(mesh)
     lines.add(new Mesh(geo, wire))
-    return geo
-  })
-  group.add(lines)
-  const anchor = geometries[0].attributes.position
-  const distances = Array.from({ length: anchor.count }, (_, i) => -anchor.getZ(i))
-    .filter((n) => n > 0)
-    .sort((a, b) => a - b)
-  const pivot = distances[Math.floor(0.45 * distances.length)]
+  }
+  const trees = new Group()
+  if (specimens) specimens.add(trees, { ...light, uIrradiance: images[0] })
+  else addGrove(trees, plants, light)
+  group.add(trees, lines)
   const camera = new PerspectiveCamera()
   const angle = (frame[1] - frame[0]) / (frame[3] - frame[2])
-  const materials = [painted, far]
-  const thumbnail = [light, back]
-  const upload = (imgs: HTMLImageElement[]) => {
-    materials.forEach((m, i) => {
-      const map: Texture = m.uniforms.uMap.value
-      if (map.image === imgs[i]) return
-      map.dispose()
-      const upgraded = new Texture(imgs[i])
-      upgraded.needsUpdate = true
-      m.uniforms.uMap.value = upgraded
+  const size = shapes[0].position
+  const z: number[] = []
+  for (let i = 2; i < size.length; i += 3) if (size[i] < 0) z.push(-size[i])
+  z.sort((a, b) => a - b)
+  const pivot = z[Math.floor(0.45 * z.length)]
+  function upload(imgs: (HTMLImageElement | null)[]) {
+    images.forEach((m, i) => {
+      if (!imgs[i] || m.value.image === imgs[i]) return
+      m.value.dispose()
+      m.value = image(imgs[i])
     })
   }
   let version = 0
+  function surface(visible: number, low: boolean, time: number, direct: boolean) {
+    lines.visible = visible > 0.002
+    wire.uniforms.uAmount.value = visible
+    light.uLight.value = 1 - visible
+    light.uTime.value = time
+    light.uDirect.value = direct
+    light.uScan.value.w = 0
+    if (low !== light.uLow.value) {
+      light.uLow.value = low
+      leafBudget(trees, low)
+    }
+    sky.position.copy(camera.position)
+  }
   return {
     group,
+    shapes,
+    frame,
     camera,
     angle,
     pivot,
     before,
     after,
-    async focus() {
+    plants,
+    foliage: specimens?.totals,
+    trace(sweep: Vector2, t: number, focus: number, width: number, height: number) {
+      light.uScan.value.set(sweep.x, sweep.y, t, focus)
+      light.uPixel.value.set(1 / width, 1 / height)
+      if (t > 0.02 && t < 0.98) lines.visible = true
+    },
+    place(motion: Motion, diagnostic: number, low = false, direct = true) {
+      const distance = travel(camera, id, frame, motion)
+      surface(diagnostic, low, motion.time, direct)
+      if (!direct) light.uScan.value.set(0, 0, -2, distance)
+      return distance
+    },
+    async focus(low = false) {
       const ticket = ++version
-      const imgs = await Promise.all([texture('views/' + id), texture('views/' + id + '-back')])
+      const imgs = await maps(low ? 'compact' : 'large')
       if (ticket === version) upload(imgs)
     },
     blur() {
       version++
-      upload(thumbnail)
+      upload(start)
     },
-    move(x: number, y: number, mesh: boolean) {
-      lines.visible = mesh
-      painted.uniforms.uMesh.value = far.uniforms.uMesh.value = Number(mesh)
+    move(x: number, y: number, mesh: boolean, thumbnail = false) {
       const shift = pivot * (frame[1] - frame[0])
       camera.position.set(x * shift * 0.068, y * shift * 0.036, -pivot * 0.032)
       camera.lookAt(0, 0, -pivot)
@@ -175,12 +205,21 @@ export async function loadView(id: string) {
         950,
       )
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      surface(Number(mesh), thumbnail, 0, true)
     },
     dispose() {
       version++
-      for (const geo of [base, ...geometries]) geo.dispose()
-      for (const material of [painted, far]) material.uniforms.uMap.value.dispose()
-      for (const material of [painted, far, wire]) material.dispose()
+      for (const m of [...images, env]) m.value.dispose()
+      for (const geo of [...geometries, dome]) geo.dispose()
+      for (const mat of [...materials.values(), wire]) mat.dispose()
+      specimens?.dispose()
+      const shaders = new Set<ShaderMaterial>()
+      for (const tree of trees.children) {
+        const obj = tree as Mesh<BufferGeometry, ShaderMaterial>
+        obj.geometry.dispose()
+        shaders.add(obj.material)
+      }
+      for (const shader of shaders) shader.dispose()
     },
   }
 }

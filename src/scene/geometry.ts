@@ -65,7 +65,7 @@ export async function loadGeometry(progress: () => void) {
     progress()
     return data
   }
-  const [lantern, ranges, radiance, opening, space, canopy, horizon, washi, hall] = await Promise.all([
+  const [lantern, ranges, radiance, opening, space, grove, canopy, horizon, washi, hall] = await Promise.all([
     read('lantern').then(unpack).then(resolved),
     read('courtyard')
       .then((buffer) => new Uint16Array(buffer))
@@ -73,12 +73,13 @@ export async function loadGeometry(progress: () => void) {
     lightMap('radiance').then(resolved),
     lightMap('03-blue-hour').then(resolved),
     read('space').then(unpackSpace).then(resolved),
+    read('grove').then(unpackSpace).then(resolved),
     lightMap('canopy').then(resolved),
     lightMap('horizon').then(resolved),
     lightMap('washi').then(resolved),
     lightMap('hall').then(resolved),
     document.fonts.load('500 260px Cormorant', 'KŌYŌ'),
   ])
-  return { lantern, ranges, radiance, opening, space, canopy, horizon, washi, hall, compact }
+  return { lantern, ranges, radiance, opening, space, grove, canopy, horizon, washi, hall, compact }
 }
 export type Library = Awaited<ReturnType<typeof loadGeometry>>

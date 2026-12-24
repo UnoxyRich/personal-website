@@ -53,3 +53,23 @@ test('The flight can pause, reverse mid-gesture, and skip motion on demand', () 
   j.step(-1, true)
   assert.equal(j.position, 0)
 })
+
+test('Nine short gestures explore the entire route and nine return to Blue Hour', () => {
+  const path = new Journey()
+  for (const direction of [1, -1]) {
+    for (let i = 1; i <= 9; i++) {
+      path.step(direction, false)
+      const expected = direction === 1 ? i : 9 - i
+      for (let n = 0; n < 175 && path.active; n++) {
+        const before = path.position
+        path.tick(1 / 60, false)
+        const d = (path.position - before) * direction
+        assert.ok(d >= 0 && d <= 0.014)
+      }
+      assert.equal(path.position, expected)
+      assert.equal(path.active, false)
+    }
+    path.step(direction, false)
+    assert.equal(path.position, direction === 1 ? 9 : 0)
+  }
+})

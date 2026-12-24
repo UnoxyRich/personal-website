@@ -3,17 +3,7 @@ import type { Theatre } from './theatre.ts'
 import { loadView, type GalleryView } from './view.ts'
 import './collection.css'
 
-const names = [
-  'A paper lamp',
-  'Lanterns in the maple',
-  'A second flame',
-  'The lit lattice',
-  'The upper hall',
-  'Lanterns on the water',
-  'Twin crests',
-  'The blue ravine',
-  'Moon on moss',
-]
+import { sceneNames as names } from '../tour.ts'
 const number = (index: number) => String(index + 1).padStart(2, '0')
 const initial = score(0)
 
@@ -76,7 +66,7 @@ export async function openCollection(dialog: HTMLDialogElement, main: Theatre, r
       const entry = loaded.get(n)
       if (entry)
         entry
-          .focus()
+          .focus(main.budget.low)
           .then(schedule)
           .catch(() => {
             if (!signal.aborted && n === index) status.textContent = 'Using compact textures'
@@ -136,7 +126,7 @@ export async function openCollection(dialog: HTMLDialogElement, main: Theatre, r
       const ax = active ? x + sway : sway,
         ay = active ? y : 0
       if (item) {
-        item.move(ax, ay, wire)
+        item.move(ax, ay, wire, n < 0 || main.budget.low)
         renderer.render(item.group, item.camera)
       } else session.original(initial, ax, ay, wire)
     }
