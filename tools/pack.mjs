@@ -4,6 +4,8 @@ import { gzipSync, gunzipSync } from 'node:zlib'
 import { unpack } from '../src/scene/geometry.ts'
 import { MeshoptSimplifier as simplify } from 'meshoptimizer'
 import { measure } from '../src/measure.ts'
+import { link, plain } from './link.mjs'
+import { fit } from './fit.mjs'
 await simplify.ready
 const temp = process.argv[2]
 const destination = process.argv[3] || new URL('../public/koyo/', import.meta.url).pathname
@@ -37,50 +39,11 @@ function paper(part) {
   return { ...part, index: Uint32Array.from(idx) }
 }
 
-// Cubic interpolation around the two periodic axes keeps the cross section
-// round even when the sample count no longer divides the original ring.
-function link(part) {
-  const around = 16,
-    sides = 6
-  const idx = [],
-    vertices = []
-  if (part.position.length !== 44 * 10 * 3) throw Error('Link profile changed')
-  function cubic(x, n, get) {
-    const i = Math.floor(x),
-      t = x - i
-    const a = get((i - 1 + n) % n),
-      b = get(i),
-      c = get((i + 1) % n),
-      d = get((i + 2) % n)
-    return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
-  }
-  for (let j = 0; j < around; j++)
-    for (let i = 0; i < sides; i++) {
-      // Replacing a decagonal wire with a hexagon narrows its mean profile.
-      // A 4% radius adjustment gave better worst-case overlap in the sweep.
-      for (let k = 0; k < 3; k++) {
-        const center = cubic(
-          (44 * j) / around,
-          44,
-          (y) => (part.position[3 * (y * 10) + k] + part.position[3 * (y * 10 + 5) + k]) * 0.5,
-        )
-        const point = cubic((44 * j) / around, 44, (y) =>
-          cubic((10 * i) / sides, 10, (x) => part.position[3 * (y * 10 + x) + k]),
-        )
-        vertices.push(center + (point - center) * 1.04)
-      }
-      const a = j * sides + i,
-        b = ((j + 1) % around) * sides + i,
-        d = j * sides + ((i + sides - 1) % sides),
-        c = ((j + 1) % around) * sides + ((i + sides - 1) % sides)
-      idx.push(a, b, c, a, c, d)
-    }
-  return { ...part, index: Uint32Array.from(idx), position: Float32Array.from(vertices) }
-}
+const model = fit(source)
 function optimize(part) {
   const key = part.name.split('.')[0]
   if (key === 'Pleated washi') return paper(part)
-  if (key === 'Forged chain') return link(part)
+  if (key === 'Forged chain') return link(part, model.settings)
   const limit = {
     'Lower pan': 332,
     'Lotus drop': 230,
@@ -154,6 +117,12 @@ function pack(filename, items) {
 }
 const baseline = pack('source.kyo', source)
 const optimized = pack('lantern.kyo', result)
+// Isolate the effect of fitting. Every other part and the triangle count
+// stay identical. All three meshes use the same quantization and codec.
+const control = pack(
+  'control.kyo',
+  source.map((part, i) => (part.name.startsWith('Forged chain') ? compact(link(part, plain)) : result[i])),
+)
 const decode = (file) =>
   unpack(new Uint8Array(gunzipSync(readFileSync(join(destination, file)))).buffer).parts
 writeFileSync(join(destination, 'courtyard.kyo'), gzipSync(read('depth.raw'), { level: 9 }))
@@ -166,6 +135,8 @@ const stats = {
     after: result[i].index.length / 3,
   })),
   silhouette: measure(decode('source.kyo'), decode('lantern.kyo')),
+  control: { ...control, silhouette: measure(decode('source.kyo'), decode('control.kyo')) },
+  model,
 }
 writeFileSync(join(destination, 'measurements.json'), JSON.stringify(stats, null, 2) + '\n')
 console.log(baseline, optimized, 'IoU min/mean', stats.silhouette.minimum, stats.silhouette.average)
