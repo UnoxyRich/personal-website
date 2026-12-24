@@ -74,13 +74,14 @@ async function testRecovery(page) {
     extension.loseContext()
     return true
   })
-  if(!supported) return
+  if(!supported) return console.log('Context recovery skipped, extension unavailable')
   await page.waitForSelector('body:not(.playing)')
   assert.equal(await page.locator('section:visible').count(),5)
   await page.evaluate(()=>window.restoreScene())
   await page.waitForSelector('body.ready')
   await copy(page,3)
   assert.ok(await sample(page)>10,'Recovered scene must render in color')
+  console.log('Restored the active chapter after a lost WebGL context')
 }
 
 try {
@@ -160,6 +161,12 @@ try {
   await phone.locator('.index-list a').nth(3).tap()
   await copy(phone,4)
   assert.equal(await phone.evaluate(()=>document.documentElement.dataset.motion),'reduced')
+  await phone.setViewportSize({width:844,height:390})
+  await wait(240)
+  await copy(phone,4)
+  await phone.setViewportSize({width:390,height:844})
+  await wait(240)
+  await copy(phone,4)
   await phone.locator('#display').tap()
   await wait(100)
   assert.ok(await sample(phone)<10)

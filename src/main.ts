@@ -29,10 +29,7 @@ let mouseX = 0, mouseY = 0
 let tiltX = 0, tiltY = 0
 let length = 1
 
-function storyPosition() {
-  length = Math.max(1,document.documentElement.scrollHeight-innerHeight)
-  target = clamp(scrollY / length)
-}
+const scrollRange=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
 
 function go(p: number) {
   if (menu.open) menu.close()
@@ -40,7 +37,15 @@ function go(p: number) {
 }
 
 function resize() {
-  storyPosition()
+  if(suspended || !body.classList.contains('playing')) return
+  const before=length
+  length=scrollRange()
+  // A phone rotation should reframe the same subject. Ignore the smaller
+  // changes made by mobile browser chrome during a native scroll gesture.
+  // Preserve an explicit navigation that arrived before this resize event.
+  const stillAtOldOffset=Math.abs(scrollY-Math.min(before*target,length))<2
+  if(stillAtOldOffset&&Math.abs(length/before-1)>.065) scrollTo(0,Math.round(length*target))
+  target=clamp(scrollY/length)
   engine?.resize(stage.clientWidth,stage.clientHeight,queries.portrait.matches)
   wake()
 }
@@ -54,13 +59,15 @@ function updateMotion() {
 function setup() {
   body.classList.add('playing')
   updateMotion()
-  storyPosition()
+  length=scrollRange()
+  target=clamp(scrollY/length)
   current=target
   for (const nav of [$('.marker'),$('.index-list')]) {
     labels.forEach((label,i) => {
       const a = document.createElement('a')
       a.href='#'+label.toLowerCase()
-      a.setAttribute('aria-label',label)
+      a.setAttribute('aria-label','0'+(i+1)+' '+label)
+      a.dataset.label=label
       a.style.setProperty('--order',String(i))
       a.dataset.index=String(i)
       if(nav.classList.contains('marker')) a.textContent='0'+(i+1)
@@ -70,6 +77,7 @@ function setup() {
         a.append(number,label)
       }
       a.addEventListener('click', event => {
+        if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return
         event.preventDefault()
         go(stops[i])
       })
@@ -97,7 +105,7 @@ function setup() {
   })
   addEventListener('scroll',()=>{
     if(suspended) return
-    storyPosition()
+    target=clamp(scrollY/length)
     wake()
   },{passive:true})
   addEventListener('resize',resize)
@@ -151,7 +159,7 @@ function render(now:number) {
   const text=toStart?'Back to start':current<.107?'Scroll to explore':current>.898?'Into nightfall':'Next scene'
   if($('#advance span').textContent!==text) $('#advance span').textContent=text
   const color=light>.5
-  const title = color ? 'View wireframe' : 'View in color'
+  const title = color ? 'View wireframe' : 'Render in color'
   if(display.title!==title) {
     $('#display span').textContent = color ? 'Wireframe' : 'Render'
     display.classList.toggle('is-color',color)
@@ -168,6 +176,7 @@ function render(now:number) {
   tiltX=follow(tiltX, reduced?0:mouseX,3.1)
   tiltY=follow(tiltY, reduced?0:mouseY,3.1)
   try {
+    if(!reduced) engine.measure(delta)
     engine.draw(frame,light,time,tiltX,tiltY)
   } catch(error) {
     fallback(error)

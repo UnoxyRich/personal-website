@@ -38,6 +38,8 @@ export class Theatre {
   private width=0
   private height=0
   private portrait=false
+  private detail=1
+  private slowFrames=0
 
   constructor(container:HTMLElement,lib:Library) {
     this.renderer.debug.onShaderError = (gl,program,vertex,fragment) => {
@@ -74,12 +76,24 @@ export class Theatre {
     this.screen.frustumCulled=false
     this.frame.add(this.screen)
   }
+  // Only reduce internal resolution after sustained missed frames. A brief
+  // stall or returning to a background tab should never change the picture.
+  measure(seconds:number) {
+    if(this.detail<.7) return
+    this.slowFrames=Math.max(0,this.slowFrames+(seconds>.030?1:-2))
+    if(this.slowFrames<44)return
+    this.slowFrames=0
+    this.detail*=.81
+    this.shadow.setSize(this.compact?768:1024,this.compact?768:1024)
+    this.resize(this.width,this.height,this.portrait)
+  }
   resize(width:number,height:number,portrait:boolean) {
+    if(!width||!height)return
     this.width=width
     this.height=height
     this.portrait=portrait
     const budget=this.compact ? 1280000 : 3250000
-    const ratio=Math.min(Math.max(1.3,devicePixelRatio),2,Math.sqrt(budget/(width*height)))
+    const ratio=this.detail*Math.min(Math.max(1.3,devicePixelRatio),2,Math.sqrt(budget/(width*height)))
     const w=Math.round(width*ratio),h=Math.round(height*ratio)
     this.uniforms.uRatio.value=ratio
     this.renderer.setSize(w,h,false)

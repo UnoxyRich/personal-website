@@ -240,7 +240,7 @@ body:not(.playing) header { position: absolute }
 body:not(.playing) .passage p { width: min(100%,30em); max-width: none }
 @media (hover:hover) {
   .marker a::after {
-    content: attr(aria-label);
+    content: attr(data-label);
     position: absolute;
     bottom: 95%;
     right: 0;

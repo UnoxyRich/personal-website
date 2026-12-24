@@ -5,7 +5,12 @@ export default defineConfig({
     target: 'es2022',
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] }
+        codeSplitting: {
+          groups: [
+            { name: 'three-core', test: /\/three\/build\/three\.core\.js$/ },
+            { name: 'three-webgl', test: /\/three\/build\/three\.module\.js$/ },
+          ]
+        }
       }
     }
   }
