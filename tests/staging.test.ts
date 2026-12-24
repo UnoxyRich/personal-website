@@ -204,6 +204,32 @@ test('Every companion view contains real solid geometry, branches and oriented f
     }
   }
 })
+test('Nightfall keeps complete foreground plants instead of isolated triangles', () => {
+  const { shapes, plants } = unpackSpace(read('views/09'))
+  assert.equal(plants.find((p) => p.kind === 'evergreen')?.count, 34000)
+  for (const name of ['grasses', 'groundcover', 'ferns', 'glossy', 'hamamelis', 'berries']) {
+    const part = shapes.find((s) => s.name === name)
+    assert.ok(part && part.layer === 'object', name + ' must use the original surface lighting')
+    const { index, position } = part
+    const parent = Int32Array.from({ length: position.length / 3 }, (_, i) => i)
+    function root(i: number) {
+      while (parent[i] !== i) i = parent[i]
+      return i
+    }
+    for (let i = 0; i < index.length; i += 3) {
+      const first = root(index[i])
+      parent[root(index[i + 1])] = first
+      parent[root(index[i + 2])] = first
+    }
+    const sizes = new Map<number, number>()
+    for (let i = 0; i < parent.length; i++) {
+      const component = root(i)
+      sizes.set(component, (sizes.get(component) ?? 0) + 1)
+    }
+    assert.ok(sizes.size >= 200, name + ' lost its density')
+    assert.ok(Math.min(...sizes.values()) >= 8, name + ' contains a collapsed plant')
+  }
+})
 test('The two lights share a closed set of corresponding rings with no split seam', () => {
   const { shapes } = unpackSpace(read('views/07'))
   const lamp = shapes.filter((s) => s.name === 'paper')

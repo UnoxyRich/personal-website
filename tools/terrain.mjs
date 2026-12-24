@@ -85,7 +85,7 @@ function instances(key, directory, cluster, frame, light, bounds, store) {
     )
   })
   const order = Uint32Array.from(size, (_, i) => i).sort((a, b) => size[b] - size[a])
-  const cap = kind === 'maple' ? 52000 : key === '03' ? count : 12700
+  const cap = kind === 'maple' ? 52000 : key === '03' ? count : key === '09' ? 34000 : 12700
   const selection = order.slice(0, cap)
   const low = [Infinity, Infinity, Infinity],
     high = low.map((v) => -v)
@@ -148,7 +148,7 @@ for (const key of keys) {
       step,
       count: pos.length / 3,
       size: idx.length,
-      input: group.parts.reduce((s, [, n]) => s + n, 0),
+      input: group.source ?? group.parts.reduce((s, [, n]) => s + n, 0),
       offset: store(pos),
       start: store(idx),
     }
