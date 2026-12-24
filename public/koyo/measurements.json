@@ -1,0 +1,831 @@
+{
+  "baseline": {
+    "triangles": 40928,
+    "bytes": 142582
+  },
+  "optimized": {
+    "triangles": 9864,
+    "bytes": 36380
+  },
+  "parts": [
+    {
+      "name": "Bell",
+      "before": 176,
+      "after": 126
+    },
+    {
+      "name": "Bell.001",
+      "before": 176,
+      "after": 126
+    },
+    {
+      "name": "Bell.002",
+      "before": 176,
+      "after": 126
+    },
+    {
+      "name": "Bell.003",
+      "before": 176,
+      "after": 126
+    },
+    {
+      "name": "Bell.004",
+      "before": 176,
+      "after": 126
+    },
+    {
+      "name": "Bell.005",
+      "before": 176,
+      "after": 126
+    },
+    {
+      "name": "Bracket",
+      "before": 892,
+      "after": 124
+    },
+    {
+      "name": "Bronze filament",
+      "before": 120,
+      "after": 120
+    },
+    {
+      "name": "Bronze filament.001",
+      "before": 120,
+      "after": 120
+    },
+    {
+      "name": "Bronze filament.002",
+      "before": 120,
+      "after": 120
+    },
+    {
+      "name": "Forged chain",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.001",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.002",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.003",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.004",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.005",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.006",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.007",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.008",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.009",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.010",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.011",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.012",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.013",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.014",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.015",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.016",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Forged chain.017",
+      "before": 880,
+      "after": 192
+    },
+    {
+      "name": "Frame",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Frame.001",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Frame.002",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Frame.003",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Frame.004",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Frame.005",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Gilded seam",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Gilded seam.001",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Gilded seam.002",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Gilded seam.003",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Gilded seam.004",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Gilded seam.005",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Hook collar",
+      "before": 380,
+      "after": 88
+    },
+    {
+      "name": "Lip of eaves",
+      "before": 308,
+      "after": 160
+    },
+    {
+      "name": "Lotus drop",
+      "before": 1148,
+      "after": 230
+    },
+    {
+      "name": "Lotus edge",
+      "before": 380,
+      "after": 92
+    },
+    {
+      "name": "Lotus finial",
+      "before": 1148,
+      "after": 230
+    },
+    {
+      "name": "Lower pan",
+      "before": 1016,
+      "after": 332
+    },
+    {
+      "name": "Openwork",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.001",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.002",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.003",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.004",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.005",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.006",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.007",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.008",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.009",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.010",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Openwork.011",
+      "before": 80,
+      "after": 80
+    },
+    {
+      "name": "Pleated washi",
+      "before": 13824,
+      "after": 864
+    },
+    {
+      "name": "Rim",
+      "before": 308,
+      "after": 126
+    },
+    {
+      "name": "Rim.001",
+      "before": 308,
+      "after": 126
+    },
+    {
+      "name": "Rim.002",
+      "before": 308,
+      "after": 126
+    },
+    {
+      "name": "Tongue",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Tongue.001",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Tongue.002",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Tongue.003",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Tongue.004",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Tongue.005",
+      "before": 36,
+      "after": 36
+    },
+    {
+      "name": "Trim",
+      "before": 476,
+      "after": 144
+    },
+    {
+      "name": "Upturned horn",
+      "before": 156,
+      "after": 102
+    },
+    {
+      "name": "Upturned horn.001",
+      "before": 156,
+      "after": 102
+    },
+    {
+      "name": "Upturned horn.002",
+      "before": 156,
+      "after": 102
+    },
+    {
+      "name": "Upturned horn.003",
+      "before": 156,
+      "after": 102
+    },
+    {
+      "name": "Upturned horn.004",
+      "before": 156,
+      "after": 102
+    },
+    {
+      "name": "Upturned horn.005",
+      "before": 156,
+      "after": 102
+    },
+    {
+      "name": "Weather cap",
+      "before": 632,
+      "after": 430
+    }
+  ],
+  "silhouette": {
+    "resolution": 1024,
+    "measurements": [
+      {
+        "azimuth": 0,
+        "elevation": -20,
+        "intersection": 84843,
+        "union": 85288
+      },
+      {
+        "azimuth": 15,
+        "elevation": -20,
+        "intersection": 85653,
+        "union": 86043
+      },
+      {
+        "azimuth": 30,
+        "elevation": -20,
+        "intersection": 83565,
+        "union": 83977
+      },
+      {
+        "azimuth": 45,
+        "elevation": -20,
+        "intersection": 81994,
+        "union": 82408
+      },
+      {
+        "azimuth": 60,
+        "elevation": -20,
+        "intersection": 84868,
+        "union": 85270
+      },
+      {
+        "azimuth": 75,
+        "elevation": -20,
+        "intersection": 85981,
+        "union": 86349
+      },
+      {
+        "azimuth": 90,
+        "elevation": -20,
+        "intersection": 84468,
+        "union": 84889
+      },
+      {
+        "azimuth": 105,
+        "elevation": -20,
+        "intersection": 81461,
+        "union": 81843
+      },
+      {
+        "azimuth": 120,
+        "elevation": -20,
+        "intersection": 83958,
+        "union": 84365
+      },
+      {
+        "azimuth": 135,
+        "elevation": -20,
+        "intersection": 85835,
+        "union": 86241
+      },
+      {
+        "azimuth": 150,
+        "elevation": -20,
+        "intersection": 84476,
+        "union": 84867
+      },
+      {
+        "azimuth": 165,
+        "elevation": -20,
+        "intersection": 82139,
+        "union": 82511
+      },
+      {
+        "azimuth": 180,
+        "elevation": -20,
+        "intersection": 84870,
+        "union": 85295
+      },
+      {
+        "azimuth": 195,
+        "elevation": -20,
+        "intersection": 85663,
+        "union": 86041
+      },
+      {
+        "azimuth": 210,
+        "elevation": -20,
+        "intersection": 83563,
+        "union": 83971
+      },
+      {
+        "azimuth": 225,
+        "elevation": -20,
+        "intersection": 81977,
+        "union": 82407
+      },
+      {
+        "azimuth": 240,
+        "elevation": -20,
+        "intersection": 84862,
+        "union": 85274
+      },
+      {
+        "azimuth": 255,
+        "elevation": -20,
+        "intersection": 85966,
+        "union": 86345
+      },
+      {
+        "azimuth": 270,
+        "elevation": -20,
+        "intersection": 84462,
+        "union": 84886
+      },
+      {
+        "azimuth": 285,
+        "elevation": -20,
+        "intersection": 81482,
+        "union": 81839
+      },
+      {
+        "azimuth": 300,
+        "elevation": -20,
+        "intersection": 83975,
+        "union": 84373
+      },
+      {
+        "azimuth": 315,
+        "elevation": -20,
+        "intersection": 85813,
+        "union": 86244
+      },
+      {
+        "azimuth": 330,
+        "elevation": -20,
+        "intersection": 84462,
+        "union": 84861
+      },
+      {
+        "azimuth": 345,
+        "elevation": -20,
+        "intersection": 82125,
+        "union": 82516
+      },
+      {
+        "azimuth": 0,
+        "elevation": 0,
+        "intersection": 83079,
+        "union": 83516
+      },
+      {
+        "azimuth": 15,
+        "elevation": 0,
+        "intersection": 84562,
+        "union": 84899
+      },
+      {
+        "azimuth": 30,
+        "elevation": 0,
+        "intersection": 81088,
+        "union": 81543
+      },
+      {
+        "azimuth": 45,
+        "elevation": 0,
+        "intersection": 77725,
+        "union": 78147
+      },
+      {
+        "azimuth": 60,
+        "elevation": 0,
+        "intersection": 83052,
+        "union": 83449
+      },
+      {
+        "azimuth": 75,
+        "elevation": 0,
+        "intersection": 84879,
+        "union": 85244
+      },
+      {
+        "azimuth": 90,
+        "elevation": 0,
+        "intersection": 82218,
+        "union": 82650
+      },
+      {
+        "azimuth": 105,
+        "elevation": 0,
+        "intersection": 77103,
+        "union": 77411
+      },
+      {
+        "azimuth": 120,
+        "elevation": 0,
+        "intersection": 82059,
+        "union": 82442
+      },
+      {
+        "azimuth": 135,
+        "elevation": 0,
+        "intersection": 84769,
+        "union": 85166
+      },
+      {
+        "azimuth": 150,
+        "elevation": 0,
+        "intersection": 82148,
+        "union": 82587
+      },
+      {
+        "azimuth": 165,
+        "elevation": 0,
+        "intersection": 77839,
+        "union": 78219
+      },
+      {
+        "azimuth": 180,
+        "elevation": 0,
+        "intersection": 83079,
+        "union": 83516
+      },
+      {
+        "azimuth": 195,
+        "elevation": 0,
+        "intersection": 84562,
+        "union": 84899
+      },
+      {
+        "azimuth": 210,
+        "elevation": 0,
+        "intersection": 81088,
+        "union": 81543
+      },
+      {
+        "azimuth": 225,
+        "elevation": 0,
+        "intersection": 77725,
+        "union": 78147
+      },
+      {
+        "azimuth": 240,
+        "elevation": 0,
+        "intersection": 83052,
+        "union": 83449
+      },
+      {
+        "azimuth": 255,
+        "elevation": 0,
+        "intersection": 84879,
+        "union": 85244
+      },
+      {
+        "azimuth": 270,
+        "elevation": 0,
+        "intersection": 82218,
+        "union": 82650
+      },
+      {
+        "azimuth": 285,
+        "elevation": 0,
+        "intersection": 77103,
+        "union": 77411
+      },
+      {
+        "azimuth": 300,
+        "elevation": 0,
+        "intersection": 82059,
+        "union": 82442
+      },
+      {
+        "azimuth": 315,
+        "elevation": 0,
+        "intersection": 84769,
+        "union": 85166
+      },
+      {
+        "azimuth": 330,
+        "elevation": 0,
+        "intersection": 82148,
+        "union": 82587
+      },
+      {
+        "azimuth": 345,
+        "elevation": 0,
+        "intersection": 77839,
+        "union": 78219
+      },
+      {
+        "azimuth": 0,
+        "elevation": 20,
+        "intersection": 84870,
+        "union": 85295
+      },
+      {
+        "azimuth": 15,
+        "elevation": 20,
+        "intersection": 85663,
+        "union": 86041
+      },
+      {
+        "azimuth": 30,
+        "elevation": 20,
+        "intersection": 83563,
+        "union": 83971
+      },
+      {
+        "azimuth": 45,
+        "elevation": 20,
+        "intersection": 81977,
+        "union": 82407
+      },
+      {
+        "azimuth": 60,
+        "elevation": 20,
+        "intersection": 84862,
+        "union": 85274
+      },
+      {
+        "azimuth": 75,
+        "elevation": 20,
+        "intersection": 85966,
+        "union": 86345
+      },
+      {
+        "azimuth": 90,
+        "elevation": 20,
+        "intersection": 84462,
+        "union": 84886
+      },
+      {
+        "azimuth": 105,
+        "elevation": 20,
+        "intersection": 81482,
+        "union": 81839
+      },
+      {
+        "azimuth": 120,
+        "elevation": 20,
+        "intersection": 83975,
+        "union": 84373
+      },
+      {
+        "azimuth": 135,
+        "elevation": 20,
+        "intersection": 85813,
+        "union": 86244
+      },
+      {
+        "azimuth": 150,
+        "elevation": 20,
+        "intersection": 84462,
+        "union": 84861
+      },
+      {
+        "azimuth": 165,
+        "elevation": 20,
+        "intersection": 82125,
+        "union": 82516
+      },
+      {
+        "azimuth": 180,
+        "elevation": 20,
+        "intersection": 84843,
+        "union": 85288
+      },
+      {
+        "azimuth": 195,
+        "elevation": 20,
+        "intersection": 85653,
+        "union": 86043
+      },
+      {
+        "azimuth": 210,
+        "elevation": 20,
+        "intersection": 83565,
+        "union": 83977
+      },
+      {
+        "azimuth": 225,
+        "elevation": 20,
+        "intersection": 81994,
+        "union": 82408
+      },
+      {
+        "azimuth": 240,
+        "elevation": 20,
+        "intersection": 84868,
+        "union": 85270
+      },
+      {
+        "azimuth": 255,
+        "elevation": 20,
+        "intersection": 85981,
+        "union": 86349
+      },
+      {
+        "azimuth": 270,
+        "elevation": 20,
+        "intersection": 84468,
+        "union": 84889
+      },
+      {
+        "azimuth": 285,
+        "elevation": 20,
+        "intersection": 81461,
+        "union": 81843
+      },
+      {
+        "azimuth": 300,
+        "elevation": 20,
+        "intersection": 83958,
+        "union": 84365
+      },
+      {
+        "azimuth": 315,
+        "elevation": 20,
+        "intersection": 85835,
+        "union": 86241
+      },
+      {
+        "azimuth": 330,
+        "elevation": 20,
+        "intersection": 84476,
+        "union": 84867
+      },
+      {
+        "azimuth": 345,
+        "elevation": 20,
+        "intersection": 82139,
+        "union": 82511
+      }
+    ],
+    "minimum": 0.9944201218988754,
+    "average": 0.9952215471255974
+  }
+}

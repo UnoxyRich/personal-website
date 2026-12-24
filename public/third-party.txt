@@ -1,8 +1,8 @@
-Kōyō material channels
+Kōyō · Blue Hour and Nightfall
 
-Trident Maple Bark by Charlotte Baglioni and Brown Mud Leaves 01 by Rob
-Tuytel, via Poly Haven (CC0). Reduced albedo, height and normal data
-from the supplied Blender scenes are packed in threshold and nightfall.
+The opening is a web encoding of the supplied 03-blue-hour.png.
+The hanging lantern and the courtyard light and distance samples
+were exported from the matching 03.blend.
 
 
 Three.js

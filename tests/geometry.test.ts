@@ -2,68 +2,50 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { chapters, unpack } from '../src/scene/geometry.ts'
+import { unpack } from '../src/scene/geometry.ts'
+import { measure } from '../src/measure.ts'
 
-function load(name: string) {
-  const data = readFileSync(new URL('../public/koyo/' + name + '.kyo', import.meta.url))
-  return unpack(new Uint8Array(gunzipSync(data)).buffer)
-}
-
-test('Every exported group contains valid indexed 3D meshes', () => {
-  for (const name of chapters) {
-    const { parts } = load(name)
-    for (const mesh of Object.values(parts).flat()) {
+const read = (file: string) => readFileSync(new URL('../public/koyo/' + file, import.meta.url))
+const load = (file: string) => unpack(new Uint8Array(gunzipSync(read(file))).buffer)
+const source = load('source.kyo')
+const smaller = load('lantern.kyo')
+const report = JSON.parse(read('measurements.json').toString())
+test('Every pendant part retains its identity, material, pivot and valid triangles', () => {
+  assert.deepEqual(source.view, smaller.view)
+  assert.equal(source.parts.length, 76)
+  assert.equal(smaller.parts.length, 76)
+  for (const [i, a] of source.parts.entries()) {
+    const b = smaller.parts[i]
+    assert.equal(a.name, b.name)
+    assert.equal(a.kind, b.kind)
+    for (const mesh of [a, b]) {
       assert.ok(mesh.position.every(Number.isFinite))
       assert.ok(mesh.index.every((i) => i * 3 < mesh.position.length))
       assert.equal(mesh.index.length % 3, 0)
       assert.ok(mesh.index.length > 0)
     }
+    assert.deepEqual(report.parts[i], { name: a.name, before: a.index.length / 3, after: b.index.length / 3 })
   }
-  assert.equal(load('threshold').parts.andon.length, 54)
-  assert.equal(load('moonrise').tables.maples.length, 4572 * 13)
-  assert.equal(load('nightfall').parts.flame.length, 1)
+  assert.equal(smaller.parts.filter((p) => p.name.startsWith('Forged chain')).length, 18)
+  assert.equal(gunzipSync(read('courtyard.kyo')).length, 512 * 256 * 2)
 })
-
-test('Material channels, placements and the original wagasa pose survive packing', () => {
-  const maple = load('maple')
-  const fields = [load('threshold').maps.cortex, maple.maps.veinField, load('nightfall').maps.loam]
-  for (const { width, height, data } of fields) {
-    assert.equal(width * height * 4, data.length)
-    assert.ok(width >= 512 && height >= 512)
-    assert.ok(new Set(data).size > 16)
-  }
-  for (const name of ['filigree', 'highFork', 'overhang', 'midCrown']) {
-    const poses = maple.tables[name]
-    assert.ok(poses.every(Number.isFinite))
-    assert.equal(poses.length % 13, 0)
-    for (let i = 0; i < poses.length; i += 13) assert.ok(maple.parts.acer[Math.round(poses[i])])
-  }
-  const m = maple.tables.rest
-  assert.equal(m.length, 16)
-  assert.ok(Math.abs(Math.hypot(m[2], m[6], m[10]) - 1.75 / 3.48) < 0.00001)
-  assert.ok(m[10] < 0 && m[6] > 0)
+test('Published reductions use like-for-like decoded and compressed meshes', () => {
+  const stats = (filename: string) => ({
+    triangles: load(filename).parts.reduce((s, p) => s + p.index.length / 3, 0),
+    bytes: read(filename).length,
+  })
+  assert.deepEqual(stats('lantern.kyo'), report.optimized)
+  assert.deepEqual(stats('source.kyo'), report.baseline)
+  assert.equal(report.optimized.triangles, 9864)
+  assert.equal(report.baseline.triangles, 40928)
+  assert.equal((100 * (1 - report.optimized.triangles / report.baseline.triangles)).toFixed(1), '75.9')
+  assert.equal((report.optimized.bytes / 1024).toFixed(1), '35.5')
+  assert.equal((report.baseline.bytes / 1024).toFixed(1), '139.2')
 })
-
-test('Leaf and parasol share one continuous disk with a single open rim', () => {
-  const { parts, tables } = load('maple')
-  const { position, target, index } = parts.blade[0]
-  assert.ok(target && target.length === position.length)
-  assert.ok(target.every(Number.isFinite))
-  assert.equal(tables.veins.length, 7 * 49 * 3)
-  const edges = new Map<number, number>()
-  for (let i = 0; i < index.length; i += 3) {
-    for (let j = 0; j < 3; ++j) {
-      const a = index[i + j],
-        b = index[i + ((j + 1) % 3)]
-      const id = Math.min(a, b) * 65536 + Math.max(a, b)
-      edges.set(id, (edges.get(id) ?? 0) + 1)
-    }
-  }
-  assert.equal(position.length / 3 - edges.size + index.length / 3, 1)
-  for (const [id, count] of edges) {
-    if (count === 2) continue
-    assert.equal(count, 1)
-    const i = Math.floor(id / 65536) * 3
-    assert.ok(Math.hypot(target[i], target[i + 1]) > 1.62)
-  }
+test('Re-rasterizing the two delivered meshes reproduces every recorded silhouette comparison', () => {
+  const stats = measure(source.parts, smaller.parts)
+  assert.equal(stats.measurements.length, 72)
+  assert.equal((100 * stats.minimum).toFixed(2), '99.44')
+  assert.ok(stats.average > 0.995)
+  assert.deepEqual(stats, report.silhouette)
 })

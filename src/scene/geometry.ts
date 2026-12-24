@@ -1,90 +1,71 @@
-type VectorBlock = {
-  offset: number
-  length: number
-  low: number[]
-  step: number[]
-}
-type PartHeader = {
-  group: string
+// Positions use metres in a right-handed frame centred on the hanging lantern.
+export type Part = {
   name: string
-  material: string
-  position: VectorBlock
-  offset: number
-  count: number
-  target?: VectorBlock
-  parameters?: VectorBlock
-}
-type Header = {
-  format: number
-  parts: PartHeader[]
-  tables: Record<string, VectorBlock>
-  maps: Record<string, { offset: number; width: number; height: number }>
-}
-export type SurfaceField = { data: Uint8Array; width: number; height: number }
-export type Piece = {
-  name: string
-  material: string
+  kind: 'bronze' | 'paper' | 'gold'
   position: Float32Array
   index: Uint16Array
-  target?: Float32Array
-  parameters?: Float32Array
 }
-export type Library = {
-  parts: Record<string, Piece[]>
-  tables: Record<string, Float32Array>
-  maps: Record<string, SurfaceField>
+export type View = { focal: number; shift: number; aspect: number; camera: [number, number, number] }
+export type Lantern = { view: View; parts: Part[] }
+type Header = Pick<Part, 'kind' | 'name'> & {
+  low: number[]
+  step: number[]
+  vertices: number
+  offset: number
+  length: number
+  start: number
 }
 
-export function unpack(buffer: ArrayBuffer): Library {
+export function unpack(buffer: ArrayBuffer): Lantern {
   const bytes = new DataView(buffer).getUint32(0, true)
-  const header: Header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)))
-  if (header.format !== 2) throw new Error('Unsupported Koyo geometry')
-  const start = 4 + Math.ceil(bytes / 4) * 4
-  function vector({ length, offset, low, step }: VectorBlock): Float32Array {
-    const q = new Uint16Array(buffer, start + offset, length)
-    const data = new Float32Array(length)
-    for (let i = 0; i < length; i++) {
-      const k = i % low.length
-      data[i] = low[k] + q[i] * step[k]
-    }
+  const header: { version: number; view: View; parts: Header[] } = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)),
+  )
+  if (header.version !== 3) throw Error('Unsupported Koyo geometry')
+  const base = 4 + Math.ceil(bytes / 4) * 4
+  const parts = header.parts.map(({ name, kind, low, step, vertices, offset, length, start }) => {
+    const values = new Uint16Array(buffer, base + offset, vertices * 3)
+    const position = Float32Array.from(values, (x, i) => low[i % 3] + step[i % 3] * x)
+    return { name, kind, position, index: new Uint16Array(buffer, base + start, length) }
+  })
+  return { view: header.view, parts }
+}
+
+async function read(name: string) {
+  const response = await fetch(import.meta.env.BASE_URL + 'koyo/' + name + '.kyo')
+  if (!response.ok || !response.body) throw new Error('Missing Koyo data ' + name)
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+
+let reference: Promise<Lantern> | undefined
+export function loadSource() {
+  return (reference ??= read('source')
+    .then(unpack)
+    .catch((e) => {
+      reference = undefined
+      throw e
+    }))
+}
+async function texture(name: string) {
+  const image = new Image()
+  image.src = import.meta.env.BASE_URL + 'koyo/' + name + '.webp'
+  await image.decode()
+  return image
+}
+export async function loadGeometry(progress: () => void) {
+  const resolved = <T>(data: T) => {
+    progress()
     return data
   }
-  const parts: Library['parts'] = {}
-  const tables: Library['tables'] = {}
-  for (const p of header.parts) {
-    const list = (parts[p.group] ??= [])
-    list.push({
-      name: p.name,
-      material: p.material,
-      position: vector(p.position),
-      index: new Uint16Array(buffer, start + p.offset, p.count),
-      target: p.target && vector(p.target),
-      parameters: p.parameters && vector(p.parameters),
-    })
-  }
-  for (const [key, item] of Object.entries(header.tables)) tables[key] = vector(item)
-  const maps: Library['maps'] = {}
-  for (const [key, { offset, width, height }] of Object.entries(header.maps)) {
-    maps[key] = { width, height, data: new Uint8Array(buffer, start + offset, width * height * 4) }
-  }
-  return { parts, tables, maps }
+  const [lantern, ranges, radiance, opening] = await Promise.all([
+    read('lantern').then(unpack).then(resolved),
+    read('courtyard')
+      .then((buffer) => new Uint16Array(buffer))
+      .then(resolved),
+    texture('radiance').then(resolved),
+    texture('03-blue-hour').then(resolved),
+    document.fonts.load('500 260px Cormorant', 'KŌYŌ'),
+  ])
+  return { lantern, ranges, radiance, opening }
 }
-
-export const chapters = ['threshold', 'moonrise', 'maple', 'nightfall'] as const
-
-export async function loadGeometry(progress: () => void): Promise<Library> {
-  const library: Library = { parts: {}, tables: {}, maps: {} }
-  await Promise.all(
-    chapters.map(async (name) => {
-      const response = await fetch(import.meta.env.BASE_URL + 'koyo/' + name + '.kyo')
-      if (!response.ok || !response.body) throw new Error('Missing geometry for ' + name)
-      const bytes = response.body.pipeThrough(new DecompressionStream('gzip'))
-      const asset = unpack(await new Response(bytes).arrayBuffer())
-      Object.assign(library.parts, asset.parts)
-      Object.assign(library.tables, asset.tables)
-      Object.assign(library.maps, asset.maps)
-      progress()
-    }),
-  )
-  return library
-}
+export type Library = Awaited<ReturnType<typeof loadGeometry>>
