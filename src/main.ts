@@ -1,0 +1,182 @@
+import { clamp, cue, labels, score, stops } from './timeline.ts'
+import { loadGeometry } from './scene/geometry.ts'
+import type { Theatre } from './scene/theatre.ts'
+
+const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
+const body = document.body
+const stage = $('#stage')
+const menu = $<HTMLDialogElement>('#index')
+const advance = $('#advance')
+const motion = $('#motion')
+const display = $('#display')
+const passages = Array.from(document.querySelectorAll<HTMLElement>('.passage'))
+const queries = {
+  portrait: matchMedia('(max-aspect-ratio: 11/10)'),
+  reduce: matchMedia('(prefers-reduced-motion: reduce)'),
+}
+let reduced = queries.reduce.matches
+let subject = -1
+let target = 0
+let current = 0
+let time = 0
+let last = 0
+let cycle = 0
+let override: number | null = null
+let light = 0
+let engine: Theatre | undefined
+let mouseX = 0, mouseY = 0
+let tiltX = 0, tiltY = 0
+let length = 1
+
+function storyPosition() {
+  length = Math.max(1,document.documentElement.scrollHeight-innerHeight)
+  target = clamp(scrollY / length)
+}
+
+function go(p: number) {
+  if (menu.open) menu.close()
+  scrollTo({top:Math.round(length*p),behavior: reduced ? 'instant' : 'smooth'})
+}
+
+function resize() {
+  storyPosition()
+  engine?.resize(stage.clientWidth,stage.clientHeight,queries.portrait.matches)
+  wake()
+}
+
+function updateMotion() {
+  motion.textContent = reduced ? 'Use full motion' : 'Reduce motion'
+  document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
+  wake()
+}
+
+function setup() {
+  body.classList.add('playing')
+  updateMotion()
+  storyPosition()
+  current=target
+  for (const nav of [$('.marker'),$('.index-list')]) {
+    labels.forEach((label,i) => {
+      const a = document.createElement('a')
+      a.href='#'+label.toLowerCase()
+      a.setAttribute('aria-label',label)
+      a.dataset.index=String(i)
+      if(nav.classList.contains('marker')) a.textContent='0'+(i+1)
+      else {
+        const number = document.createElement('small')
+        number.textContent='0'+(i+1)
+        a.append(number,label)
+      }
+      a.addEventListener('click', event => {
+        event.preventDefault()
+        go(stops[i])
+      })
+      nav.appendChild(a)
+    })
+  }
+  $('.brand').addEventListener('click', e=>{ e.preventDefault(); go(0) })
+  $('#index-open').addEventListener('click',()=>menu.showModal())
+  $('#index-close').addEventListener('click',()=>menu.close())
+  motion.addEventListener('click',()=>{ reduced=!reduced; updateMotion() })
+  queries.reduce.addEventListener('change',()=>{ reduced=queries.reduce.matches; updateMotion() })
+  advance.addEventListener('click',()=>go(cue.find(stop=>stop>target+.02)??0))
+  display.addEventListener('click',()=>{
+    const natural = score(current).light
+    const desired = light>.5 ? 0 : 1
+    override= Math.abs(natural-desired)<.05 ? null : desired
+    wake()
+  })
+  addEventListener('scroll',()=>{
+    const before=target
+    storyPosition()
+    if (Math.abs(before-target)>0) override=null
+    wake()
+  },{passive:true})
+  addEventListener('resize',resize)
+  document.addEventListener('visibilitychange',wake)
+  addEventListener('pointermove', e=>{
+    if(e.pointerType!=='mouse'||reduced||menu.open) return
+    mouseX = (e.clientX / innerWidth-.5)*2
+    mouseY = (e.clientY / innerHeight-.5)*2
+    wake()
+  })
+  document.documentElement.addEventListener('pointerleave',()=>{ mouseX=mouseY=0; wake() })
+  const chapter=labels.findIndex(n=>location.hash==='#'+n.toLowerCase())
+  if(chapter>=0) {
+    current=target=stops[chapter]
+    scrollTo(0,length*target)
+  }
+}
+
+function wake() {
+  if(!cycle&&engine&&!document.hidden) cycle=requestAnimationFrame(render)
+}
+
+function render(now:number) {
+  cycle=0
+  if(!engine || document.hidden) return
+  const delta=Math.min(.06,(now-last)/1000)
+  last=now
+  const follow=(source:number,end:number,speed:number) =>
+    reduced||Math.abs(end-source)<.000035 ? end : end+(source-end)*Math.exp(-delta*speed)
+  current=follow(current,target,13)
+  const frame=score(current,reduced)
+  light=override===null&&Math.abs(light-frame.light)<.09 ? frame.light : follow(light,override??frame.light,9)
+  if(frame.subject!==subject) {
+    subject=frame.subject
+    document.querySelectorAll<HTMLAnchorElement>('a[data-index]').forEach(a=>{
+      if(Number(a.dataset.index)===subject) a.setAttribute('aria-current','step')
+      else a.removeAttribute('aria-current')
+    })
+  }
+  const toStart = current>.979
+  advance.classList.toggle('return',toStart)
+  const text=toStart?'Back to start':current<.047?'Scroll to explore':current>.9?'Into nightfall':'Continue'
+  if($('#advance span').textContent!==text) $('#advance span').textContent=text
+  const color=light>.5
+  const title = color ? 'View wireframe' : 'View in color'
+  if(display.title!==title) {
+    $('#display span').textContent = color ? 'Wireframe' : 'Render'
+    display.classList.toggle('is-color',color)
+    display.setAttribute('aria-label',title)
+    display.title=title
+  }
+  passages.forEach((passage,i)=>{
+    const opacity=frame.copy[i]
+    if(passage.style.opacity===String(opacity)) return
+    passage.style.opacity=String(opacity)
+    passage.style.transform='translateY(calc(-50% + '+(reduced ? 0 : 15*(1-opacity))+'px))'
+  })
+  if(!reduced) time+=delta
+  tiltX=follow(tiltX, reduced?0:mouseX,3.1)
+  tiltY=follow(tiltY, reduced?0:mouseY,3.1)
+  engine.draw(frame,light,time,tiltX,tiltY)
+  if(!reduced || current!==target) wake()
+}
+
+async function start() {
+  if(!('DecompressionStream' in window)||!window.WebGL2RenderingContext) return
+  setup()
+  let loaded=0
+  const progress=()=>{ $('output').textContent=String(Math.min(100,Math.round(++loaded/6*100)))+'%' }
+  const [module,library]=await Promise.all([
+    import('./scene/theatre.ts').then(m=>{progress();return m}),
+    loadGeometry(progress)
+  ])
+  engine=new module.Theatre(stage,library)
+  resize()
+  light=score(current).light
+  render(performance.now())
+  progress()
+  body.classList.add('ready')
+}
+
+start().catch(error=>{
+  console.error('The real-time scene is unavailable.',error)
+  body.classList.remove('playing','ready')
+  engine=undefined
+  for(const passage of passages) {
+    passage.style.removeProperty('opacity')
+    passage.style.removeProperty('transform')
+  }
+})

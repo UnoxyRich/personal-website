@@ -41,6 +41,11 @@ for (const chapter of ['01','05','02','09']) {
         const flags = p.group === 'canopy' ? ['Regularize'] : ['Prune','Permissive']
         index = simplify.simplify(index, position, 3, p.limit*3, .08, flags)[0]
       }
+      // Keep the ordered rings of each bamboo rib for its moving centerline.
+      if (p.group === 'ribs') {
+        group.push({position, index, name:p.source, material})
+        continue
+      }
       const [remap, count] = simplify.compactMesh(index)
       const vertices = new Float32Array(count*3)
       for (let i=0; i<remap.length; i++) {
