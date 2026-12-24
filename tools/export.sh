@@ -23,4 +23,4 @@ done
 cp "$scratch/space.kyo" "$destination/space.kyo"
 node --experimental-strip-types tools/pack.mjs "$scratch" "$destination"
 bash tools/compact.sh "$scratch" "$2" "$destination"
-bash tools/views.sh "$1" "$2" "$destination" "$scratch/views"
+bash tools/views.sh "$1" "$2" "$destination" "$scratch/views" "$scratch/canopy.png"

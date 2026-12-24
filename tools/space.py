@@ -1,8 +1,6 @@
 """Export the actual room and garden, relative to the hanging light.
 
-A maple contains tens of thousands of unique leaves. Fit three shared basis
-vectors to the vertex layouts of each species. Nine small coefficients per
-instance preserve its scale, orientation and bend, with no per-frame CPU work.
+Foliage is fitted to its own instanced mesh in terrain.py.
 """
 import gzip
 import json
@@ -22,7 +20,7 @@ bpy.context.window.scene = scene
 pivot = scene.objects['Tsuri-dōrō'].matrix_world.translation
 local = Matrix.Rotation(-pi/2, 4, 'X') @ Matrix.Translation(-pivot)
 groups = {}
-leaves = {}
+
 
 def vertices(obj, mesh):
     pos = np.empty((len(mesh.vertices), 3), dtype='f')
@@ -48,8 +46,6 @@ for kind, obj in geometry(scene, ROOM | GARDEN | {6, 7}):
         continue
     mesh = obj.data
     if 'carmine leaf' in mat or 'wax and chlorophyll' in mat:
-        stride = 35 if kind == 12 else 50 if 'floating spray' in obj.name else 44
-        leaves.setdefault(stride, []).append(vertices(obj, mesh).reshape(-1, stride, 3))
         continue
     if 'petioles' in obj.name or 'shoots' in obj.name.lower():
         continue
@@ -119,30 +115,7 @@ for name, meshes in groups.items():
     print(name, len(xyz), 'vertices,', len(tri)//3, 'faces')
     shapes.append(dict(name=name, **quantize(xyz), start=store(np.uint16(tri)), size=len(tri)))
 
-fans = []
-for stride, meshes in leaves.items():
-    coords = np.concatenate(meshes)
-    if stride == 44:
-        sample = [0] + [base + k for base in range(0, 42, 6) for k in (1, 3, 4, 5)] + [43]
-    if stride == 50:
-        sample = [0] + list(range(1, 50, 2))
-    if stride == 35:
-        sample = [17, 2, 5, 10, 15, 20, 25, 32, 29, 24, 19, 14, 9, 2]
-    surface = coords[:, sample, :]
-    centers = surface[:, 0]
-    offsets = (surface - centers[:, None, :]).transpose(0, 2, 1).reshape(-1, len(sample))
-    _, basis = np.linalg.eigh(offsets.T @ offsets)
-    basis = basis[:, -3:]
-    weights = offsets @ basis
-    span = abs(weights).max(axis=0) / 127
-    signed = np.int8(np.rint(weights/span)).reshape(-1, 3, 3).transpose(0, 2, 1)
-    template = basis * span
-    restored = template @ signed.astype('f')
-    error = np.linalg.norm(restored + centers[:,None,:] - surface, axis=2)
-    print(stride, len(coords), 'leaves. Median / P90 basis error (mm)', np.percentile(error,[50,90])*1e3)
-    fans.append(dict(species='camellia' if stride == 35 else 'maple',
-                     **quantize(centers), weights=store(signed), template=template.tolist()))
-info = json.dumps(dict(version=1, shapes=shapes, fans=fans), separators=(',', ':')).encode()
+info = json.dumps(dict(version=1, shapes=shapes), separators=(',', ':')).encode()
 data = struct.pack('<I', len(info)) + info + b'\0' * (-len(info)%4) + blocks
 (dest/'space.kyo').write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
 print('Packed', (dest/'space.kyo').stat().st_size, 'bytes')
