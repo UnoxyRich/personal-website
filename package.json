@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "npm run build && node tests/browser.mjs"
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "benchmark": "npm run build && node tests/frames.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "5.3.1",
