@@ -73,7 +73,6 @@ for(let i=0;i<lookup.length;++i) {
 cuts.set('specimen',[{name:'Copper / Airborne',position:sample,parameters:detail,index:small,material:'scarlet'}])
 const maples = new Float32Array(new Uint8Array(read('05','maples.raw')).buffer)
 const groves = Object.fromEntries(['09','10'].map(id => ['trees'+id,[new Float32Array(new Uint8Array(read('05','trees'+id+'.raw')).buffer),13]]))
-const orientation = new Float32Array(JSON.parse(read('09','orient.json')).flat())
 
 function pack(name, groups, extras = {}) {
   let size = 0, totalFaces = 0
@@ -128,5 +127,5 @@ function pack(name, groups, extras = {}) {
 }
 pack('threshold',['andon','screen'])
 pack('moonrise',['temple','windows','spire','bough','twigs','canopy','slope09','slope10','sapling'],{...groves,maples:[maples,13]})
-pack('maple',['blade','dew','ribs','shaft','specimen'],{veins:[veins,3], orientation:[orientation,4]})
+pack('maple',['blade','dew','ribs','shaft','specimen'],{veins:[veins,3]})
 pack('nightfall',['stone','cap','flame','oil','path','fence','fern','shrub','enclosure','terrace','trunks','grove','haircap','windfall'])

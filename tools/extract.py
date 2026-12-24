@@ -163,7 +163,6 @@ def nightfall():
     axis_y = axis.cross(axis_x)
     align = Matrix((axis_x, axis_y, axis)).to_4x4()
     umbrella = Matrix.Scale(3.48, 4) @ align @ Matrix.Translation(Vector((.477, -.532, -.311)))
-    (dest / 'orient.json').write_text(json.dumps(np.array(y_up @ align.inverted()).tolist()))
     for o in objects:
         n = clean(o.name)
         if o.type not in ('MESH', 'CURVE'):
@@ -189,7 +188,7 @@ def nightfall():
             collect(o, 'fence', garden @ o.matrix_world, 'bamboo', 2700)
         elif n in ('Dryopteris / Ferns', 'Dryopteris / Above the stones'):
             collect(o, 'fern', garden @ o.matrix_world, 'fern', 11000)
-        elif n.startswith(('Shibagaki / Stake', 'Shibagaki / Lintel', 'Shelter / Post', 'Shelter / Eaves', 'Plaster boundary', 'Beyond the garden')):
+        elif n.startswith(('Shibagaki / Stake', 'Shibagaki / Lintel', 'Plaster boundary', 'Beyond the garden')) and not n.endswith('/ Shadow'):
             collect(o, 'enclosure', garden @ o.matrix_world, 'cedar')
         elif n.startswith(('Boulder /', 'Talus /', 'Tsumi-ishi /', 'Soil in the joints', 'Spill of moss', 'Under the exposed roots')):
             center = o.matrix_world @ (sum((Vector(x) for x in o.bound_box), Vector()) / 8)

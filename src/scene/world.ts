@@ -54,6 +54,22 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   const closeLeaves=nearLeaves(lib,paint)
   stage.add(closeLeaves.scene)
   const blade=flowering(lib,paint)
+  // Points of warm light recede down the slope behind the maple. The
+  // camera's depth of field turns the distant wicks into soft highlights.
+  const lights=new Group()
+  const wick=wire(new SphereGeometry(1,10,8))
+  for (const [x,y,z,radius] of [
+    [-3.04,-1.31,-7.6,.122], [-2.46,-1.48,-7.97,.065],
+    [-3.65,-.95,-8.7,.076], [-2.19,-1.74,-5.6,.054],
+    [2.39,-1.06,-6.7,.116], [3.15,-.56,-5.6,.075],
+    [2.93,-.69,-5.91,.036],
+  ]) {
+    const light=paint.mesh(wick,'wick')
+    light.position.set(x,y,z)
+    light.scale.setScalar(radius)
+    lights.add(light)
+  }
+  stage.add(lights)
   const stem=shoot(paint)
   blade.group.add(stem)
   const garden=new Group()
@@ -70,25 +86,37 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   const shrubs=paint.group([...lib.parts.shrub,...lib.parts.fern],true)
   const shoji=lib.parts.enclosure.filter(p=>p.name.startsWith('Beyond the garden'))
   const distantRoom=paint.batch(shoji.map(p=>p.name.endsWith('Paper')?{...p,material:'silk'}:p))
-  distantRoom.position.set(1.55,-.43,.89)
+  distantRoom.position.set(2.88,-.682,-.75)
   garden.add(distantRoom)
   const splitBamboo=paint.batch([...lib.parts.fence,...lib.parts.enclosure.filter(p=>!shoji.includes(p))])
-  const terrace=paint.batch([...lib.parts.terrace,...lib.parts.trunks,...lib.parts.grove])
+  // Extend the trees at the top edge of the source camera for a tall
+  // viewport. Plant the trees and move the garden floor independently.
+  const trunks=lib.parts.trunks.map(part=>{
+    if(!part.name.startsWith('Acer /'))return part
+    const position=part.position.slice()
+    for(let i=1;i<position.length;i+=3) position[i]+=Math.max(0,position[i]-3.72)*4.8
+    return {...part,position}
+  })
+  const copse=paint.batch([...trunks,...lib.parts.grove])
+  const terrace=paint.batch(lib.parts.terrace)
   const floorCover=paint.batch([...lib.parts.windfall,...lib.parts.haircap])
-  garden.add(stone,oil,flame,paths,shrubs,splitBamboo,terrace,floorCover)
+  garden.add(stone,oil,flame,paths,shrubs,splitBamboo,terrace,floorCover,copse)
   stage.add(room,house,tree,blade.group,garden,drift.group)
   const pose=new Quaternion()
-  const rest=new Quaternion().setFromEuler(new Euler(-1.09,.26,.12,'YXZ'))
+  // At this tilt the heel touches the fourth slate and the pleated rim
+  // meets the soil beside the third. The garden stays still as it darkens.
+  const rest=new Quaternion().setFromEuler(new Euler(-.76,.26,.12,'YXZ'))
   const lampWorld=new Vector3(), ember=new Vector3()
   const point=new Vector3()
   const bright=new Vector3(-.076,.407,.06)
   const base=new Vector3()
-  const q=new Vector3(1,1,1)
+  const center=new Vector3()
+  const landing=new Vector3(-1.08,-.822,.56)
   const sourceRoot=new Vector3(-.036,-.98,.38)
   const targetRoot=new Vector3(0,0,.506)
 
   function update(f:Frame,time:number,portrait:boolean,aspect:number) {
-    const {p,roof:r,approach:a,unfold:b,fan:h,settle:s,garden:g,night:d}=f
+    const {p,roof:r,approach:a,unfold:b,fan:h,settle:s,garden:g}=f
     const close=ramp(.328,.46,p)
     const turn=ramp(.29,.453,p)
     stage.scale.setScalar(portrait ? mix(.945-.12*r-.066*b,.693,s):1)
@@ -132,6 +160,8 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     western.rotation.set(-.09,-.21,-.056)
     drift.move(time,p)
     closeLeaves.move(p,time,portrait)
+    lights.visible=p>.461&&p<.8
+    lights.position.set(-.18*f.linger,-8.*(1-ramp(.462,.615,p))-7.*ramp(.689,.8,p),.82*f.linger)
     drift.group.position.y=-.12*r+.41*a
     // Bring a fork forward from the canopy, then open it in place.
     const appear=ramp(.377,.534,p)
@@ -149,7 +179,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
       drop.scale.setScalar(Math.max(size,.0001))
     })
     const open=mix(.52,1.18,appear)+.065*f.linger
-    const scale=mix(mix(open,1.025,h),.546,s)
+    const scale=mix(mix(open,1.025,h),.57,s)
     blade.group.scale.setScalar(scale*ramp(0,.28,appear))
     pose.setFromEuler(new Euler(.12-.21*f.linger+.09*h,-.41*(1.-b)+.17*f.linger-.13*h,.44*(1.-b)-.14*b-.13*f.linger+.43*h))
     blade.group.quaternion.copy(pose).slerp(rest,s)
@@ -157,15 +187,15 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     const anchor=ramp(.0,1.,h)
     base.copy(sourceRoot).lerp(targetRoot,h).multiplyScalar(-scale).applyQuaternion(blade.group.quaternion)
     point.set(2.89*(1-appear),-2.21*(1.-appear)+.17*b,-.99*(1.-appear)+.28*b)
-    q.set(.02,-.64,.46)
-    point.lerp(q.add(base),4*anchor*(1-anchor)*.49)
-    point.lerp(q.set(-1.015,-.596,.45),s)
+    center.set(.02,-.64,.46)
+    point.lerp(center.add(base),4*anchor*(1-anchor)*.49)
+    point.lerp(landing,s)
     blade.group.position.copy(point)
     garden.visible=g>0
-    garden.position.set(.73+.57*(1.-g),-.08-3.54*(1.-g)-9.8*(1.-ramp(0,.34,g)),-.53-6.15*(1.-g))
+    copse.scale.y=.47+.53*ramp(.0,.73,g)
+    garden.position.set(.73+.57*(1.-g),-.08-4.2*(1.-g)-4.2*(1.-ramp(0,.65,g)),-.53-6.15*(1.-g))
     garden.rotation.y=.11+.26*(1.-g)
     flame.scale.set(1,1+.009*Math.sin(time*4.),1)
-    garden.scale.setScalar(.986+.014*d)
     stage.updateMatrixWorld(true)
     lampWorld.set(0,0,0).applyMatrix4(house.matrixWorld)
     ember.copy(bright).applyMatrix4(garden.matrixWorld)

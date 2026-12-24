@@ -77,13 +77,18 @@ void main() {
   float direct=max(0.,dot(n,L))*sh;
   float edge=pow(1.-abs(dot(n,eye)),3.);
   float glint=pow(max(dot(n,normalize(L+eye)),0.),45.)*sh;
-  vec3 air=mix(vec3(.32,.48,.66),vec3(.085,.14,.218),garden*.69+night*.31);
+  vec3 air=mix(vec3(.32,.48,.66),vec3(.066,.116,.202),garden*.51+night*.49);
   vec3 ambient=vec3(.25,.38,.57)*sky+vec3(.47,.58,.74)*direct;
   ambient+=vec3(.125,.12,.17)+edge*.07;
+  // The last cool skylight drains from the paper and moss. What remains
+  // is the directional moon and the flame under the stone cap.
+  vec3 dusk=mix(vec3(1.12,1.24,1.38),vec3(.59,.69,.89),night);
+  ambient*=mix(vec3(1.),dusk,garden);
+  ambient+=garden*vec3(.043,.091,.204)*sky*(1.-.54*night);
   vec3 ray=uWarm-p;
   float d=length(ray);
   float facing=max(dot(n,normalize(ray)),0.);
-  float power=mix((1.-roof)*(1.-approach),.467+.025*sin(uTime*3.),garden);
+  float power=mix((1.-roof)*(1.-approach),.386+.217*night+.025*sin(uTime*3.),garden);
   float intensity=power/(.21+3.8*d*d);
   // The stone hood, pedestal and chamber shield the garden flame.
   if(garden>.25) intensity*=mix(1.,.087+.91*exp(-.5*abs(p.y-uWarm.y))*(1.-smoothstep(.216,.54,d)),garden);
@@ -294,9 +299,9 @@ void main() {
     float gleam=pow(max(.0,dot(n,normalize(vec3(.16,.41,.89)))),145.);
     float fresnel=.054+.94*pow(1.-abs(dot(n,eye)),3.);
     vec3 env=mix(vec3(.034,.071,.12),vec3(.54,.67,.89),smoothstep(.01,.93,reflected.y));
-    rgb=mix(vec3(.638,.073,.059)*(.59+.36*abs(n.y)),env,fresnel+.21*smoothstep(.05,.8,n.y));
+    rgb=mix(vec3(.734,.127,.053)*(.68+.37*abs(n.y)),env,fresnel+.28*smoothstep(.05,.8,n.y));
     rgb+=vec3(.105,.164,.217)*pow(max(.0,dot(n,normalize(vec3(-.24,.56,.88)))),11.);
-    rgb+=vec3(.89,.325,.118)*bottom+1.4*top+.47*gleam;
+    rgb+=vec3(.92,.481,.217)*bottom+1.4*top+.57*gleam;
     emissive=top;
     base=.24;
     lineLevel=.19;
@@ -317,12 +322,12 @@ void main() {
     base=.066;
   } else if(k==M_SILK) {
     rgb=mix(vec3(.52,.188,.083),vec3(1.,.674,.367),noise(q.xy*3.8));
-    rgb*=.8+.2*grain;
-    emissive=.64;
+    rgb*=(.8+.2*grain)*(.76+.41*night);
+    emissive=.51+.26*night;
     base=.26;
     lineLevel=.35;
   } else if(k==M_WICK) {
-    rgb=vec3(1.1,.628,.327)*(.8+.34*abs(dot(n,eye)));
+    rgb=vec3(.955,.563,.284)*(.46+.62*abs(dot(n,eye)));
     emissive=1.;
     base=.28;
     lineLevel=.33;
@@ -365,6 +370,7 @@ void main() {
   vec3 silver=vec3(.947,.98,1.)*graphite;
   float haze=1.-exp(-max(dist-9.,0.)*mix(.045,.078,garden));
   if(k==M_MOON) haze=.0;
+  if(k==M_WICK) haze*=.3;
   if(k==M_PINE||k==M_RIDGE||k==M_BOULDER) {
     float cloud=fbm(vec2(p.x*.38+uTime*.011,p.y*1.2)+p.z*.3);
     float fog=smoothstep(.03,.92,cloud)*(1.-smoothstep(-2.4,2.,p.y+.03*dist));

@@ -5,7 +5,7 @@ import {
 import { type Library } from './geometry.ts'
 import { globals, Surfaces } from './materials.ts'
 import { buildWorld } from './world.ts'
-import { mix, type Frame } from '../timeline.ts'
+import { mix, ramp, type Frame } from '../timeline.ts'
 import postVertex from './glsl/post.vert?raw'
 import glowShader from './glsl/glow.frag?raw'
 import gradeShader from './glsl/post.frag?raw'
@@ -99,13 +99,17 @@ export class Theatre {
     const ratio=this.width/this.height
     const portrait=this.portrait
     const {roof:r,approach:a,settle:s,unfold:b}=f
-    const x=portrait ? .5+.026*b : .681-.02*r+.039*b-.065*f.night
-    const y=portrait ? .338 : .499+.018*r-.02*b+.01*s
+    // Reserve the left or lower third for each passage, then centre the
+    // garden as its last line clears. The lens never changes on a timer.
+    const reveal=ramp(.941,1,f.p)
+    const x=portrait ? .5+.026*b-.012*reveal : .681-.02*r+.039*b+.024*s-.015*f.night-.115*reveal
+    const y=portrait ? .338+.158*reveal : .499+.018*r-.02*b-.052*s+.02*f.night
     const z=8.43-.26*f.drift+.2*r-.075*a-.15*f.night
     const lens=this.lens
     lens.position.set(mouseX*.164+.16*f.drift-.28*r+.3*a-.17*s,.89-.57*r-.24*a+.81*s+.08*mouseY,z)
     lens.lookAt(0,0,0)
-    lens.zoom=portrait ? Math.min(.662,.655*ratio/.453) : Math.min(1,ratio*.84)
+    const gardenZoom=mix(Math.min(.947,ratio*.603),Math.min(1,ratio*.81),reveal)
+    lens.zoom=portrait ? Math.min(.662,.655*ratio/.453) : mix(Math.min(1,ratio*(.84-.184*b)),gardenZoom,s)
     lens.setViewOffset(this.width,this.height,(.5-x)*this.width,(.5-y)*this.height,this.width,this.height)
     this.finish.uniforms.uFocus.value.set(z-.35+.24*r-.2*b+.53*s,mix(7.5,6.,r)+b*20.1*(1.-s)+s*4.)
     this.finish.uniforms.uText.value=Math.max(...f.copy)

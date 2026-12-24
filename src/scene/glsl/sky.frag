@@ -15,7 +15,7 @@ float noise(vec2 p) {
 }
 void main(){
   vec3 d=normalize(dir);
-  float night=uEvening.x*.68+.32*uEvening.y;
+  float night=uEvening.x*.46+.54*uEvening.y;
   float h=smoothstep(-.17,.27,d.y);
   vec3 high=vec3(.073,.16,.32);
   vec3 low=vec3(.47,.604,.734);

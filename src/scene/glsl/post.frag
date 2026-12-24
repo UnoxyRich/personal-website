@@ -76,12 +76,12 @@ void main(){
   float falloff=length((uv-vec2(mix(.615,.5,uPortrait),mix(.51,.61,uPortrait)))*vec2(1.02,1.12));
   float vignette=smoothstep(.25,.865,falloff);
   film*=1.-.48*vignette;
-  film=mix(film,vec3(.038,.043,.05),shadow*mix(.29,.772,uText));
+  film=mix(film,vec3(.038,.043,.05),shadow*mix(.169,.772,uText));
   float shade=smoothstep(.7,1.03,abs(uv.y-.5)*2.);
   film*=1.-shade*.47;
   float corner=smoothstep(.264,.5,abs(uv.x-.5))*smoothstep(.32,.5,abs(uv.y-.5));
   film*=1.-corner*.48;
-  if(uPortrait>.5)film*=.54+.46*smoothstep(.214,.476,uv.y);
+  if(uPortrait>.5)film*=1.-(.12+.34*uText)*(1.-smoothstep(.214,.476,uv.y));
   film=pow(max(film,vec3(.0)),vec3(.955))*1.055-.014;
   float grit=grain(gl_FragCoord.xy+.127*floor(uTime*9.));
   film+=(grit-.5)*.023;

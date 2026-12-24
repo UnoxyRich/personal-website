@@ -67,9 +67,9 @@ void main() {
     float q=.008+(.022+.175*valley+.073*garden)*dist*thickness;
     float smoke=q*stride;
     vec3 albedo=cool*(.4+.48*shaft+.34*sun);
-    albedo*=1.-.58*garden;
+    albedo*=1.-.39*garden-.27*night;
     vec3 shafts=cool*beam*shaft*(.031+.105*garden)*(.46+f)*(1.-.36*night);
-    vec3 fire=amber*nearSource*(.168+.25*garden);
+    vec3 fire=amber*nearSource*(.168+.19*garden+.15*night);
     radiance+=through*(albedo*smoke+stride*(shafts+fire));
     through*=exp(-smoke);
   }
