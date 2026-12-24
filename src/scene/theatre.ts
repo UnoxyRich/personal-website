@@ -40,6 +40,9 @@ export class Theatre {
   private portrait=false
 
   constructor(container:HTMLElement,lib:Library) {
+    this.renderer.debug.onShaderError = (gl,program,vertex,fragment) => {
+      throw new Error([gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)].filter(Boolean).join('\n') || 'Unable to link a Koyo shader')
+    }
     this.compact=matchMedia('(pointer: coarse)').matches||navigator.hardwareConcurrency<=4
     if(this.compact) this.shadow.setSize(1024,1024)
     container.append(this.renderer.domElement)

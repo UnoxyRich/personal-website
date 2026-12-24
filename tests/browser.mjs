@@ -55,6 +55,34 @@ async function copy(page,i) {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
 }
 
+// With ambient motion disabled, returning to the same scroll position
+// should reproduce the entire rendered form, down to individual pixels.
+async function still(page,fraction) {
+  await page.evaluate(async p=>{
+    scrollTo(0,Math.round(p*(document.documentElement.scrollHeight-innerHeight)))
+    for(let i=0;i<3;i++) await new Promise(requestAnimationFrame)
+  },fraction)
+  const frame=await page.screenshot({clip:{x:242,y:65,width:634,height:445}})
+  return PNG.sync.read(frame).data
+}
+
+async function testRecovery(page) {
+  const supported=await page.evaluate(()=>{
+    const extension=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')
+    if(!extension) return false
+    window.restoreScene=()=>extension.restoreContext()
+    extension.loseContext()
+    return true
+  })
+  if(!supported) return
+  await page.waitForSelector('body:not(.playing)')
+  assert.equal(await page.locator('section:visible').count(),5)
+  await page.evaluate(()=>window.restoreScene())
+  await page.waitForSelector('body.ready')
+  await copy(page,3)
+  assert.ok(await sample(page)>10,'Recovered scene must render in color')
+}
+
 try {
   const files=readdirSync('dist',{recursive:true}).filter(f=>typeof f==='string')
   assert.equal(files.filter(f=>f.endsWith('.kyo')).length,4)
@@ -67,6 +95,9 @@ try {
   await page.locator('#display').click()
   await wait(810)
   assert.ok(await sample(page)>12,'Render control must reveal color')
+  await page.mouse.wheel(0,6)
+  await wait(270)
+  assert.ok(await sample(page)>12,'A small scroll must not snap back to graphite')
   await page.locator('#display').click()
   await wait(810)
   assert.ok(await sample(page)<10)
@@ -99,6 +130,18 @@ try {
   await copy(page,0)
   await page.close()
   console.log('Desktop passed: pixels, wheel, reverse scroll, keyboard, menu, chapters and render switch')
+
+  const frozen=await open({viewport:{width:940,height:575}, reducedMotion:'reduce'})
+  for (const p of [.268,.519,.778]) {
+    const before=await still(frozen,p)
+    assert.ok(before.equals(await still(frozen,p)),'The paused shape moved at '+p)
+    assert.ok(!before.equals(await still(frozen,p+.016)),'The shape did not change at '+p)
+    assert.ok(before.equals(await still(frozen,p)),'Reversing the scroll changed the shape at '+p)
+  }
+  await still(frozen,.641)
+  await testRecovery(frozen)
+  await frozen.close()
+  console.log('Reversibility passed: pause, scrub and exact pixel comparison for all three morphs')
 
   const phone=await open({isMobile:true,hasTouch:true,viewport:{width:390,height:844},deviceScaleFactor:2})
   await copy(phone,0)

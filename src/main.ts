@@ -1,4 +1,4 @@
-import { clamp, cue, labels, score, stops } from './timeline.ts'
+import { clamp, cue, labels, mix, ramp, score, stops } from './timeline.ts'
 import { loadGeometry } from './scene/geometry.ts'
 import type { Theatre } from './scene/theatre.ts'
 
@@ -21,9 +21,10 @@ let current = 0
 let time = 0
 let last = 0
 let cycle = 0
-let override: number | null = null
+let override: {level:number; origin:number; from:number; strength:number} | null = null
 let light = 0
 let engine: Theatre | undefined
+let suspended = false
 let mouseX = 0, mouseY = 0
 let tiltX = 0, tiltY = 0
 let length = 1
@@ -75,7 +76,11 @@ function setup() {
       nav.appendChild(a)
     })
   }
-  $('.brand').addEventListener('click', e=>{ e.preventDefault(); go(0) })
+  $('.brand').addEventListener('click', e=>{
+    if(!body.classList.contains('playing')) return
+    e.preventDefault()
+    go(0)
+  })
   $('#index-open').addEventListener('click',()=>menu.showModal())
   $('#index-close').addEventListener('click',()=>menu.close())
   motion.addEventListener('click',()=>{ reduced=!reduced; updateMotion() })
@@ -85,15 +90,14 @@ function setup() {
     else go(cue.find(stop=>stop>target+.02)??1)
   })
   display.addEventListener('click',()=>{
-    const natural = score(current).light
-    const desired = light>.5 ? 0 : 1
-    override= Math.abs(natural-desired)<.05 ? null : desired
+    const level=light>.5 ? 0 : 1
+    // Re-enter the authored lighting gradually over the next scroll gesture.
+    override={level, origin:current, from:light, strength:0}
     wake()
   })
   addEventListener('scroll',()=>{
-    const before=target
+    if(suspended) return
     storyPosition()
-    if (Math.abs(before-target)>0) override=null
     wake()
   },{passive:true})
   addEventListener('resize',resize)
@@ -113,19 +117,28 @@ function setup() {
 }
 
 function wake() {
-  if(!cycle&&engine&&!document.hidden) cycle=requestAnimationFrame(render)
+  if(!cycle&&engine&&!suspended&&!document.hidden) cycle=requestAnimationFrame(render)
 }
 
 function render(now:number) {
   cycle=0
-  if(!engine || document.hidden) return
+  if(!engine || suspended || document.hidden) return
   const delta=Math.min(.06,(now-last)/1000)
   last=now
   const follow=(source:number,end:number,speed:number) =>
     reduced||Math.abs(end-source)<.000035 ? end : end+(source-end)*Math.exp(-delta*speed)
   current=follow(current,target,13)
   const frame=score(current,reduced)
-  light=override===null ? frame.light : follow(light,override,9)
+  if(override) {
+    const release=ramp(0,.058,Math.abs(current-override.origin))
+    if (release===1) override=null
+    else {
+      override.strength=follow(override.strength,1,9)
+      light=mix(override.from,override.level,override.strength)
+      light=mix(light,frame.light,release)
+    }
+  }
+  if(!override) light=frame.light
   if(frame.subject!==subject) {
     subject=frame.subject
     document.querySelectorAll<HTMLAnchorElement>('a[data-index]').forEach(a=>{
@@ -154,8 +167,32 @@ function render(now:number) {
   if(!reduced) time+=delta
   tiltX=follow(tiltX, reduced?0:mouseX,3.1)
   tiltY=follow(tiltY, reduced?0:mouseY,3.1)
-  engine.draw(frame,light,time,tiltX,tiltY)
+  try {
+    engine.draw(frame,light,time,tiltX,tiltY)
+  } catch(error) {
+    fallback(error)
+    return
+  }
+  if(!body.classList.contains('ready')) body.classList.add('ready')
   if(!reduced || current!==target) wake()
+}
+
+function showText() {
+  if (cycle) cancelAnimationFrame(cycle)
+  cycle=0
+  if (menu.open) menu.close()
+  body.classList.remove('playing','ready')
+  for (const passage of passages) {
+    passage.style.removeProperty('opacity')
+    passage.style.removeProperty('transform')
+  }
+  if(subject>=0) passages[current<.106?0:subject+1].scrollIntoView({block:'center'})
+}
+
+function fallback(error:unknown) {
+  console.error('The real-time scene is unavailable.',error)
+  engine=undefined
+  showText()
 }
 
 async function start() {
@@ -168,19 +205,23 @@ async function start() {
     loadGeometry(progress)
   ])
   engine=new module.Theatre(stage,library)
-  resize()
-  light=score(current).light
-  render(performance.now())
+  const canvas=$('canvas')
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    suspended=true
+    showText()
+  })
+  canvas.addEventListener('webglcontextrestored',()=>{
+    if(!engine) return
+    body.classList.add('playing')
+    scrollTo(0,current*(document.documentElement.scrollHeight-innerHeight))
+    suspended=false
+    resize()
+  })
+  light=score(current,reduced).light
   progress()
-  body.classList.add('ready')
+  // resize() schedules the first frame. Keep exactly one frame in flight.
+  resize()
 }
 
-start().catch(error=>{
-  console.error('The real-time scene is unavailable.',error)
-  body.classList.remove('playing','ready')
-  engine=undefined
-  for(const passage of passages) {
-    passage.style.removeProperty('opacity')
-    passage.style.removeProperty('transform')
-  }
-})
+start().catch(fallback)

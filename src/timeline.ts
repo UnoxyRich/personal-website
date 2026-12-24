@@ -30,7 +30,6 @@ export function score(p: number, reduced = false) {
     p, copy, subject, light,
     drift:reduced ? 0 : at(0,.205),
     roof:at(reduced ? .246 : .185, reduced ? .29 : .349),
-    rise:at(.193,.318),
     approach:at(reduced ? .477 : .415, reduced ? .542 : .609),
     unfold:at(reduced ? .497 : .481,reduced ? .539 : .608),
     fan:at(reduced ? .754 : .697, reduced ? .803 : .819),
