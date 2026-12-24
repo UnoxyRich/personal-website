@@ -36,7 +36,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   room.add(right)
   const deck=new Group()
   const board=wire(new BoxGeometry(18,.104,.527))
-  for(let i=0;i<13;i++){
+  for(let i=0;i<18;i++){
     const plank=paint.mesh(board,'floor')
     plank.position.set(-1.1,-1.3815,-2.31+i*.534)
     deck.add(plank)
@@ -58,7 +58,13 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   const stone=paint.group([...lib.parts.stone,...lib.parts.cap],true)
   const oil=paint.group(lib.parts.oil,true)
   const flame=paint.group(lib.parts.flame,true)
-  const paths=paint.group(lib.parts.path,true)
+  const paths=paint.group(lib.parts.path.map(part=>{
+    if(part.material!=='soil')return part
+    const position=part.position.slice()
+    // Continue the foreground soil past the original camera crop.
+    for(let i=2;i<position.length;i+=3) position[i]+=Math.max(0,position[i]-2.62)*4.6
+    return {...part,position}
+  }),true)
   const shrubs=paint.group([...lib.parts.shrub,...lib.parts.fern],true)
   const splitBamboo=paint.batch([...lib.parts.fence,...lib.parts.enclosure])
   const terrace=paint.batch([...lib.parts.terrace,...lib.parts.trunks,...lib.parts.grove])
@@ -66,7 +72,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
   garden.add(stone,oil,flame,paths,shrubs,splitBamboo,terrace,floorCover)
   stage.add(room,house,tree,blade.group,garden,drift.group)
   const pose=new Quaternion()
-  const rest=new Quaternion().setFromEuler(new Euler(-.84,-.28,.12,'YXZ'))
+  const rest=new Quaternion().setFromEuler(new Euler(-1.09,.26,.12,'YXZ'))
   const lampWorld=new Vector3(), ember=new Vector3()
   const point=new Vector3()
   const bright=new Vector3(-.076,.407,.06)
@@ -79,8 +85,9 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     const {p,roof:r,approach:a,unfold:b,fan:h,settle:s,garden:g,night:d}=f
     const close=ramp(.328,.46,p)
     const turn=ramp(.29,.453,p)
-    stage.scale.setScalar(portrait ? mix(.945-.12*r-.041*b,.711,s):1)
-    moon.position.set(mix(-10.25,-11.6,r)+a*10.35, 4.97+3.46*r-1.5*g, -54)
+    stage.scale.setScalar(portrait ? mix(.945-.12*r-.066*b,.693,s):1)
+    const moonX=portrait?mix(-6.24,-6.81,r)+a*5.94:mix(-10.25,-11.6,r)+a*10.35
+    moon.position.set(moonX,5.79+2.64*r-2.35*g, -54)
     moon.scale.setScalar(1.24+.14*r)
     u.uMoon.value.copy(moon.position)
     distant.position.set(-.18-.9*r+.49*a,-1.32+.41*r-.24*a+.68*g,-.65)
@@ -108,7 +115,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     room.position.y=house.position.y-(stay-1)*1.3296
     const sweep=ramp(.404,.66,p)
     tree.position.set(
-      (portrait?1.62:2.21)+.57*r-1.57*sweep+1.26*g,
+      (portrait?2.04:2.21)+.57*r-1.57*sweep+1.26*g,
       1.13+1.24*r+.95*sweep-1.37*g,
       -1.83+2.69*r-4.84*sweep-.64*g
     )
@@ -135,7 +142,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
       drop.scale.setScalar(Math.max(size,.0001))
     })
     const open=mix(.52,1.18,appear)+.065*f.linger
-    const scale=mix(mix(open,1.025,h),.599,s)
+    const scale=mix(mix(open,1.025,h),.546,s)
     blade.group.scale.setScalar(scale*ramp(0,.28,appear))
     pose.setFromEuler(new Euler(.12-.21*f.linger+.09*h,-.41*(1.-b)+.17*f.linger-.13*h,.44*(1.-b)-.14*b-.13*f.linger+.43*h))
     blade.group.quaternion.copy(pose).slerp(rest,s)
@@ -145,7 +152,7 @@ export function buildWorld(lib:Library,paint:Surfaces,small:boolean) {
     point.set(2.89*(1-appear),-2.21*(1.-appear)+.17*b,-.99*(1.-appear)+.28*b)
     q.set(.02,-.64,.46)
     point.lerp(q.add(base),4*anchor*(1-anchor)*.49)
-    point.lerp(q.set(-1.105,-.685,.44),s)
+    point.lerp(q.set(-1.015,-.596,.45),s)
     blade.group.position.copy(point)
     garden.visible=g>0
     garden.position.set(.73+.57*(1.-g),-.08-3.54*(1.-g)-9.8*(1.-ramp(0,.34,g)),-.53-6.15*(1.-g))

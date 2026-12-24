@@ -41,7 +41,17 @@ function grove(lib:Library, paint:Surfaces, key:string, small:boolean) {
     if(small) m.scale(new Vector3(1.38,1,1.38))
     lots[j].push(m)
   }
-  terrain.add(paint.group(lib.parts['slope'+key]))
+  // Drop the off-camera extension of the original telephoto slope.
+  const floor=lib.parts['slope'+key][0]
+  if(key==='09') {
+    const faces:number[]=[]
+    for(let i=0; i<floor.index.length; i+=3) {
+      const j=3*floor.index[i]
+      if(floor.position[j]<-4.2||floor.position[j+2]>3.2) continue
+      faces.push(floor.index[i],floor.index[i+1],floor.index[i+2])
+    }
+    terrain.add(paint.mesh(model({...floor,index:Uint16Array.from(faces)}),'ridge'))
+  } else terrain.add(paint.group([floor]))
   lib.parts.sapling.forEach((tree,j)=>{
     const trees=lots[j]
     if(!trees.length)return
@@ -159,7 +169,7 @@ export function headland(lib:Library,paint:Surfaces,small:boolean) {
   const cursor=new Object3D()
   const source=lib.parts.terrace.filter(s=>s.name.startsWith('Boulder'))
   for(let k=0;k<4;k++) {
-    const geo=model(source[k])
+    const geo=model(source[k]).clone()
     geo.computeBoundingBox()
     const ext=geo.boundingBox!.getSize(new Vector3())
     geo.center()

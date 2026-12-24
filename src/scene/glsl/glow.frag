@@ -7,7 +7,7 @@ void main(){
     float t=float(i);
     vec4 s=texture2D(uSource,coord+uStep*t);
     float w=exp(-t*t*.084);
-    glow+=s.rgb*w*s.a;
+    glow+=s.rgb*w*max(0.,(s.a-.334)*1.5);
   }
   gl_FragColor=vec4(glow*.166,1.);
 }

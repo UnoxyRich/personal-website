@@ -158,7 +158,7 @@ export function flowering(lib:Library,paint:Surfaces) {
   group.add(reed)
   const dew=new Group()
   for (const part of lib.parts.dew) {
-    const geometry=model(part)
+    const geometry=model(part).clone()
     geometry.computeBoundingBox()
     const center=geometry.boundingBox!.getCenter(new Vector3())
     geometry.translate(-center.x,-center.y,-center.z)

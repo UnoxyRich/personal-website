@@ -1,6 +1,6 @@
 import {
-  DepthTexture, LinearFilter, Mesh, OrthographicCamera, PerspectiveCamera,
-  PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget,
+  DepthTexture, LinearFilter, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera,
+  PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { type Library } from './geometry.ts'
 import { globals, Surfaces } from './materials.ts'
@@ -9,6 +9,7 @@ import { mix, type Frame } from '../timeline.ts'
 import postVertex from './glsl/post.vert?raw'
 import glowShader from './glsl/glow.frag?raw'
 import gradeShader from './glsl/post.frag?raw'
+import mistShader from './glsl/mist.frag?raw'
 
 function buffer(size=8, depth=false) {
   const target = new WebGLRenderTarget(size,size,{depthBuffer:depth,minFilter:LinearFilter,magFilter:LinearFilter})
@@ -23,6 +24,8 @@ export class Theatre {
   private uniforms=globals()
   private film=buffer(8,true)
   private first=buffer()
+  private mist=buffer()
+  private scatter:ShaderMaterial
   private second=buffer()
   private shadow=buffer(1536,true)
   private flat=new OrthographicCamera(-1,1,1,-1,0,1)
@@ -49,11 +52,18 @@ export class Theatre {
       vertexShader:postVertex,fragmentShader:glowShader,depthTest:false,depthWrite:false,
       uniforms:{uSource:{value:this.film.texture},uStep:{value:new Vector2()}},
     })
+    this.scatter=new ShaderMaterial({
+      vertexShader:postVertex,fragmentShader:mistShader,depthTest:false,depthWrite:false,
+      uniforms:{
+        ...this.uniforms, uDepth:{value:this.film.depthTexture},
+        uRay:{value:new Matrix4()},uOrigin:{value:new Vector3()},
+      },
+    })
     this.finish=new ShaderMaterial({
       vertexShader:postVertex,fragmentShader:gradeShader,depthTest:false,depthWrite:false,
       uniforms:{
         ...this.uniforms,
-        uSource:{value:this.film.texture}, uDepth:{value:this.film.depthTexture}, uGlow:{value:this.second.texture},
+        uMist:{value:this.mist.texture},uSource:{value:this.film.texture}, uDepth:{value:this.film.depthTexture}, uGlow:{value:this.second.texture},
         uSize:{value:new Vector2()},uFocus:{value:new Vector2()},uPortrait:{value:0},uText:{value:0},
       },
     })
@@ -71,6 +81,7 @@ export class Theatre {
     this.uniforms.uRatio.value=ratio
     this.renderer.setSize(w,h,false)
     this.film.setSize(w,h)
+    this.mist.setSize(Math.ceil(w/4),Math.ceil(h/4))
     this.first.setSize(Math.ceil(w/5),Math.ceil(h/5))
     this.second.setSize(this.first.width,this.first.height)
     this.finish.uniforms.uSize.value.set(w,h)
@@ -85,7 +96,7 @@ export class Theatre {
     const ratio=this.width/this.height
     const portrait=this.portrait
     const {roof:r,approach:a,settle:s,unfold:b}=f
-    const x=portrait ? .50 : .681-.02*r+.029*b-.065*f.night
+    const x=portrait ? .5+.026*b : .681-.02*r+.039*b-.065*f.night
     const y=portrait ? .338 : .499+.018*r-.02*b+.01*s
     const z=8.43-.26*f.drift+.2*r-.075*a-.15*f.night
     const lens=this.lens
@@ -93,7 +104,7 @@ export class Theatre {
     lens.lookAt(0,0,0)
     lens.zoom=portrait ? Math.min(.662,.655*ratio/.453) : Math.min(1,ratio*.84)
     lens.setViewOffset(this.width,this.height,(.5-x)*this.width,(.5-y)*this.height,this.width,this.height)
-    this.finish.uniforms.uFocus.value.set(z-.35+.24*r-.2*b+.53*s,mix(5.,3.,r)+b*13.1*(1.-s)+s*5.)
+    this.finish.uniforms.uFocus.value.set(z-.35+.24*r-.2*b+.53*s,mix(7.5,6.,r)+b*20.1*(1.-s)+s*4.)
     this.finish.uniforms.uText.value=Math.max(...f.copy)
     this.world.update(f,time,portrait,ratio)
     const renderer=this.renderer
@@ -108,6 +119,11 @@ export class Theatre {
     u.uShadow.value=this.shadow.depthTexture
     renderer.setRenderTarget(this.film)
     renderer.render(scene,lens)
+    this.screen.material=this.scatter
+    this.scatter.uniforms.uRay.value.multiplyMatrices(lens.matrixWorld,lens.projectionMatrixInverse)
+    this.scatter.uniforms.uOrigin.value.copy(lens.position)
+    renderer.setRenderTarget(this.mist)
+    renderer.render(this.frame,this.flat)
     this.screen.material=this.bloom
     this.bloom.uniforms.uSource.value=this.film.texture
     this.bloom.uniforms.uStep.value.set(1.34/this.first.width,0)

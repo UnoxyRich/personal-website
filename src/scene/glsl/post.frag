@@ -1,5 +1,6 @@
 uniform sampler2D uSource;
 uniform sampler2D uDepth;
+uniform sampler2D uMist;
 uniform sampler2D uGlow;
 uniform vec2 uSize;
 uniform vec2 uFocus;
@@ -65,18 +66,24 @@ void main(){
   }
   film/=sum;
   film*=1.-occ*.039;
-  film+=vec3(.782,.822,.846)*silhouette*(1.-uLight)*(.88-.7*smoothstep(8.,16.,z));
+  float outline=min(c.a*3.,1.)*(.97-.86*smoothstep(7.8,14.,z));
+  film+=vec3(.782,.822,.846)*silhouette*(1.-uLight)*outline;
+  vec4 mist=texture2D(uMist,uv);
+  film=film*(1.-mist.a*.87)+mist.rgb;
   film+=texture2D(uGlow,uv).rgb*(.36+.26*leaf);
-  float shadow=1.-smoothstep(.06,.63,uv.x);
-  if(uPortrait>.5) shadow=1.-smoothstep(.14,.58,uv.y);
+  float shadow=1.-smoothstep(.221,.639,uv.x);
+  if(uPortrait>.5) shadow=1.-smoothstep(.20,.482,uv.y);
   float falloff=length((uv-vec2(mix(.615,.5,uPortrait),mix(.51,.61,uPortrait)))*vec2(1.02,1.12));
   float vignette=smoothstep(.25,.865,falloff);
   film*=1.-.48*vignette;
-  film=mix(film,vec3(.038,.043,.05),shadow*mix(.33,.79,uText));
+  film=mix(film,vec3(.038,.043,.05),shadow*mix(.29,.772,uText));
   float shade=smoothstep(.7,1.03,abs(uv.y-.5)*2.);
-  film*=1.-shade*.32;
+  film*=1.-shade*.47;
+  float corner=smoothstep(.264,.5,abs(uv.x-.5))*smoothstep(.32,.5,abs(uv.y-.5));
+  film*=1.-corner*.48;
+  if(uPortrait>.5)film*=.54+.46*smoothstep(.214,.476,uv.y);
   film=pow(max(film,vec3(.0)),vec3(.955))*1.055-.014;
   float grit=grain(gl_FragCoord.xy+.127*floor(uTime*9.));
-  film+=(grit-.5)*.028;
+  film+=(grit-.5)*.023;
   gl_FragColor=vec4(film,1.);
 }

@@ -131,7 +131,7 @@ main { padding: 9rem 9vw }
   letter-spacing: .005em;
   font-weight: 450;
 }
-.title { display: flex; align-items: flex-start; gap: 2vw; margin: 0 0 5.4vh -.09em }
+.title { display: flex; align-items: flex-start; gap: 2vw; margin: 0 0 min(4.4vw,7.1svh) -.09em }
 h1, h2, .index-list a {
   font-family: var(--headline);
   font-weight: 400;
@@ -151,7 +151,7 @@ h1 { font-size: min(13.7vw,25svh); line-height: .85; margin-left:-.04em; letter-
 .intro p {
   max-width: 20em;
   width: 30vw;
-  font-size: clamp(16px,1.36vw,25px);
+  font-size: clamp(16px,1.39vw,25px);
   line-height: 1.6;
   letter-spacing: -.01em;
   font-weight: 460;
@@ -240,7 +240,7 @@ body:not(.playing) .passage p { width: min(100%,30em); max-width: none }
   .intro p { max-width: 20em; font-size: clamp(15px,2svh,22px); text-wrap: balance }
   h1 { font-size: min(25vw,13svh); line-height: .93 }
   .kanji { font-size: min(4.5vw,2.4svh); margin-top: 2.5svh }
-  .title { margin-bottom: 2.6svh; gap: 4vw }
+  .title { margin-bottom: 3.25svh; gap: 4vw }
   h2 { font-size: min(14vw,7.4svh); margin: .12em 0 .2em }
   .index-list a { font-size: min(15vw,9svh); gap: 5vw }
   .index-list { padding-left: 8vw; gap: 2.2svh }
@@ -249,7 +249,7 @@ body:not(.playing) .passage p { width: min(100%,30em); max-width: none }
   .display svg { width: 22px }
   .bottom-controls { gap: 3vw }
   .advance { gap: 10px; font-size: 12px }
-  .marker a { min-width: 7.5vw; font-size: 12px }
+  .marker a { min-width: 7.8vw; font-size: 12px }
   .marker a[aria-current]::before { width: 4vw; margin-right: 2vw }
   .index-open { font-size: 13px; gap: 11px }
   .index-open svg { width: 22px }
