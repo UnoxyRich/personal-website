@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from garden_setup import key, contents, view, frustum
 from subjects import subjects
+from contours import fit
 
 out = Path(sys.argv[sys.argv.index("--") + 1]) / key
 out.mkdir(parents=True, exist_ok=True)
@@ -319,6 +320,8 @@ for slot, layer, o, mat in contents():
     finally:
         if ev:
             ev.to_mesh_clear()
+if subject:
+    fit(key, models[subject.mesh]).tofile(out / "contour.f32")
 objects = []
 for tag, meshes in models.items():
     with (out / (tag + ".bin")).open("wb") as f:

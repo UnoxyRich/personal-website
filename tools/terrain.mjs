@@ -159,6 +159,22 @@ for (const key of keys) {
       start: store(idx),
     }
   })
+  if (subject) {
+    // Store only one rest shape per view. Either neighbour can reuse it
+    // as the start or end of a single connected indexed surface.
+    const bytes = readFileSync(join(dir, 'contour.f32'))
+    const src = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
+    if (src.length !== 49 * (168 + 8) * 3) throw Error('Unexpected contour size in ' + key)
+    const low = [Infinity, Infinity, Infinity],
+      high = low.map(() => -Infinity)
+    src.forEach((v, i) => {
+      low[i % 3] = Math.min(low[i % 3], v)
+      high[i % 3] = Math.max(high[i % 3], v)
+    })
+    const step = low.map((v, i) => (high[i] - v) / 65535)
+    const coords = Uint16Array.from(src, (v, i) => Math.round((v - low[i % 3]) / step[i % 3]))
+    subject.contour = { low, step, offset: store(coords), count: coords.length / 3 }
+  }
   const room = existsSync(join(lit, 'room.json')) ? read(join(lit, 'room.json')) : gate
   const sky = key === '03' ? frame : read(join(lit, 'sky.json'))
   const info = Buffer.from(JSON.stringify({ version: 1, shapes, frame, sky, room, plants: layers, subject }))
