@@ -32,8 +32,11 @@ function setFrustum(value: Vector4, eye: Eye) {
 const iris = [0, 0, 0.008, 0.006, 0.006, 0.007, 0.008, 0.118, 0.013, 0.008]
 const film = () => new WebGLRenderTarget(1, 1, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
 export class Crossing {
-  from = film()
-  to = film()
+  private near = film()
+  private distantA = film()
+  private distantB = film()
+  from = this.near
+  to = this.near
   source = new WebGLRenderTarget(1, 1)
   destination = new WebGLRenderTarget(1, 1)
   private stage = new Scene()
@@ -56,6 +59,7 @@ export class Crossing {
     uStep: { value: 0 },
     uPair: { value: 1 },
     uRack: { value: 0 },
+    uBackgroundScale: { value: 1 },
   }
   private mesh = new Mesh(
     new BufferGeometry(),
@@ -89,17 +93,34 @@ export class Crossing {
     void renderer.compileAsync(this.stage, this.lens)
   }
   release() {
-    for (const target of [this.from, this.to, this.source, this.destination]) target.setSize(1, 1)
+    for (const target of [this.near, this.distantA, this.distantB, this.source, this.destination])
+      target.setSize(1, 1)
   }
-  size(w: number, h: number, crossing: boolean, low: boolean) {
-    this.uniforms.uLow.value = low
-    this.uniforms.uTexel.value.set(1 / w, 1 / h)
-    this.from.setSize(w, h)
-    if (crossing) {
-      this.source.setSize(w, h)
-      this.destination.setSize(w, h)
-      this.to.setSize(w, h)
+  size(w: number, h: number, crossing: boolean, low: boolean, rack: number, t: number) {
+    const u = this.uniforms
+    u.uLow.value = low
+    u.uTexel.value.set(1 / w, 1 / h)
+    this.source.setSize(w, h)
+    if (!crossing) {
+      // A held shot only needs level zero. Reuse a full-size subject
+      // buffer so we never rebuild an unused mip chain on every frame.
+      u.uBackgroundA.value = this.source.texture
+      return
     }
+    this.destination.setSize(w, h)
+    // Once the radius of confusion exceeds eight pixels, sample the two
+    // gardens at a quarter of each dimension. The foreground stays sharp.
+    // Only one garden is in focus at a time, so it shares a single buffer.
+    const far = rack * h > 192 || (t > 0.35 && t < 0.65)
+    if (far) {
+      this.distantA.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
+      this.distantB.setSize(this.distantA.width, this.distantA.height)
+    } else this.near.setSize(w, h)
+    this.from = far ? this.distantA : this.near
+    this.to = far ? this.distantB : this.near
+    u.uBackgroundA.value = this.from.texture
+    u.uBackgroundB.value = this.to.texture
+    u.uBackgroundScale.value = this.from.height / h
   }
   resolve(renderer: WebGLRenderer, step: number) {
     this.uniforms.uSingle.value = true

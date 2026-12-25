@@ -18,6 +18,9 @@ void main(){
   // after the vertices move and lets the GPU perform one perspective divide.
   vec3 a=(uLeft*vec4(position,1.)).xyw*uScale.x;
   vec3 b=(uRight*vec4(destination,1.)).xyw*uScale.y;
+  // The other camera need not be rendered until its surface contributes.
+  if(uStep<=.18)b=a;
+  if(uStep>=.82)a=b;
   sourceUv=.5+.5*a.xy/a.z;
   targetUv=.5+.5*b.xy/b.z;
   grid=uv;

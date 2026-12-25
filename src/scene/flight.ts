@@ -107,7 +107,7 @@ export class Flight {
         // Match the offscreen output mode so the warmed program is
         // the same one used in the two-camera depth pass.
         const output = renderer.getRenderTarget()
-        renderer.setRenderTarget(this.crossing.from)
+        renderer.setRenderTarget(this.crossing.source)
         void renderer.compileAsync(view.group, view.camera)
         renderer.setRenderTarget(output)
         return
@@ -204,13 +204,13 @@ export class Flight {
       return
     }
     const resolution = Math.min(1, Math.sqrt((this.low ? 921600 : 2700000) / (width * height)))
-    cross.size(Math.round(width * resolution), Math.round(height * resolution), between, this.low)
-    const shot = (i: number, target: WebGLRenderTarget, solo?: WebGLRenderTarget): Eye => {
+    cross.size(Math.round(width * resolution), Math.round(height * resolution), between, this.low, rack, q)
+    const shot = (i: number, target: WebGLRenderTarget | null, solo?: WebGLRenderTarget): Eye => {
       if (i === 1) return original(target, solo)
       const view = this.views.get(i)!.view
       const distance = view.place({ aspect, phase: p - i, x, y, time }, 1 - light, this.low, !!solo)
       if (solo) view.separate(true)
-      if (!solo || (i === a ? q < 0.644 : q > 0.356)) {
+      if (target) {
         renderer.setRenderTarget(target)
         renderer.render(view.group, solo ? view.garden : view.camera)
       }
@@ -227,12 +227,14 @@ export class Flight {
     }
     if (!between) {
       const hold = s === 0 ? a : b
-      shot(hold, cross.from)
+      shot(hold, cross.source)
       cross.resolve(renderer, hold)
       return
     }
-    const left = q < 0.961 ? shot(a, cross.from, cross.source) : undefined
-    const right = q > 0.039 ? shot(b, cross.to, cross.destination) : undefined
+    // Before the first vertex leaves its source, the destination contributes
+    // nothing. The environment has an even shorter exposure than its subject.
+    const left = q < 0.82 ? shot(a, q < 0.644 ? cross.from : null, cross.source) : undefined
+    const right = q > 0.18 ? shot(b, q > 0.356 ? cross.to : null, cross.destination) : undefined
     cross.draw(renderer, left ?? right!, right ?? left!, this.links.get(a)!, q, a, rack)
   }
 }

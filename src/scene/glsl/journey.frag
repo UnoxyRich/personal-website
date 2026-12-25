@@ -4,6 +4,7 @@ uniform sampler2D uFrom;
 uniform sampler2D uTo;
 uniform float uStep;
 uniform float uRack;
+uniform float uBackgroundScale;
 uniform bool uSingle;
 uniform bool uLow;
 uniform vec2 uIris;
@@ -42,7 +43,7 @@ vec3 develop(sampler2D map,float stop){
 vec3 defocus(sampler2D map,float stop,float amount){
   float radius=amount*.042/uTexel.y;
   if(radius<.35)return develop(map,stop);
-  float level=max(0.,log2(radius*.89));
+  float level=max(0.,log2(radius*.89*uBackgroundScale));
   vec2 r=uTexel*radius;
   vec3 sum=textureLod(map,coord,level).rgb;
   float total=1.;

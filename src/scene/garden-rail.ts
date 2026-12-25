@@ -67,8 +67,8 @@ const marks: Record<string, Mark> = {
     frame: [0.54, 0.49],
     aim: [0.552, 0.49, 26.8],
     fill: [0.814, 0.817],
-    bearing: 0.25,
-    rise: -0.104,
+    bearing: -0.14,
+    rise: 0.159,
   },
   '09': {
     travel: 0.53,
@@ -82,7 +82,7 @@ const marks: Record<string, Mark> = {
 
 // A different arc for each adjacent pair. Both sides use the same phase,
 // lens and projected pivot by the time any vertices move between them.
-const arcs = [0, 0.68, 0.811, -0.844, 0.916, -0.923, 0.827, -0.774, 0.922]
+const arcs = [0, 0.68, 0.811, 0.773, 0.916, 0.878, 0.827, 0.774, 0.922]
 const axis = new Euler(0, 0, 0, 'YXZ')
 const center = new Vector3()
 const ray = new Vector3()

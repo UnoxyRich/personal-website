@@ -288,7 +288,7 @@ export class Theatre {
     const original = (target: WebGLRenderTarget | null, solo?: WebGLRenderTarget) => {
       const piece = this.reference?.visible ? this.reference : this.asset
       if (solo) piece.visible = false
-      this.drawLamp(f, light, time, mouseX, mouseY, headline, target)
+      this.drawLamp(f, light, time, mouseX, mouseY, headline, target, !solo || target !== null)
       if (solo) {
         const renderer = this.renderer
         piece.visible = true
@@ -314,6 +314,7 @@ export class Theatre {
     mouseY: number,
     headline: number,
     output: WebGLRenderTarget | null,
+    drawRoom: boolean,
   ) {
     const u = this.uniforms
     u.uTime.value = time
@@ -332,6 +333,7 @@ export class Theatre {
       )
       this.dirty = false
     }
+    if (!drawRoom) return
     const renderer = this.renderer
     this.mirror.render(renderer, this.world, this.lens)
     renderer.setRenderTarget(this.film)

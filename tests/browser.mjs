@@ -350,6 +350,59 @@ async function recovery() {
   await frozen.close()
   console.log('Reversible camera and reduced motion passed')
 }
+async function morphs() {
+  const page = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
+  // Observe indexed draws from the outside. A dissolve between two still
+  // frames or a moving wireframe overlay cannot satisfy this check.
+  await page.evaluate(() => {
+    const gl = document.querySelector('#stage canvas').getContext('webgl2')
+    const draw = gl.drawElements.bind(gl)
+    const clear = gl.clear.bind(gl)
+    const screen = []
+    const lines = []
+    window.probe = { screen, lines }
+    gl.clear = (...args) => {
+      if (!gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)) screen.length = 0
+      clear(...args)
+    }
+    gl.drawElements = (mode, count, ...rest) => {
+      if (mode === gl.LINES) lines.push(count)
+      if (mode === gl.TRIANGLES && count > 6 && !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING))
+        screen.push(count)
+      draw(mode, count, ...rest)
+    }
+  })
+  for (let i = 1; i < 9; i++) {
+    await jump(page, i)
+    await page.waitForFunction(
+      (id) =>
+        performance
+          .getEntriesByType('resource')
+          .some((r) => r.name.endsWith('/' + id + '-light.webp') && !r.name.includes('/preview/')),
+      ids[i],
+    )
+    await wait(80)
+    const full = i === 1 ? 31 * 72 * 6 : 48 * 176 * 6
+    const capture = async (q) => {
+      const frame = await still(page, i + q)
+      const { screen, lines } = await page.evaluate(() => window.probe)
+      assert.deepEqual(lines, [], 'Unexpected wireframe at ' + (i + q))
+      assert.deepEqual(screen, [full], 'Missing or repeated morph at ' + (i + q))
+      return frame
+    }
+    const a = await capture(0.36)
+    const b = await capture(0.5)
+    const c = await capture(0.64)
+    assert.ok(change(a, b) > 0.052 && change(b, c) > 0.052, 'Shape failed to change during ' + i)
+    const back = await capture(0.5)
+    assert.ok(change(b, back, 2) < 0.0005, 'Reverse changed the same pose at ' + i + '.5')
+    const backA = await capture(0.36)
+    assert.ok(change(a, backA, 2) < 0.0005, 'Reverse changed the first pose at ' + i + '.36')
+  }
+  await page.close()
+  console.log('All eight 3D morphs draw one indexed surface, with no wipes, and retrace in reverse')
+}
+
 async function mobile() {
   const phone = await open({
     isMobile: true,
@@ -503,7 +556,7 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?|drag to orbit/i,
   )
   const only = process.env.CHECK
-  for (const run of [desktop, recovery, mobile, delayed, adaptive, fallback])
+  for (const run of [desktop, recovery, morphs, mobile, delayed, adaptive, fallback])
     if (!only || only.includes(run.name)) await run()
   assert.deepEqual(issues, [])
   console.log('Browser checks passed. All requests were local.')
