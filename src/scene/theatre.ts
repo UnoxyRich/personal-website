@@ -78,7 +78,7 @@ export class Theatre {
 
   readonly flight: Flight
   constructor(container: HTMLElement, lib: Library, wake: () => void) {
-    this.flight = new Flight(lib.lantern, lib.compact, wake)
+    this.flight = new Flight(lib.compact, wake)
     this.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
       throw new Error(
         [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)]
@@ -127,7 +127,6 @@ export class Theatre {
         ...surface,
         uPortrait: { value: 0 },
         uText: { value: 0 },
-        uIsolate: { value: false },
         uType: { value: word.texture },
         uInk: {
           value: new Vector2(
@@ -178,6 +177,7 @@ export class Theatre {
       original: (frame: Frame, x: number, y: number, wire: boolean) => {
         u.uArrival.value = 0
         u.uLight.value = wire ? 0 : 1
+        this.trees.getObjectByName('architecture-edges')!.visible = wire
         u.uMacro.value = 0
         rail.place(eye, frame, 0, x * 1.75, y * 1.75)
         const frameValues = this.rail.frame.clone()
@@ -208,12 +208,6 @@ export class Theatre {
   }
   orbit(radians: number) {
     this.offset = radians
-  }
-  hitsLamp(x: number, y: number) {
-    const { lamp, lampRadii } = this.rail
-    const dx = (x - lamp.x) / Math.max(lampRadii.x, 22 / this.width)
-    const dy = (1 - y - lamp.y) / Math.max(lampRadii.y, 22 / this.height)
-    return dx * dx + dy * dy < 1
   }
   ripple(x: number, y: number) {
     const uv = this.rail.frame
@@ -289,36 +283,24 @@ export class Theatre {
   ) {
     // The multisampled, half-float film and its depth attachment are
     // only needed near the first lamp. Free them on the garden route.
-    if (position >= 2.48 && !this.parked) {
+    if (position >= 1.48 && !this.parked && !f.inspection) {
       this.parked = true
       this.film.dispose()
       this.first.dispose()
       this.second.dispose()
-    } else if (position < 2.21 && this.parked) {
+    } else if ((position < 1.21 || f.inspection) && this.parked) {
       this.parked = false
       this.renderer.initRenderTarget(this.film)
     }
     this.flight.prime(this.renderer, position)
-    const original = (target: WebGLRenderTarget | null, solo?: WebGLRenderTarget) => {
-      const piece = this.reference?.visible ? this.reference : this.asset
-      if (solo) piece.visible = false
-      this.drawLamp(f, light, time, mouseX, mouseY, headline, target, !solo || target !== null)
-      if (solo) {
-        const renderer = this.renderer
-        piece.visible = true
-        // Run the same lens and glow as the inspection. Switching to
-        // an ungraded material at the start of a morph changes exposure.
-        renderer.setRenderTarget(this.film)
-        renderer.setClearColor(0, 0)
-        renderer.render(piece, this.lens)
-        renderer.setClearColor(0, 1)
-        this.develop(solo, true)
-      }
-      return { camera: this.lens, distance: this.lens.position.length() }
+    if (f.inspection) {
+      this.drawLamp(f, light, time, mouseX, mouseY, headline, null)
+      return
     }
-    if (position > 1)
-      this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, original)
-    else original(null)
+    this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, (target, wire) => {
+      this.drawLamp(f, 1 - wire, time, mouseX + position * 0.84, mouseY, headline, target)
+      return { camera: this.lens, distance: 5, depth: this.film.depthTexture }
+    })
   }
   private drawLamp(
     f: Frame,
@@ -328,13 +310,13 @@ export class Theatre {
     mouseY: number,
     headline: number,
     output: WebGLRenderTarget | null,
-    drawRoom: boolean,
   ) {
     const u = this.uniforms
     u.uTime.value = time
     u.uLight.value = light
+    this.trees.getObjectByName('architecture-edges')!.visible = light < 0.998
     u.uName.value = headline
-    u.uArrival.value = f.arrival
+    u.uArrival.value = Number(f.inspection)
     u.uMacro.value = f.close
     this.rail.place(this.lens, f, this.offset, mouseX, mouseY)
     this.finish.uniforms.uText.value = f.copy[1]
@@ -347,16 +329,14 @@ export class Theatre {
       )
       this.dirty = false
     }
-    if (!drawRoom) return
     const renderer = this.renderer
     this.mirror.render(renderer, this.world, this.lens)
     renderer.setRenderTarget(this.film)
     renderer.render(this.world, this.lens)
-    this.develop(output, false)
+    this.develop(output)
   }
-  private develop(output: WebGLRenderTarget | null, isolate: boolean) {
+  private develop(output: WebGLRenderTarget | null) {
     const renderer = this.renderer
-    this.finish.uniforms.uIsolate.value = isolate
     this.screen.material = this.bloom
     this.bloom.uniforms.uSource.value = this.film.texture
     this.bloom.uniforms.uStep.value.set(1.34 / this.first.width, 0)

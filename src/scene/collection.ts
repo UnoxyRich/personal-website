@@ -1,11 +1,11 @@
-import { score, clamp } from '../timeline.ts'
+import { openingFrame, clamp } from '../timeline.ts'
 import type { Theatre } from './theatre.ts'
 import { loadView, type GalleryView } from './view.ts'
 import './collection.css'
 
 import { sceneNames as names } from '../tour.ts'
 const number = (index: number) => String(index + 1).padStart(2, '0')
-const initial = score(0)
+const initial = openingFrame()
 
 export async function openCollection(dialog: HTMLDialogElement, main: Theatre, reduced: () => boolean) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!

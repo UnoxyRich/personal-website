@@ -1,7 +1,7 @@
 // Order follows the light through the garden. The file IDs are the original
 // Blender cameras and are also the shortcuts in the collection.
 export const route = ['03', '07', '05', '06', '01', '04', '02', '08', '09']
-export const lastStop = route.length
+export const lastStop = route.length - 1
 export const sceneNames = [
   'A paper lamp',
   'Lanterns in the maple',

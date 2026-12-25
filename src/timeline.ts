@@ -1,5 +1,3 @@
-import { cubicBezier, eases } from 'animejs/easings'
-
 export const clamp = (v: number) => Math.min(1, Math.max(0, v))
 export const mix = (from: number, to: number, t: number) => from + (to - from) * t
 export function ramp(a: number, b: number, value: number) {
@@ -7,31 +5,20 @@ export function ramp(a: number, b: number, value: number) {
   return t * t * (3 - 2 * t)
 }
 
-// Sample the three curves from the same scroll coordinate. The eye moves
-// forward first, rises through the open screen, then turns past the lantern.
-const push = cubicBezier(0.28, 0.12, 0.425, 1)
-const follow = cubicBezier(0.45, 0, 0.38, 1)
-const sine = eases.inOutSine
-export function score(p: number) {
-  const arrival = sine(p)
-  const travel = push(p)
-  const lean = sine(clamp(p / 0.37))
-  const swing = follow(clamp((p - 0.39) / 0.61))
-  const rise = sine(clamp((p - 0.24) / 0.68))
+// The gallery and every point of the scroll route use the wide eye.
+// Only an explicit choice in Results can open the labelled model.
+export function openingFrame(inspection = false) {
   return {
-    p,
-    arrival,
-    travel,
-    copy: [1 - ramp(0.02, 0.19, p), ramp(0.686, 0.917, p)],
-    distance: Math.pow(0.86, travel),
-    yaw: -0.213 * lean + 0.751 * swing,
-    pitch: -0.041 * lean + 0.257 * rise,
-    bank: -0.016 * Math.sin(lean * Math.PI) + 0.023 * Math.sin(swing * Math.PI),
-    targetY: -0.006 * arrival,
+    inspection,
+    copy: inspection ? [0, 1] : [1, 0],
+    distance: 0.86,
+    yaw: 0.538,
+    pitch: 0.216,
+    targetY: -0.006,
     close: 0,
   }
 }
-export type Frame = ReturnType<typeof score>
+export type Frame = ReturnType<typeof openingFrame>
 
 // A complete material inspection takes eleven seconds and needs no scroll.
 // Allow time to study each surface between the material changes.

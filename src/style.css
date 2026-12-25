@@ -367,8 +367,8 @@ body:not(.playing) .passage p {
 .playing.inspecting:not(:has(dialog[open])) {
   cursor: grab;
 }
-.playing.over-lamp {
-  cursor: zoom-in;
+.playing.ready:not(:has(dialog[open])) {
+  cursor: grab;
 }
 .playing.orbiting {
   cursor: grabbing !important;

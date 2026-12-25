@@ -28,7 +28,7 @@ void main(){
     #ifdef NIGHTFALL
       color+=moonbeam(surface+cameraPosition);
     #endif
-    color*=mix(.11,1.,uLight);
+    color=mix(vec3(.04+.17*dot(color,vec3(.299,.587,.114))),color,uLight);
     gl_FragColor=vec4(color,uDirect?1.:0.);
   #else
     vec3 normal=normalize(cross(dFdx(surface),dFdy(surface)));
@@ -77,7 +77,8 @@ void main(){
       color+=moonbeam(surface);
     #endif
     float grey=dot(color,vec3(.33,.56,.11));
-    vec3 graphite=vec3(.13,.155,.185)*(.25+grey+.128*key+.23*edge);
+    float clay=.045+.47*grey+.074*abs(key)+.051*edge+.058*shine;
+    vec3 graphite=vec3(.96,.98,1.)*clay;
     float mask=nearness();
     gl_FragColor=vec4(mix(graphite,color,uLight),uDirect?1.:mask);
   #endif

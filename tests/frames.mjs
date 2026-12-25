@@ -63,9 +63,10 @@ try {
         samples.push(next - t)
         t = next
       }
-      const current = () => (9 * scrollY) / (document.documentElement.scrollHeight - innerHeight)
+      const turns = Number(getComputedStyle(document.body).getPropertyValue('--length'))
+      const current = () => (turns * scrollY) / (document.documentElement.scrollHeight - innerHeight)
       const controls = document.getElementById('advance')
-      for (let i = 0; i <= 9; i++) {
+      for (let i = 0; i <= turns; i++) {
         if (i) {
           controls.click()
           const start = t

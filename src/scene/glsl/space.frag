@@ -42,6 +42,9 @@ void main(){
     if(site.z<.97 && site.y>.62)shade*=.53;
   #endif
 #endif
-  vec3 grey=vec3(.71,.784,.877)*dot(shade,vec3(.297,.567,.136))*.42;
+  vec3 n=normalize(cross(dFdx(site),dFdy(site)));
+  float key=abs(dot(n,normalize(vec3(-.55,.61,.56))));
+  float facing=abs(dot(n,normalize(cameraPosition-site)));
+  vec3 grey=vec3(.96,.98,1.)*(.078+.54*dot(shade,vec3(.297,.567,.136))+.062*key+.046*(1.-facing));
   gl_FragColor=vec4(mix(grey,shade,uLight),uDirect?1.:0.);
 }

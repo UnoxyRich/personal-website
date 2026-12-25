@@ -9,9 +9,8 @@ import { Rail } from '../src/scene/opening.ts'
 import { unpackSpace } from '../src/scene/space.ts'
 import { anchors } from '../src/scene/labels.ts'
 import { groupIndex } from '../src/parts.ts'
-import { matchProfiles } from '../src/scene/profile.ts'
 import { route } from '../src/tour.ts'
-import { score } from '../src/timeline.ts'
+import { openingFrame } from '../src/timeline.ts'
 
 const read = (name: string) =>
   new Uint8Array(gunzipSync(readFileSync(new URL('../public/koyo/' + name + '.kyo', import.meta.url)))).buffer
@@ -35,22 +34,19 @@ test('The 3D pivot tracks the photographed lantern and the title tracks the orig
     const rail = new Rail(library.lantern.view)
     const portrait = aspect <= 1.1
     rail.resize(aspect, portrait)
-    const last = camera.position.clone()
-    for (let i = 0; i <= 400; i++) {
-      const f = score(i / 400)
+    for (const inspection of [false, true]) {
+      const f = openingFrame(inspection)
       rail.place(camera, f, 0, 0, 0)
       assert.ok(camera.projectionMatrix.elements.every(Number.isFinite))
-      if (i > 0) assert.ok(last.distanceTo(camera.position) < 0.12, 'A jump at ' + f.p)
-      last.copy(camera.position)
       const point = new Vector3().project(camera)
-      if (f.p === 0) {
+      if (!inspection) {
         const uv = rail.frame
         assert.ok(Math.abs(uv.x + uv.z * (0.5 + 0.5 * point.x) - 0.68446) < 0.0001)
         assert.ok(Math.abs(uv.y + uv.w * (0.5 + 0.5 * point.y) - 0.6301) < 0.001)
         assert.ok(Math.abs(rail.title.y - (1 - 1725 / 2880)) < 1 / 2880)
         assert.ok(Math.abs((rail.title.x - uv.x) / uv.z - 0.5) < 0.0001)
       }
-      if (f.p === 1) {
+      if (inspection) {
         assert.ok(
           Math.abs(point.x) < 0.65 && Math.abs(point.y) < 0.87,
           'The lantern must stay in frame at ' + aspect,
@@ -79,14 +75,14 @@ test('One depth mesh surrounds 76 independent meshes with valid barycentric wire
     const reflection = new PerspectiveCamera()
     rail.resize(1.6, false)
     for (const p of [0, 0.04, 0.105, 0.21]) {
-      rail.place(eye, score(p), 0, 0, 0)
+      rail.place(eye, openingFrame(), 0, p, p * 0.25)
       reflectEye(eye, reflection)
       assert.ok(Math.abs(eye.position.y + reflection.position.y + 0.906) < 1e-8)
       const surface = new Vector3(-0.8, -0.453, 2.6995)
       assert.ok(surface.clone().project(eye).distanceTo(surface.clone().project(reflection)) < 1e-8)
     }
     const trees = garden(library, u)
-    const foliage = trees.children.filter((node: any) => node.geometry.isInstancedBufferGeometry)
+    const foliage = trees.children.filter((node: any) => node.geometry?.isInstancedBufferGeometry)
     assert.equal(foliage.length, 2)
     assert.equal(
       foliage.reduce((n: number, m: any) => n + m.geometry.instanceCount, 0),
@@ -136,7 +132,8 @@ test('A stationary world and real perspective eye provide parallax across the op
   let maxTravel = 0
   let peak = 0
   for (let i = 0; i <= 500; i++) {
-    rail.place(eye, score(i / 500), 0, 0, 0)
+    rail.place(eye, openingFrame(), 0, i / 500, 0)
+    assert.ok(Math.abs(eye.position.length() - start.length()) < 1e-7, 'Wide camera moved forward')
     assert.equal(rail.frame.equals(frustum), true)
     if (!i) assert.ok(eye.position.distanceTo(start) < 1e-6)
     if (i) maxTravel = Math.max(maxTravel, eye.position.distanceTo(previous))
@@ -147,12 +144,12 @@ test('A stationary world and real perspective eye provide parallax across the op
     const a = far.clone().project(eye),
       b = near.clone().project(eye)
     if (i === 0) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-7)
-    if (i < 110) peak = Math.max(peak, Math.hypot(a.x - b.x, a.y - b.y))
+    peak = Math.max(peak, Math.hypot(a.x - b.x, a.y - b.y))
   }
-  assert.ok(peak > 0.16)
+  assert.ok(peak > 0.035 && peak < 0.045, 'Foreground must move about 2% of the screen width')
   assert.ok(maxTravel < 0.025)
-  assert.ok(eye.position.distanceTo(start) > 4)
-  assert.ok(Math.abs(eye.quaternion.y) > 0.16)
+  assert.ok(eye.position.distanceTo(start) > 0.07)
+  assert.ok(Math.abs(eye.quaternion.y) < 1e-6)
 })
 
 test('Grouped labels add up to every exported source and reduced triangle', () => {
@@ -235,28 +232,6 @@ test('Nightfall keeps complete foreground plants instead of isolated triangles',
     assert.ok(sizes.size >= 200, name + ' lost its density')
     assert.ok(Math.min(...sizes.values()) >= 8, name + ' contains a collapsed plant')
   }
-})
-test('The two lights share a closed set of corresponding rings with no split seam', () => {
-  const { shapes } = unpackSpace(read('views/07'))
-  const lamp = shapes.filter((s) => s.name === 'paper')
-  assert.equal(lamp.length, 1)
-  const model = matchProfiles(library.lantern, lamp[0])
-  const source = model.getAttribute('position'),
-    target = model.getAttribute('destination')
-  assert.equal(source.count, 32 * 73)
-  assert.equal(source.count, target.count)
-  assert.equal(model.index?.count, 31 * 72 * 6)
-  for (const v of [source, target]) {
-    assert.ok(v.array.every(Number.isFinite))
-    for (let j = 0; j < 32; j++) {
-      const start = j * 73
-      const at = (i: number) => new Vector3().fromBufferAttribute(v, start + i)
-      assert.ok(at(0).distanceTo(at(72)) < 1e-5)
-      if (j > 0) assert.ok(v.getY(start) > v.getY(start - 73))
-      for (let i = 1; i <= 72; i++) assert.ok(at(i).distanceTo(at(i - 1)) < 0.14)
-    }
-  }
-  model.dispose()
 })
 test('The maple close-up retains 44 UV-mapped varieties at both vertex budgets', () => {
   const buffer = read('views/acer')

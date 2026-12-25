@@ -1,4 +1,4 @@
-import { clamp, finishAt, mix, ramp, score } from './timeline.ts'
+import { finishAt, mix, ramp, openingFrame } from './timeline.ts'
 import { poses, rest } from './parts.ts'
 import { lastStop, nameOf, notes, route } from './tour.ts'
 import { bound, Journey, WheelGesture } from './chapters.ts'
@@ -72,7 +72,28 @@ function syncScroll() {
   }
 }
 
+// The annotated lamp is an optional technical view. No scroll coordinate
+// or swipe can enter it. Leave the wide tour at its current scene.
+function study(open: boolean) {
+  if (open === inspecting) return
+  inspecting = open
+  activeStop = -1
+  override = null
+  paused = reduced
+  elapsed = orbitTime = 0
+  angle = angleTarget = 0
+  selectPart(-1)
+  Object.assign(pose, rest)
+  if (showingSource) void toggleSource(false)
+  updatePlayback()
+  if (open) {
+    path.sync(Math.round(current))
+    syncScroll()
+  }
+  wake()
+}
 function go(p: number) {
+  study(false)
   if (menu.open) menu.close()
   engine?.flight.retry()
   path.go(p, reduced)
@@ -81,6 +102,7 @@ function go(p: number) {
 }
 
 function step(direction: number) {
+  study(false)
   engine?.flight.retry()
   path.step(direction, reduced)
   syncScroll()
@@ -97,19 +119,12 @@ function controls() {
   addEventListener(
     'wheel',
     (event) => {
-      if (
-        !enabled() ||
-        event.defaultPrevented ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        Math.abs(event.deltaX) > Math.abs(event.deltaY)
-      )
-        return
+      if (!enabled() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       if (!event.cancelable) return
       event.preventDefault()
       const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1
-      const direction = wheel.push(event.deltaY * unit, performance.now())
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+      const direction = wheel.push(delta * unit, performance.now())
       if (direction) step(direction)
     },
     { passive: false },
@@ -117,18 +132,24 @@ function controls() {
   addEventListener('keydown', (event) => {
     if (!enabled() || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
     const k = event.key
-    if ((k === 'ArrowLeft' || k === 'ArrowRight') && current > 0.6) {
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && inspecting) {
       event.preventDefault()
       angleTarget += ((k === 'ArrowLeft' ? -1 : 1) * Math.PI) / 12
       wake()
       return
     }
     if (k === ' ' && (event.target as Element)?.closest('button,a')) return
-    if (!['Home', 'End', ' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(k)) return
+    if (
+      !['Home', 'End', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(
+        k,
+      )
+    )
+      return
     event.preventDefault()
     if (event.repeat) return
     if (k === 'Home' || k === 'End') go(k === 'Home' ? 0 : lastStop)
-    else step(k === 'PageUp' || k === 'ArrowUp' || (k === ' ' && event.shiftKey) ? -1 : 1)
+    else
+      step(k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp' || (k === ' ' && event.shiftKey) ? -1 : 1)
   })
   // A swipe may start on an editor link. Keep true taps clickable while
   // letting the same vertical gesture advance the camera across the hero.
@@ -166,12 +187,14 @@ function controls() {
       axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
       slidOnLink = true
     }
-    if (axis === 'x') {
-      if (current <= 0.6) return
+    if (axis === 'x' && inspecting) {
       angleTarget = startAngle + (dx * 2 * Math.PI) / Math.max(360, innerWidth * 0.67)
       body.classList.add('orbiting')
     } else {
-      path.drag(pointer, e.clientY, innerHeight)
+      study(false)
+      if (axis === 'x') path.drag(pointer, startY - dx, innerWidth)
+      else path.drag(pointer, e.clientY, innerHeight)
+      body.classList.add('orbiting')
       syncScroll()
     }
     wake()
@@ -182,14 +205,6 @@ function controls() {
     body.classList.remove('orbiting')
     if (!path.held) return
     path.release(e.pointerId, reduced, e.type === 'pointercancel')
-    if (
-      !axis &&
-      e.type === 'pointerup' &&
-      current < 0.012 &&
-      engine?.hitsLamp(startX / innerWidth, startY / innerHeight)
-    ) {
-      path.go(1, reduced)
-    }
     syncScroll()
     wake()
   }
@@ -305,10 +320,15 @@ function setup() {
   body.classList.add('playing')
   updateMotion()
   length = scrollRange()
-  current = target = ['#assembly', '#topology', '#scale', '#precision'].includes(location.hash) ? 1 : 0
+  current = target = 0
+  inspecting = ['#assembly', '#topology', '#scale', '#precision'].includes(location.hash)
   path.sync(current)
   scrollTo(0, Math.round(length * target))
   controls()
+  $('#study-open').addEventListener('click', () => {
+    workflow.close()
+    study(true)
+  })
   let visit = 0
   document.querySelectorAll<HTMLButtonElement>('[data-workflow]').forEach((button) => {
     button.addEventListener('click', async () => {
@@ -365,7 +385,10 @@ function setup() {
     button.addEventListener('click', () => selectPart(selected === i ? -1 : i)),
   )
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.open && !overlay()) selectPart(-1)
+    if (e.key === 'Escape' && !menu.open && !overlay()) {
+      if (selected !== -1) selectPart(-1)
+      else study(false)
+    }
   })
   $('.brand').addEventListener('click', (e) => {
     if (!body.classList.contains('playing')) return
@@ -394,7 +417,8 @@ function setup() {
     updateMotion()
   })
   advance.addEventListener('click', () => {
-    if (activeStop === lastStop) go(0)
+    if (inspecting) study(false)
+    else if (activeStop === lastStop) go(0)
     else step(1)
   })
   display.addEventListener('click', () => lockFinish(light > 0.5 ? 0 : 1))
@@ -417,10 +441,6 @@ function setup() {
   document.addEventListener('visibilitychange', wake)
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || menu.open || overlay() || path.held) return
-    body.classList.toggle(
-      'over-lamp',
-      current < 0.012 && !!engine?.hitsLamp(e.clientX / innerWidth, e.clientY / innerHeight),
-    )
     if (reduced) return
     engine?.ripple(e.clientX / innerWidth, e.clientY / innerHeight)
     mouseX = (e.clientX / innerWidth - 0.5) * 2
@@ -429,7 +449,6 @@ function setup() {
   })
   document.documentElement.addEventListener('pointerleave', () => {
     mouseX = mouseY = 0
-    body.classList.remove('over-lamp')
     wake()
   })
 }
@@ -463,39 +482,26 @@ function render(now: number) {
     path.sync(current)
   }
   const p = engine.flight.prepare(current, engine.budget.low, hold)
-  const frame = score(clamp(p))
-  const exit = ramp(1.005, 1.26, p)
-  frame.copy[1] *= 1 - exit
-  const stop = p < 0.68 ? 0 : Math.round(p)
+  const frame = openingFrame(inspecting)
+  if (!inspecting) frame.copy[0] = 1 - ramp(0.007, 0.171, p)
+  const stop = Math.round(p)
   if (activeStop !== stop) {
-    const previous = activeStop
     activeStop = stop
-    inspecting = stop === 1
     body.classList.toggle('inspecting', inspecting)
-    body.classList.toggle('touring', stop > 1)
-    body.classList.remove('over-lamp')
-    if (previous === 1 && !inspecting) {
-      selectPart(-1)
-      if (showingSource) void toggleSource(false)
-      elapsed = orbitTime = 0
-      paused = reduced
-      updatePlayback()
-    }
-    if (previous > 1 || stop > 1) angle = angleTarget = 0
-    advance.classList.toggle('return', stop === lastStop)
-    $('#advance span').textContent =
-      stop === lastStop
+    body.classList.toggle('touring', !inspecting && stop > 0)
+    advance.classList.toggle('return', inspecting || stop === lastStop)
+    $('#advance span').textContent = inspecting
+      ? 'Back to the garden'
+      : stop === lastStop
         ? 'Back to Kōyō'
-        : stop > 1
+        : stop > 0
           ? 'Next scene'
-          : inspecting
-            ? 'Into the garden'
-            : 'Scroll to inspect'
-    field.hidden = stop <= 1
-    if (stop > 1) {
-      const id = route[stop - 1],
+          : 'Scroll to explore'
+    field.hidden = inspecting || stop === 0
+    if (!field.hidden) {
+      const id = route[stop],
         note = notes[id]
-      $('#field-index').textContent = 'Kōyō  /  ' + String(stop).padStart(2, '0') + ' of 09'
+      $('#field-index').textContent = 'Kōyō  /  ' + String(stop + 1).padStart(2, '0') + ' of 09'
       $('#field-topic').textContent = note.topic
       $('#field h2').textContent = nameOf(id)
       $('#field p').textContent = note.detail
@@ -503,16 +509,16 @@ function render(now: number) {
       field.dataset.scene = id
     }
   }
-  if (route[stop - 1] === '02' && field.dataset.budget !== String(engine.budget.low)) {
+  if (!field.hidden && route[stop] === '02' && field.dataset.budget !== String(engine.budget.low)) {
     field.dataset.budget = String(engine.budget.low)
     updateTotals(stop)
   }
-  if (stop > 1) {
-    const reveal = 1 - ramp(0.014, 0.208, Math.abs(p - stop))
+  if (!field.hidden) {
+    const reveal = 1 - ramp(0.005, 0.211, Math.abs(p - stop))
     field.style.opacity = String(reveal)
     field.inert = reveal < 0.25
   }
-  if (p > 0.925 && p < 1.015 && !paused && !reduced && !path.held && selected < 0 && !menu.open) {
+  if (inspecting && !paused && !reduced && !path.held && selected < 0 && !menu.open) {
     elapsed += delta
     orbitTime += delta
   }
@@ -529,11 +535,6 @@ function render(now: number) {
   const goal = selected < 0 ? rest : poses[selected]
   for (const key of ['y', 'pitch', 'yaw', 'close'] as const) pose[key] = follow(pose[key], goal[key], 6)
   const focus = frame.copy[1]
-  const turn = ramp(1, 1.69, p)
-  frame.yaw += 0.52 * turn
-  frame.pitch -= 0.285 * turn
-  frame.distance *= 1 + 0.52 * turn
-  frame.bank += 0.054 * Math.sin(turn * Math.PI)
   frame.close = pose.close * focus
   frame.targetY += pose.y * focus
   frame.pitch += pose.pitch * focus
@@ -561,19 +562,16 @@ function render(now: number) {
     tiltX = follow(tiltX, mouseX, 11)
     tiltY = follow(tiltY, mouseY, 11)
   }
-  if (current <= 0.043) angleTarget = angle = 0
-  if (!path.held && frame.arrival === 1 && Math.abs(angleTarget) > Math.PI) {
+  if (!inspecting) angleTarget = angle = 0
+  if (!path.held && frame.inspection && Math.abs(angleTarget) > Math.PI) {
     const fullTurns = 2 * Math.PI * Math.round(angleTarget / (2 * Math.PI))
     angleTarget -= fullTurns
     angle -= fullTurns
   }
   angle = follow(angle, angleTarget, 18)
-  // A manual orbit belongs to the held shot. Ease its contribution out
-  // before the next chapter takes over, even when the user reverses.
-  const orbit = Math.sin(angle) * (1 - ramp(0.055, 0.43, Math.abs(p - Math.round(p))))
   try {
     if (!reduced && engine.measure(delta)) updatePower()
-    engine.orbit(angle * (1 - ramp(1.02, 1.456, p)))
+    engine.orbit(angle)
     engine.draw(
       frame,
       light,
@@ -582,7 +580,7 @@ function render(now: number) {
       tiltY * parallax,
       menu.open ? 0 : frame.copy[0],
       p,
-      (reduced ? 0 : tiltX) + orbit * ramp(1.51, 1.9, p) * 1.25,
+      tiltX * parallax,
       reduced ? 0 : tiltY,
     )
   } catch (error) {
@@ -642,7 +640,7 @@ async function start() {
     if (!engine) return
     body.classList.add('playing')
     body.classList.toggle('inspecting', inspecting)
-    body.classList.toggle('touring', activeStop > 1)
+    body.classList.toggle('touring', !inspecting && activeStop > 0)
     scrollTo(0, current * scrollRange())
     suspended = false
     resize()

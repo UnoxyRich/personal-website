@@ -29,6 +29,6 @@ void main(){
     pigment+=vec3(.125,.152,.195)*(.65*spec+.34*rim)*(.73+ink.b);
   }
   float light=dot(pigment,vec3(.34,.53,.13));
-  vec3 printColor=vec3(.694,.795,.921)*(.035+light*.74+.52*ink.b+.105*rim);
+  vec3 printColor=vec3(.96,.98,1.)*(.072+light*.66+.34*ink.b+.105*rim);
   gl_FragColor=vec4(mix(printColor,pigment,uLight),uDirect?1.:nearness());
 }

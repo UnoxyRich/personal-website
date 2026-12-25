@@ -10,7 +10,6 @@ uniform float uPortrait;
 uniform float uArrival;
 uniform float uMacro;
 uniform bool uLow;
-uniform bool uIsolate;
 varying vec2 coord;
 #include <waterline>
 float grain(vec2 uv){
@@ -25,10 +24,6 @@ void main(){
   vec2 uv=coord;
   vec2 texel=uRatio/uSize;
   vec4 c=texture2D(uSource,uv);
-  if(uIsolate && c.a<.001){
-    gl_FragColor=vec4(0.);
-    return;
-  }
   float seed=grain(gl_FragCoord.xy);
   float z=depth(uv);
   float occ=.0;
@@ -73,5 +68,5 @@ void main(){
   rgb=min(rgb,vec3(.824))+.186*(1.-exp(-hot*5.376));
   rgb+=(grain(gl_FragCoord.xy+floor(uTime*12.)*.13)-.5)*.019;
   if(uName>0.)rgb=lettering(rgb,uv);
-  gl_FragColor=vec4(rgb,uIsolate?smoothstep(.003,.299,c.a):1.);
+  gl_FragColor=vec4(rgb,1.);
 }

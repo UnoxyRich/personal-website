@@ -412,3 +412,9 @@
     font-size: 9px;
   }
 }
+
+.method-links {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+}

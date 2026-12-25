@@ -8,7 +8,6 @@ type Positions = {
 }
 type Shape = Positions & { name: string; start: number; size: number; layer?: string; input?: number }
 export type Subject = {
-  contour: Float32Array
   name: string
   center: [number, number, number]
   span: number
@@ -26,7 +25,7 @@ export function unpackSpace(bytes: ArrayBuffer) {
     version: number
     shapes: Shape[]
     plants?: Leaf[]
-    subject?: Omit<Subject, 'contour'> & { contour: Positions }
+    subject?: Subject
     frame: number[]
     room: number[]
     sky: number[]
@@ -59,6 +58,6 @@ export function unpackSpace(bytes: ArrayBuffer) {
     axes: new Int8Array(bytes, start + f.axes, 6 * f.count),
     rgb: new Uint8Array(bytes, start + f.rgb, 3 * f.count),
   }))
-  const subject = meta.subject && { ...meta.subject, contour: positions(meta.subject.contour) }
+  const subject = meta.subject
   return { shapes, plants, subject, frame: meta.frame, room: meta.room, sky: meta.sky }
 }

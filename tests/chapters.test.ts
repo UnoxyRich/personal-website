@@ -11,7 +11,7 @@ test('One wheel or trackpad impulse selects one stop, even with a long momentum 
   assert.equal(gate.push(-26, (t += 210)), -1)
 })
 
-test('One gesture reaches all the labels and another reverses the full flight', () => {
+test('A single gesture advances one wide scene and its reverse returns to the opening', () => {
   const j = new Journey()
   for (const sign of [1, -1]) {
     j.step(sign, false)
@@ -21,10 +21,10 @@ test('One gesture reaches all the labels and another reverses the full flight', 
       if (frames === 39) j.step(sign, false)
       j.tick(1 / 60, false)
       const amount = (j.position - before) * sign
-      assert.ok(amount >= 0 && amount < 0.011)
+      assert.ok(amount >= 0 && amount < 0.013)
     }
     assert.equal(j.position, sign === 1 ? 1 : 0)
-    assert.ok(frames > 115 && frames < 135)
+    assert.ok(frames > 95 && frames < 106)
   }
 })
 
@@ -54,12 +54,12 @@ test('The flight can pause, reverse mid-gesture, and skip motion on demand', () 
   assert.equal(j.position, 0)
 })
 
-test('Nine short gestures explore the entire route and nine return to Blue Hour', () => {
+test('Eight short gestures explore the entire route and eight return to Blue Hour', () => {
   const path = new Journey()
   for (const direction of [1, -1]) {
-    for (let i = 1; i <= 9; i++) {
+    for (let i = 1; i <= 8; i++) {
       path.step(direction, false)
-      const expected = direction === 1 ? i : 9 - i
+      const expected = direction === 1 ? i : 8 - i
       for (let n = 0; n < 175 && path.active; n++) {
         const before = path.position
         path.tick(1 / 60, false)
@@ -70,6 +70,6 @@ test('Nine short gestures explore the entire route and nine return to Blue Hour'
       assert.equal(path.active, false)
     }
     path.step(direction, false)
-    assert.equal(path.position, direction === 1 ? 9 : 0)
+    assert.equal(path.position, direction === 1 ? 8 : 0)
   }
 })

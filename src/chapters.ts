@@ -73,7 +73,7 @@ export class Journey {
     if (this.move?.to === p && !reduced) return
     const d = Math.abs(p - this.position)
     if (reduced || d < 0.0005 || d > 1.005) return this.sync(p)
-    const duration = 0.16 + (Math.max(this.position, p) <= 1 ? 1.93 : 2.02) * Math.pow(d, 0.81)
+    const duration = 0.14 + 1.54 * Math.pow(d, 0.81)
     this.move = { from: this.position, to: p, elapsed: 0, duration }
   }
 

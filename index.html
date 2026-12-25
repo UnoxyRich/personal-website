@@ -34,7 +34,7 @@
       </a>
       <div class="interactive header-tools">
         <button id="workflow-open" data-workflow aria-haspopup="dialog" aria-controls="workflow">
-          Workflow
+          Results
         </button>
         <button
           id="scenes-open"
@@ -146,7 +146,7 @@
     <footer class="interactive">
       <button class="advance" id="advance">
         <svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1V30 M2 22L10 30 18 22" /></svg>
-        <span>Scroll to inspect</span>
+        <span>Scroll to explore</span>
       </button>
       <div class="bottom-controls">
         <button
@@ -201,10 +201,13 @@
             <h3 id="method-version"></h3>
             <p id="method-detail"></p>
           </div>
-          <a class="method-data" href="./koyo/imports.json" download="Koyo-import-checks.json">
-            Download all 216 measurements
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg>
-          </a>
+          <div class="method-links">
+            <button id="study-open" class="method-data">Lantern details ↗</button>
+            <a class="method-data" href="./koyo/imports.json" download="Koyo-import-checks.json">
+              Download data
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg>
+            </a>
+          </div>
           <p class="method-note">Geometry test only. Frame times vary by game and GPU.</p>
         </article>
         <figure class="method-model">

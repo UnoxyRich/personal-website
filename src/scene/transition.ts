@@ -1,158 +1,159 @@
 import {
-  BufferGeometry,
   DoubleSide,
-  LinearMipmapLinearFilter,
-  Matrix4,
+  DepthTexture,
   Mesh,
   OrthographicCamera,
+  PerspectiveCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
   Vector2,
-  Vector4,
+  Vector3,
   WebGLRenderTarget,
-  type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three'
-import morphVertex from './glsl/morph.vert?raw'
-import morphFragment from './glsl/morph.frag?raw'
+import { mix, ramp } from '../timeline.ts'
+import { topology, traceAt, sweepAt } from './arc.ts'
+import surfaceVertex from './glsl/turn.vert?raw'
+import surfaceFragment from './glsl/turn.frag?raw'
 import flatVertex from './glsl/post.vert?raw'
-import lightFragment from './glsl/journey.frag?raw'
-export type Eye = { camera: PerspectiveCamera; distance: number; model?: Matrix4 }
+import develop from './glsl/journey.frag?raw'
 
-// Coefficients of the off-axis frustum, for lighting in camera metres.
-// Keep the centre shift on portrait screens and on the opening lamp.
-function setFrustum(value: Vector4, eye: Eye) {
-  const p = eye.camera.projectionMatrix.elements
-  value.set(1 / p[0], 1 / p[5], p[8] / p[0], p[9] / p[5])
+export type Exposure = {
+  camera: PerspectiveCamera
+  distance: number
+  depth?: DepthTexture | null
+  center?: [number, number, number]
 }
 
-// The background goes through the lens separately. During a handoff each
-// scene omits its subject, and just one interpolated silhouette is in focus.
-const iris = [0, 0, 0.008, 0.006, 0.006, 0.007, 0.008, 0.118, 0.013, 0.008]
-const film = () => new WebGLRenderTarget(1, 1, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
+const iris = [0, 0.008, 0.006, 0.006, 0.007, 0.008, 0.118, 0.013, 0.008]
+function target() {
+  const layer = new WebGLRenderTarget(1, 1)
+  layer.depthTexture = new DepthTexture(1, 1)
+  return layer
+}
+
 export class Crossing {
-  private near = film()
-  private distantA = film()
-  private distantB = film()
-  from = this.near
-  to = this.near
-  source = new WebGLRenderTarget(1, 1)
-  destination = new WebGLRenderTarget(1, 1)
+  source = target()
+  destination = target()
+  private lens = new PerspectiveCamera(45, 1, 0.01, 8)
+  private screen = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private stage = new Scene()
-  private lens = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private primed = false
   private uniforms = {
-    uBackgroundA: { value: this.from.texture },
-    uBackgroundB: { value: this.to.texture },
-    uFrom: { value: this.source.texture },
-    uTo: { value: this.destination.texture },
-    uLeft: { value: new Matrix4() },
-    uRight: { value: new Matrix4() },
-    uLensA: { value: new Vector4() },
-    uLensB: { value: new Vector4() },
-    uSingle: { value: false },
-    uLow: { value: false },
+    uA: { value: this.source.texture },
+    uB: { value: this.destination.texture },
+    uDepthA: { value: this.source.depthTexture! },
+    uDepthB: { value: this.destination.depthTexture! },
+    uLensA: { value: new Vector2() },
+    uLensB: { value: new Vector2() },
     uIris: { value: new Vector2() },
     uTexel: { value: new Vector2() },
-    uScale: { value: new Vector2() },
     uStep: { value: 0 },
-    uPair: { value: 1 },
-    uRack: { value: 0 },
-    uBackgroundScale: { value: 1 },
+    uTrace: { value: 0 },
+    uSweep: { value: 0 },
+    uArc: { value: 0 },
+    uJoin: { value: 0 },
+    uAspect: { value: 1 },
+    uRegister: { value: new Vector3() },
+    uPair: { value: 0 },
+    uLow: { value: false },
   }
-  private mesh = new Mesh(
-    new BufferGeometry(),
+  private anchorA = new Vector3()
+  private anchorB = new Vector3()
+  private band = new Mesh(
+    topology(208, 84),
     new ShaderMaterial({
       uniforms: this.uniforms,
       side: DoubleSide,
-      vertexShader: morphVertex,
-      fragmentShader: morphFragment,
-      transparent: true,
-      forceSinglePass: true,
+      vertexShader: surfaceVertex,
+      fragmentShader: surfaceFragment.replace('#include <develop>', develop),
+    }),
+  )
+  private flat = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: flatVertex,
+      fragmentShader:
+        develop + '\nvarying vec2 coord;\nvoid main(){gl_FragColor=vec4(develop(uA,coord,uIris.x),1.);}',
+      depthTest: false,
+      depthWrite: false,
     }),
   )
   constructor() {
-    const ambient = new Mesh(
-      new PlaneGeometry(2, 2),
-      new ShaderMaterial({
-        uniforms: this.uniforms,
-        vertexShader: flatVertex,
-        fragmentShader: lightFragment,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    )
-    this.mesh.frustumCulled = ambient.frustumCulled = false
-    this.stage.add(ambient, this.mesh)
+    this.flat.frustumCulled = this.band.frustumCulled = false
+    this.stage.add(this.flat, this.band)
   }
-  prime(renderer: WebGLRenderer, loft: BufferGeometry) {
+  prime(renderer: WebGLRenderer) {
     if (this.primed) return
     this.primed = true
-    this.mesh.geometry = loft
     void renderer.compileAsync(this.stage, this.lens)
   }
-  release() {
-    for (const target of [this.near, this.distantA, this.distantB, this.source, this.destination])
-      target.setSize(1, 1)
-  }
-  size(w: number, h: number, crossing: boolean, low: boolean, rack: number, t: number) {
-    const u = this.uniforms
-    u.uLow.value = low
-    u.uTexel.value.set(1 / w, 1 / h)
+  size(w: number, h: number, low: boolean, between: boolean) {
+    this.uniforms.uLow.value = low
+    this.uniforms.uTexel.value.set(1 / w, 1 / h)
     this.source.setSize(w, h)
-    if (!crossing) {
-      // A held shot only needs level zero. Reuse a full-size subject
-      // buffer so we never rebuild an unused mip chain on every frame.
-      u.uBackgroundA.value = this.source.texture
-      return
-    }
-    this.destination.setSize(w, h)
-    // Once the radius of confusion exceeds eight pixels, sample the two
-    // gardens at a quarter of each dimension. The foreground stays sharp.
-    // Only one garden is in focus at a time, so it shares a single buffer.
-    const far = rack * h > 192 || (t > 0.35 && t < 0.65)
-    if (far) {
-      this.distantA.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
-      this.distantB.setSize(this.distantA.width, this.distantA.height)
-    } else this.near.setSize(w, h)
-    this.from = far ? this.distantA : this.near
-    this.to = far ? this.distantB : this.near
-    u.uBackgroundA.value = this.from.texture
-    u.uBackgroundB.value = this.to.texture
-    u.uBackgroundScale.value = this.from.height / h
+    if (between) this.destination.setSize(w, h)
   }
-  resolve(renderer: WebGLRenderer, step: number) {
-    this.uniforms.uSingle.value = true
-    this.uniforms.uIris.value.set(iris[step], 0)
-    this.mesh.visible = false
+  resolve(renderer: WebGLRenderer, index: number) {
+    this.uniforms.uIris.value.set(iris[index], 0)
+    this.band.visible = false
+    this.flat.visible = true
     renderer.setRenderTarget(null)
-    renderer.render(this.stage, this.lens)
+    renderer.render(this.stage, this.screen)
   }
-  draw(
-    renderer: WebGLRenderer,
-    from: Eye,
-    to: Eye,
-    geo: BufferGeometry,
-    t: number,
-    step: number,
-    rack: number,
-  ) {
+  draw(renderer: WebGLRenderer, from: Exposure, to: Exposure, q: number, step: number) {
     const u = this.uniforms
-    u.uLeft.value.multiplyMatrices(from.camera.projectionMatrix, from.camera.matrixWorldInverse)
-    u.uRight.value.multiplyMatrices(to.camera.projectionMatrix, to.camera.matrixWorldInverse)
-    if (from.model) u.uLeft.value.multiply(from.model)
-    if (to.model) u.uRight.value.multiply(to.model)
-    setFrustum(u.uLensA.value, from)
-    setFrustum(u.uLensB.value, to)
-    u.uScale.value.set(1 / from.distance, 1 / to.distance)
-    u.uSingle.value = false
-    u.uIris.value.set(iris[step], iris[step + 1])
-    u.uStep.value = t
+    const aspect = this.source.width / this.source.height
+    // A common viewing angle makes a degree of pan mean the same thing
+    // for the tiny ravine telephoto lens and the wide interior.
+    const arc = mix(0.92, 1.412, ramp(0.42, 1.6, aspect))
+    const turn = sweepAt(q)
+    let join = [0.51, 0.57, 0.56, 0.55, 0.47, 0.54, 0.51, 0.57][step]
+    // Align the two wide camera frusta at their common hanging light.
+    // Neither camera moves closer or changes its framing to do this.
+    if (step === 0 && to.center) {
+      const k = Math.tan(0.5 * arc)
+      const a = this.anchorA.set(0, 0, 0).project(from.camera)
+      const b = this.anchorB.fromArray(to.center).project(to.camera)
+      const bearing = Math.atan(a.x * k) / arc
+      join = Math.min(0.72, Math.max(0.28, bearing - Math.atan(b.x * k) / arc))
+      const y = 0.5 * (a.y + b.y)
+      u.uRegister.value.set(
+        0.5 + bearing,
+        y,
+        Math.min(0.22, Math.max(-0.22, (0.5 * (a.y - b.y)) / Math.max(0.2, 1 - y * y))),
+      )
+    } else {
+      u.uRegister.value.set(0.5 + 0.5 * join, 0.0, 0)
+    }
+    const angle = turn * join * arc
+    u.uArc.value = arc
+    u.uJoin.value = join
+    u.uAspect.value = aspect
+    u.uSweep.value = turn
+    u.uStep.value = q
+    u.uTrace.value = traceAt(q)
     u.uPair.value = step
-    u.uRack.value = rack
-    this.mesh.visible = t > 0.039 && t < 0.961
-    this.mesh.geometry = geo
+    u.uIris.value.set(iris[step], iris[step + 1])
+    u.uDepthA.value = from.depth ?? this.source.depthTexture!
+    u.uDepthB.value = to.depth ?? this.destination.depthTexture!
+    // Recover metres on each of the two camera rays from the exact
+    // projection matrix, including Blender's shifted film gate.
+    for (const [shot, lens] of [
+      [from, u.uLensA],
+      [to, u.uLensB],
+    ] as const) {
+      const p = shot.camera.projectionMatrix.elements
+      lens.value.set(-p[14] / (2 * shot.distance), -(p[10] + 1) * 0.5)
+    }
+    this.lens.aspect = aspect
+    this.lens.fov = (2 * Math.atan(Math.tan(arc * 0.5) / aspect) * 180) / Math.PI
+    this.lens.updateProjectionMatrix()
+    this.lens.rotation.y = -angle
+    this.band.visible = true
+    this.flat.visible = false
     renderer.setRenderTarget(null)
     renderer.render(this.stage, this.lens)
   }

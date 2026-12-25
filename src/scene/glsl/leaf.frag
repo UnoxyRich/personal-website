@@ -41,10 +41,7 @@ void main(){
     paper+=moonbeam(world);
   #endif
   float value=dot(paper,vec3(.31,.59,.1));
-  vec3 traced=vec3(.72,.806,.9)*(value*.46+.11*center*edge);
-  #ifndef OPENING
-    traced+=vec3(.073,.104,.128)*smoothstep(.62,.95,lengthwise);
-  #endif
+  vec3 traced=vec3(.96,.98,1.)*(.071+value*.64+.135*center*edge+.04*uid+.075*smoothstep(.64,.97,lengthwise));
   float depth=0.;
   #ifndef OPENING
     depth=nearness();

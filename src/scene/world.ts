@@ -1,3 +1,4 @@
+import { outlines } from './outline.ts'
 import { addGrove } from './canopy.ts'
 export { leafBudget } from './canopy.ts'
 import {
@@ -122,6 +123,10 @@ export function courtyard(lib: Library, u: Globals) {
 export function garden(lib: Library, uniforms: Globals) {
   const group = new Group()
   group.name = 'Kōyō · architecture and garden'
+  const wire = outlines(uniforms.uLight, true)
+  const edges = new Group()
+  edges.name = 'architecture-edges'
+  group.add(edges)
   function add(geometry: BufferGeometry, name: string, flags: string[]) {
     const material = new ShaderMaterial({
       vertexShader: spaceVertex,
@@ -133,6 +138,7 @@ export function garden(lib: Library, uniforms: Globals) {
     const mesh = new Mesh(geometry, material)
     mesh.name = name
     group.add(mesh)
+    edges.add(new Mesh(geometry, wire))
     return mesh
   }
   for (const { name, position, index } of lib.space.shapes) {

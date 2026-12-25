@@ -1,5 +1,5 @@
-import { CanvasTexture, PerspectiveCamera, Quaternion, Vector2, Vector3, Vector4 } from 'three'
-import { clamp, mix, ramp, type Frame } from '../timeline.ts'
+import { CanvasTexture, PerspectiveCamera, Vector2, Vector3, Vector4 } from 'three'
+import { clamp, type Frame } from '../timeline.ts'
 import type { View } from './geometry.ts'
 
 // In the original 4272 × 2880 frame the waterline is 1,725 pixels below the top.
@@ -31,7 +31,6 @@ export class Rail {
   private original = new Vector3()
   private target = new Vector3()
   private projection = new Vector3()
-  private straight = new Quaternion()
   readonly view: View
   private center = new Vector2()
   private scale = new Vector2()
@@ -40,8 +39,6 @@ export class Rail {
   // The responsive frame only depends on the viewport. It is never
   // animated or used to scale a background.
   frame = new Vector4()
-  lamp = new Vector2()
-  lampRadii = new Vector2()
   title = new Vector4()
   aspect = 1
   portrait = false
@@ -66,38 +63,33 @@ export class Rail {
   }
   place(lens: PerspectiveCamera, f: Frame, azimuth: number, mouseX: number, mouseY: number) {
     const { view, original, portrait, aspect, scale, origin, anchor } = this
-    const { arrival: t, close } = f
+    const { inspection, close } = f
     const yaw =
-      Math.atan2(original.x, original.z) +
-      f.yaw +
-      ramp(0.67, 0.975, f.p) * azimuth +
-      mix(0.019, 0.145, t) * mouseX
-    const pitch = Math.asin(original.y / original.length()) + f.pitch + mix(0.008, 0.074, t) * mouseY
+      Math.atan2(original.x, original.z) + (inspection ? f.yaw + azimuth + 0.145 * mouseX : 0.019 * mouseX)
+    const pitch =
+      Math.asin(original.y / original.length()) + (inspection ? f.pitch + 0.074 * mouseY : 0.008 * mouseY)
     const fov0 = 2 * Math.atan((0.5 * scale.y) / (view.focal * view.aspect))
     const framing = portrait
       ? Math.max(0.69, 0.391 / aspect) * (1 + 0.19 * close)
       : 0.321 * Math.max(1, 1.35 / aspect) * (1 + 0.14 * close)
-    const fov = mix(fov0, 2 * Math.atan(framing / 0.86), ramp(0.035, 0.896, f.p))
-    const distance = Math.pow(original.length(), 1 - f.travel) * f.distance
+    const fov = inspection ? 2 * Math.atan(framing / 0.86) : fov0
+    const distance = inspection ? f.distance : original.length()
     lens.fov = (fov * 180) / Math.PI
     lens.aspect = aspect
-    this.target.set(0, f.targetY - (portrait ? (0.082 + 0.012 * this.tight) * close : 0), 0)
+    this.target.set(0, inspection ? f.targetY - (portrait ? (0.082 + 0.012 * this.tight) * close : 0) : 0, 0)
     lens.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance)
       .add(this.target)
-    lens.lookAt(this.target)
-    lens.quaternion.slerp(this.straight, 1 - ramp(0, 0.65, f.p))
-    lens.rotateZ(f.bank)
+    if (inspection) lens.lookAt(this.target)
+    else lens.quaternion.identity()
     lens.clearViewOffset()
     lens.updateMatrixWorld()
     this.projection.copy(this.target).project(lens)
     const x0 = (anchor.x - origin.x) / scale.x,
       y0 = (anchor.y - origin.y) / scale.y
-    this.center.set(
-      mix(x0, portrait ? 0.5 : 0.536, ramp(0.18, 0.96, f.p)),
-      mix(y0, portrait ? 0.717 : 0.489, t),
-    )
+    if (inspection) this.center.set(portrait ? 0.5 : 0.536, portrait ? 0.717 : 0.489)
+    else this.center.set(x0, y0)
     const offsetX = 0.5 + 0.5 * this.projection.x - this.center.x
     const offsetY = this.center.y - 0.5 - 0.5 * this.projection.y
     lens.setViewOffset(
@@ -109,8 +101,6 @@ export class Rail {
       10000,
     )
 
-    this.lamp.copy(this.center)
-    this.lampRadii.set(0.18 / aspect, 0.211).divideScalar(2 * Math.tan(fov * 0.5) * distance)
     // The far edge of the lacquered table determines the baseline
     // of both the headline and its reflection as the camera rises.
     this.projection.set(-0.798, -0.453, 2.6995).project(lens)

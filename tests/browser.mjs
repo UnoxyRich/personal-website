@@ -44,7 +44,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function atStop(page, p) {
   await page.waitForFunction(
     (position) =>
-      Math.abs((9 * scrollY) / (document.documentElement.scrollHeight - innerHeight) - position) < 0.003,
+      Math.abs((8 * scrollY) / (document.documentElement.scrollHeight - innerHeight) - position) < 0.003,
     p,
   )
 }
@@ -65,18 +65,18 @@ async function sample(page) {
 }
 const ids = ['03', '07', '05', '06', '01', '04', '02', '08', '09']
 async function copy(page, i) {
-  const selector = i === 0 ? '#opening' : i === 1 ? '#assembly' : '#field'
+  const selector = i === 0 ? '#opening' : i === 'study' ? '#assembly' : '#field'
   await page.waitForFunction(
     ([s, id]) => {
       const el = document.querySelector(s)
       return !el.hidden && Number(getComputedStyle(el).opacity) > 0.99 && (!id || el.dataset.scene === id)
     },
-    [selector, i > 1 ? ids[i - 1] : null],
+    [selector, i > 0 ? ids[i] : null],
   )
   const { width, height } = page.viewportSize()
   const footer = await page.locator('footer').boundingBox()
   const header = await page.locator('header').boundingBox()
-  const items = i === 0 ? '#opening p' : i === 1 ? '.findings, [data-part]' : '.field-note'
+  const items = i === 0 ? '#opening p' : i === 'study' ? '.findings, [data-part]' : '.field-note'
   for (const el of await page.locator(items).all()) {
     const bounds = await el.boundingBox()
     assert.ok(
@@ -96,14 +96,14 @@ async function copy(page, i) {
     )
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-  if (i > 1) assert.match(await page.locator('#field .totals').textContent(), /→.*triangles/)
+  if (i > 0) assert.match(await page.locator('#field .totals').textContent(), /→.*triangles/)
 }
 
 // With ambient motion disabled, returning to the same scroll position
 // should reproduce the entire rendered form, down to individual pixels.
 async function still(page, fraction) {
   await page.evaluate(async (p) => {
-    scrollTo(0, Math.round((p * (document.documentElement.scrollHeight - innerHeight)) / 9))
+    scrollTo(0, Math.round((p * (document.documentElement.scrollHeight - innerHeight)) / 8))
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
   }, fraction)
   const frame = await page.screenshot({ clip: { x: 242, y: 65, width: 634, height: 445 } })
@@ -131,7 +131,7 @@ async function testRecovery(page) {
   console.log('Restored the active chapter after a lost WebGL context')
 }
 
-const stops = Array.from({ length: 10 }, (_, i) => i)
+const stops = Array.from({ length: 9 }, (_, i) => i)
 async function chapter(page, i) {
   await atStop(page, stops[i])
   await copy(page, i)
@@ -196,7 +196,7 @@ async function checkAudit(page) {
   await download.delete()
   await page.keyboard.press('Escape')
   assert.equal(await page.evaluate(() => scrollY), offset)
-  await copy(page, 1)
+  await copy(page, 'study')
   console.log('Checked dynamic overlap, chain magnification, tuned control and data download')
 }
 
@@ -224,7 +224,7 @@ async function gallery(page, chapterNumber) {
   console.log('All nine live Blender choices, controls and return position passed')
 }
 async function jump(page, p) {
-  await page.evaluate((t) => scrollTo(0, ((document.documentElement.scrollHeight - innerHeight) * t) / 9), p)
+  await page.evaluate((t) => scrollTo(0, ((document.documentElement.scrollHeight - innerHeight) * t) / 8), p)
   await chapter(page, p)
 }
 async function desktop() {
@@ -232,7 +232,7 @@ async function desktop() {
   await chapter(page, 0)
   const resources = () =>
     page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
-  assert.ok(!(await resources()).some((s) => ['source.kyo', 'control.kyo', '07.kyo', 'acer.kyo'].includes(s)))
+  assert.ok(!(await resources()).some((s) => ['source.kyo', 'control.kyo', '05.kyo', 'acer.kyo'].includes(s)))
   assert.ok((await sample(page)) > 15, 'Expected Blue Hour in color')
   const top = { x: 490, y: 385, width: 386, height: 84 }
   const water = { ...top, y: 493 }
@@ -256,6 +256,12 @@ async function desktop() {
     await wait(18)
   }
   await chapter(page, 1)
+  assert.equal(await page.locator('body.inspecting').count(), 0)
+  assert.equal(await page.locator('#field').getAttribute('data-scene'), '07')
+  await page.locator('#workflow-open').click()
+  await page.locator('.editor-stage canvas').waitFor()
+  await page.locator('#study-open').click()
+  await copy(page, 'study')
   assert.equal(await page.locator('[data-part]:visible').count(), 5)
   assert.equal(await page.locator('.leaders circle').count(), 5)
   assert.equal(await page.locator('.leaders path').count(), 5)
@@ -304,7 +310,7 @@ async function desktop() {
   assert.match(await page.locator('#live-budget').textContent(), /779,934/)
   await page.keyboard.press('Escape')
   await page.locator('#cycle').click()
-  await gallery(page, 1)
+  await gallery(page, 'study')
   console.log('Desktop reflection, automatic material cycle, labels, orbit and source passed')
   await page.mouse.wheel(0, 66)
   await chapter(page, 2)
@@ -315,7 +321,7 @@ async function desktop() {
   assert.ok(change(initial, await pixels(page, mid)) > 0.05, 'The camera must respond outside the first view')
   await page.keyboard.press('PageUp')
   await chapter(page, 1)
-  for (let i = 2; i <= 9; i++) {
+  for (let i = 2; i <= 8; i++) {
     if (i % 2) await page.locator('#advance').click()
     else await page.keyboard.press('PageDown')
     await chapter(page, i)
@@ -325,7 +331,7 @@ async function desktop() {
   await chapter(page, 0)
   assert.ok((await sample(page)) > 15, 'The opening film must be restored after the last scene')
   await page.keyboard.press('End')
-  await chapter(page, 9)
+  await chapter(page, 8)
   await page.keyboard.press('Home')
   await chapter(page, 0)
   await page.close()
@@ -334,11 +340,17 @@ async function desktop() {
 async function recovery() {
   const frozen = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
   await frozen.mouse.click(644, 202)
+  await chapter(frozen, 0)
+  await frozen.keyboard.press('ArrowRight')
   await chapter(frozen, 1)
   await still(frozen, 0.83)
   await frozen.reload()
   await frozen.waitForSelector('body.ready')
   await chapter(frozen, 0)
+  await frozen.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((r) => r.name.endsWith('views/07-light.webp')),
+  )
+  await wait(170)
   for (const p of [0, 0.08, 0.33, 0.61, 0.83]) {
     const before = await still(frozen, p)
     assert.ok(before.equals(await still(frozen, p)), 'Stationary camera moved at ' + p)
@@ -372,24 +384,34 @@ async function morphs() {
       draw(mode, count, ...rest)
     }
   })
-  for (let i = 1; i < 9; i++) {
+  for (let i = 0; i < 8; i++) {
     await jump(page, i)
     await page.waitForFunction(
       (id) =>
         performance
           .getEntriesByType('resource')
           .some((r) => r.name.endsWith('/' + id + '-light.webp') && !r.name.includes('/preview/')),
-      ids[i],
+      ids[i + 1],
     )
-    await wait(80)
-    const full = i === 1 ? 31 * 72 * 6 : 48 * 176 * 6
+    await wait(160)
+    const full = 208 * 84 * 6
     const capture = async (q) => {
       const frame = await still(page, i + q)
       const { screen, lines } = await page.evaluate(() => window.probe)
-      assert.deepEqual(lines, [], 'Unexpected wireframe at ' + (i + q))
+      assert.ok(lines.length > 8, 'The native scene triangle edges must be visible through the turn')
+      assert.ok(!(await page.locator('body.inspecting').count()))
+      let colored = 0
+      for (let i = 0; i < frame.length; i += 4)
+        if (
+          Math.max(frame[i], frame[i + 1], frame[i + 2]) - Math.min(frame[i], frame[i + 1], frame[i + 2]) >
+          2
+        )
+          colored++
+      assert.ok(colored / (frame.length / 4) < 0.001, 'Expected a neutral full-frame mesh at ' + (i + q))
       assert.deepEqual(screen, [full], 'Missing or repeated morph at ' + (i + q))
       return frame
     }
+    await page.evaluate(() => (window.probe.lines.length = 0))
     const a = await capture(0.36)
     const b = await capture(0.5)
     const c = await capture(0.64)
@@ -400,7 +422,7 @@ async function morphs() {
     assert.ok(change(a, backA, 2) < 0.0005, 'Reverse changed the first pose at ' + i + '.36')
   }
   await page.close()
-  console.log('All eight 3D morphs draw one indexed surface, with no wipes, and retrace in reverse')
+  console.log('All eight wide turns draw a single live grayscale surface and retrace in reverse')
 }
 
 async function mobile() {
@@ -421,15 +443,14 @@ async function mobile() {
   }
   await finger('touchEnd')
   await chapter(phone, 1)
-  await phone.locator('#cycle').tap()
-  const clip = { x: 105, y: 74, width: 164, height: 260 }
-  const before = await pixels(phone, clip)
   await finger('touchStart', 206, 278)
   for (let step = 0; step < 7; step++) await finger('touchMove', 206 + step, 268 - step * 18)
   await finger('touchEnd')
-  await wait(380)
+  await chapter(phone, 2)
+  await finger('touchStart', 206, 100)
+  for (let step = 0; step < 7; step++) await finger('touchMove', 206 - step, 110 + step * 20)
+  await finger('touchEnd')
   await chapter(phone, 1)
-  assert.ok(change(before, await pixels(phone, clip)) > 0.06, 'Touch must orbit the lantern')
   await phone.locator('#index-open').tap()
   await phone.locator('#motion').tap()
   await phone.locator('#index-close').tap()
@@ -448,7 +469,7 @@ async function mobile() {
   ]) {
     await phone.setViewportSize({ width, height })
     await wait(130)
-    for (const i of [0, 1, 2, 4, 5, 7, 9]) await jump(phone, i)
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8]) await jump(phone, i)
   }
   await phone.close()
   console.log('Touch, camera gestures and seven responsive sizes passed')
@@ -459,7 +480,7 @@ async function delayed() {
   const gate = new Promise((resolve) => {
     resume = resolve
   })
-  await page.route('**/koyo/views/07.kyo', async (route) => {
+  await page.route('**/koyo/views/05.kyo', async (route) => {
     await gate
     await route.continue()
   })
@@ -469,11 +490,11 @@ async function delayed() {
     await page.keyboard.press('PageDown')
     await wait(650)
     await atStop(page, 1)
-    assert.match(await page.locator('#travel-status').textContent(), /Loading scene 07/)
+    assert.match(await page.locator('#travel-status').textContent(), /Loading scene 05/)
     await copy(page, 1)
     resume()
     await page.waitForFunction(() => {
-      const p = (9 * scrollY) / (document.documentElement.scrollHeight - innerHeight)
+      const p = (8 * scrollY) / (document.documentElement.scrollHeight - innerHeight)
       return p > 1.3 && p < 1.52
     })
     assert.equal(await page.locator('#travel-status').textContent(), '')
@@ -586,7 +607,7 @@ async function workflow() {
   await page.mouse.move(box.x + box.width * 0.76, box.y + box.height * 0.7, { steps: 6 })
   await page.mouse.up()
   assert.ok(change(rotated, await pixels(page, box)) > 0.035)
-  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.method-data').click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('a.method-data').click()])
   assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')), report)
   await page.keyboard.press('Escape')
   await page.waitForSelector('#stage canvas')

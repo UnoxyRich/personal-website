@@ -11,23 +11,16 @@ import {
   SphereGeometry,
   Texture,
   Vector4,
-  Vector3,
-  CustomBlending,
-  ZeroFactor,
-  OneFactor,
-  SrcAlphaFactor,
-  OneMinusSrcAlphaFactor,
 } from 'three'
 import { read, texture, releaseLight, type LightSource } from './geometry.ts'
-import { ramp } from '../timeline.ts'
 import { unpackSpace } from './space.ts'
-import { leafTurn, travel, type Motion } from './garden-rail.ts'
+import { wideView, type Motion } from './garden-rail.ts'
 import { loadSpecimens } from './specimens.ts'
 import { addGrove, leafBudget } from './canopy.ts'
 import nightfall from './glsl/nightfall.glsl?raw'
 import patina from './glsl/patina.glsl?raw'
 import focusDepth from './glsl/focus.glsl?raw'
-import wireFragment from './glsl/wire.frag?raw'
+import { outlines, translucent } from './outline.ts'
 import steamVertex from './glsl/steam.vert?raw'
 import steamFragment from './glsl/steam.frag?raw'
 import vertexShader from './glsl/structure.vert?raw'
@@ -113,27 +106,8 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   const dome = new SphereGeometry(385, 32, 18)
   const sky = new Mesh(dome, material('sky', ['VAULT'], data.sky, env))
   group.add(sky)
-  // Preserve the circle of confusion stored in the opaque pass's alpha.
-  const translucent = {
-    side: DoubleSide,
-    transparent: true,
-    depthWrite: false,
-    blending: CustomBlending,
-    blendSrc: SrcAlphaFactor,
-    blendDst: OneMinusSrcAlphaFactor,
-    blendSrcAlpha: ZeroFactor,
-    blendDstAlpha: OneFactor,
-    forceSinglePass: true,
-  } as const
   const mist = { value: 1 }
-  const wire = new ShaderMaterial({
-    ...translucent,
-    wireframe: true,
-    uniforms: { uAmount: { value: 1 } },
-    vertexShader:
-      'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.0000027*gl_Position.w;}',
-    fragmentShader: wireFragment,
-  })
+  const wire = outlines(light.uLight)
   let before = 0,
     after = 0
   for (const { name, position, index, input, layer } of shapes) {
@@ -187,7 +161,6 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   // Keep the inspection lines in the same transform and visibility pass
   // when the user starts a move with Wireframe selected.
   focal.add(outline)
-  const pivotPoint = new Vector3(...subject.center)
   const trees = new Group()
   if (specimens) specimens.add(trees, { ...light, uIrradiance: images[0] })
   else {
@@ -200,7 +173,6 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   }
   group.add(trees, lines)
   const camera = new PerspectiveCamera()
-  const garden = new PerspectiveCamera()
   const angle = (frame[1] - frame[0]) / (frame[3] - frame[2])
   const size = shapes[0].position
   const z: number[] = []
@@ -218,7 +190,6 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   let version = 0
   function surface(visible: number, low: boolean, time: number, direct: boolean) {
     lines.visible = outline.visible = visible > 0.002
-    wire.uniforms.uAmount.value = visible
     light.uLight.value = 1 - visible
     light.uTime.value = time
     light.uDirect.value = direct
@@ -232,7 +203,6 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     group,
     subject,
     focal,
-    garden,
     shapes,
     frame,
     camera,
@@ -255,23 +225,10 @@ export async function loadView(id: string, quality: Quality = 'preview') {
       }
       return false
     },
-    separate(enabled: boolean) {
-      focal.visible = !enabled
-    },
-    isolate(enabled: boolean) {
-      light.uDirect.value = enabled
-    },
-    place(motion: Motion, diagnostic: number, low: boolean, split: boolean) {
-      const distance = travel(camera, id, frame, subject, motion)
-      mist.value = 1 - ramp(0.028, 0.137, Math.abs(motion.phase))
-      if (id === '08') {
-        focal.rotation.z = leafTurn(id, motion.phase)
-        focal.position.copy(pivotPoint).applyQuaternion(focal.quaternion).negate().add(pivotPoint)
-        focal.updateMatrixWorld()
-      }
+    place(motion: Motion, diagnostic: number, low: boolean) {
+      const distance = wideView(camera, id, frame, motion)
       surface(diagnostic, low, motion.time, false)
-      light.uFocus.value = split ? travel(garden, id, frame, subject, motion, true) : distance
-      if (split) sky.position.copy(garden.position)
+      light.uFocus.value = distance
       return distance
     },
     async focus(low = false) {
