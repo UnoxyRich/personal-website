@@ -544,6 +544,10 @@ try {
     'source',
     'space',
     'views/acer',
+    ...['blender', 'unreal', 'unity'].flatMap((name) => [
+      'imports/' + name + '-source',
+      'imports/' + name + '-optimized',
+    ]),
     ...ids.slice(1).map((id) => 'views/' + id),
   ]
   assert.deepEqual(
