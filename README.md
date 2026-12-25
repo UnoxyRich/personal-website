@@ -46,6 +46,10 @@ Both variants were imported in Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000
 
 [Editor checks](tools/engines/README.md) describes the scratch projects, unit and coordinate checks, and how to regenerate [the measurements](public/koyo/imports.json). The viewer lights the imported triangles with a WebGL material to keep the comparison consistent. The workflow demonstrates FBX exchange and geometry validation. It makes no claim of editor plug-ins or native frame times.
 
+## Measured GPU time
+
+On an Apple M4 Max, one 1920 × 1080 Metal pass containing 64 instanced lanterns took 0.320 ms at the median for the source and 0.106 ms for the optimized geometry. Across 2,160 matched pairs the reduction was 66.7% using unrounded medians. The 95th percentiles were close at 0.440 and 0.442 ms. This result describes one deliberately geometry-heavy workload. It does not predict a frame rate on a lower-end GPU, in a game engine or in the browser. [Raw samples](public/koyo/metal.json) and [reproduction steps](tools/engines/README.md#separate-gpu-timing-experiment) are included.
+
 ## Source and rendering
 
 The route uses `03 → 07 → 05 → 06 → 01 → 04 → 02 → 08 → 09`. The opening and the lantern inspection both use the camera space of `03.blend`. The supplied artwork is the starting material. The optimization experiment is specific to the lantern.
