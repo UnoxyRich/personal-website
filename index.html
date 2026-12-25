@@ -6,19 +6,20 @@
     <meta name="theme-color" content="#101113" />
     <meta
       name="description"
-      content="Explore Koyo in real time. UnoxyRich uses AI to model, light and refine realistic 3D environments for games."
+      content="UnoxyRich uses AI to optimize 3D rendering for games. Explore Kōyō and compare meshes tested in Blender, Unreal Engine and Unity."
     />
-    <meta property="og:title" content="Koyo — UnoxyRich" />
+    <meta property="og:title" content="UnoxyRich — 3D rendering optimization for games" />
     <meta
       property="og:description"
-      content="Explore nine 3D game scenes. See how UnoxyRich tuned a 9,864-triangle lantern with AI and measured its silhouette across 72 views."
+      content="Explore Kōyō in 3D. See how a game asset kept 99.58% mean silhouette overlap with 75.9% fewer triangles in Blender, Unreal Engine and Unity."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
-    <title>Koyo — UnoxyRich · AI for 3D game environments</title>
+    <link rel="stylesheet" href="./src/workflow.css" />
+    <title>UnoxyRich · 3D rendering optimization for games — Kōyō</title>
   </head>
   <body>
     <div class="stage" id="stage" aria-hidden="true"></div>
@@ -32,6 +33,9 @@
         UnoxyRich
       </a>
       <div class="interactive header-tools">
+        <button id="workflow-open" data-workflow aria-haspopup="dialog" aria-controls="workflow">
+          Workflow
+        </button>
         <button
           id="scenes-open"
           aria-haspopup="dialog"
@@ -63,21 +67,36 @@
         <div class="title">
           <h1 aria-label="Kōyō">Kōyō</h1>
         </div>
-        <p>We use AI to design realistic 3D environments for games.</p>
+        <p>We use AI to optimize 3D rendering for games.</p>
+        <div class="interactive pipeline" role="group" aria-label="Compare imported 3D geometry">
+          <button data-workflow="blender" aria-haspopup="dialog" aria-controls="workflow">Blender</button>
+          <i></i>
+          <button data-workflow="unreal" aria-haspopup="dialog" aria-controls="workflow">
+            Unreal Engine
+          </button>
+          <i></i>
+          <button data-workflow="unity" aria-haspopup="dialog" aria-controls="workflow">
+            Unity
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
+          </button>
+        </div>
+        <a class="workflow-fallback" href="./koyo/imports.json" download="Koyo-import-checks.json"
+          >Blender, Unreal Engine and Unity test results ↓</a
+        >
       </section>
       <section id="assembly" class="passage" aria-labelledby="result-heading">
         <div class="findings">
-          <span class="chapter">Kōyō <i></i> Lantern study</span>
+          <span class="chapter">Kōyō <i></i> Mesh optimization</span>
           <h2 id="result-heading">75.9% fewer <em>triangles</em></h2>
           <p class="totals">40,928 <span>→</span> 9,864 <b>·</b> 76 parts</p>
           <p>
-            We cut each link from 880 triangles to 192. A Gaussian process helped us test 64 shapes from 144
-            angles. The lantern kept <strong>99.58% silhouette overlap</strong> across 72 new views.
+            We cut each chain link from 880 triangles to 192. AI helped us choose from 64 shapes. The lantern
+            kept <strong>99.58% mean silhouette overlap</strong> across 72 views.
           </p>
           <h3>On low-end GPUs</h3>
           <p>
-            Each lamp saves 31,064 triangles. Low power halves the triangles in 63,801 leaves and caps the
-            frame at 0.92 megapixels.
+            Each lamp saves 31,064 triangles per pass. Low power halves the opening garden’s leaf triangles
+            and caps the frame at 0.92 megapixels.
           </p>
           <div class="study-links interactive">
             <button class="action audit-open" aria-haspopup="dialog" aria-controls="audit">
@@ -157,6 +176,50 @@
       </div>
     </footer>
 
+    <dialog id="workflow" aria-labelledby="workflow-title">
+      <div class="index-head">
+        <span>UnoxyRich &nbsp; / &nbsp; Rendering workflow</span>
+        <button class="close" id="workflow-close" aria-label="Close workflow" autofocus>
+          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
+        </button>
+      </div>
+      <div class="method-layout">
+        <article class="method-copy">
+          <span class="chapter">Kōyō <i></i> Geometry test</span>
+          <h2 id="workflow-title">Optimize for <br />the player.</h2>
+          <p>
+            On lower-end GPUs, every triangle counts. In Kōyō, AI helped us refine the chain links. We also
+            simplified the paper panels, roof and base. Each lamp now uses
+            <strong>31,064 fewer triangles</strong> per pass.
+          </p>
+          <div class="tools" role="group" aria-label="Imported mesh">
+            <button data-editor="blender" aria-pressed="true">Blender</button>
+            <button data-editor="unreal" aria-pressed="false">Unreal Engine</button>
+            <button data-editor="unity" aria-pressed="false">Unity</button>
+          </div>
+          <div class="method-result" aria-live="polite" aria-atomic="true">
+            <h3 id="method-version"></h3>
+            <p id="method-detail"></p>
+          </div>
+          <a class="method-data" href="./koyo/imports.json" download="Koyo-import-checks.json">
+            Download all 216 measurements
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg>
+          </a>
+          <p class="method-note">Geometry test only. Frame times vary by game and GPU.</p>
+        </article>
+        <figure class="method-model">
+          <div class="editor-stage" role="group" aria-label="Interactive lantern geometry" tabindex="0"></div>
+          <output class="editor-status" role="status"></output>
+          <figcaption>
+            <div class="model-choice" role="group" aria-label="Compare triangle counts">
+              <button aria-pressed="false" data-geometry="source">Original <span>40,928</span></button>
+              <button aria-pressed="true" data-geometry="optimized">Optimized <span>9,864</span></button>
+            </div>
+            <p>WebGL preview &nbsp; / &nbsp; Triangles per lamp</p>
+          </figcaption>
+        </figure>
+      </div>
+    </dialog>
     <dialog id="index" aria-labelledby="index-title">
       <div class="index-head">
         <span id="index-title">Display settings</span>
@@ -228,9 +291,9 @@
           <details>
             <summary>How the model tuned the chain</summary>
             <p>
-              We started with 16 link shapes and measured each from 144 angles. A Gaussian process guided
-              the next 48 tests by predicting how wire thickness, loop size, facet rotation and sample
-              spacing would affect the silhouette.
+              We started with 16 link shapes and measured each from 144 angles. A Gaussian process guided the
+              next 48 tests by predicting how wire thickness, loop size, facet rotation and sample spacing
+              would affect the silhouette.
             </p>
             <p>
               On 72 separate views of the whole lantern, the untuned mesh missed or added 33,378 pixels. The

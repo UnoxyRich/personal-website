@@ -18,34 +18,34 @@ export const nameOf = (id: string) => sceneNames[Number(id) - 1]
 type SceneNote = { topic: string; detail: string }
 export const notes: Record<string, SceneNote> = {
   '07': {
-    topic: 'Silhouette fitting',
+    topic: 'AI mesh fitting',
     detail:
-      'A lamp has to read from across the garden. At the same triangle count, our AI-fitted chain cut silhouette errors by 25% across 72 views of the bronze lantern.',
+      'We tested the bronze lantern from 72 angles. At the same triangle count, the chain shape our AI selected reduced the number of misplaced silhouette pixels by 25%.',
   },
   '05': {
-    topic: 'Level of detail',
+    topic: 'Geometry budget',
     detail:
-      'A few steps change the outline of the railing. The distant ridge barely moves. We keep the rail in 3D and bake fine tile detail into the roof, freeing GPU time for moving characters.',
+      'The roof crest fills the screen as the camera passes. We keep its carved edges in 3D and bake fine detail into the distant tiles. That leaves more GPU time for nearby objects.',
   },
   '06': {
-    topic: 'Lighting',
+    topic: 'Baked lighting',
     detail:
-      'We bake the glow from the paper lamps into the pavilion in Blender. A phone can sample that light as the camera moves, without tracing a new set of rays for every tile.',
+      'In Blender, we bake the light from the paper lamps onto the pavilion. A phone can read that light from a texture as the camera moves, saving a lighting calculation on each tile.',
   },
   '01': {
     topic: 'Geometry compression',
     detail:
-      'We store positions as 16-bit values inside each object’s bounds. That halves the position data before transfer compression and helps the room load as the player approaches.',
+      'We store each vertex position relative to the object around it. Switching from 32 to 16 bits per coordinate halves the raw position data that has to travel with the room.',
   },
   '04': {
-    topic: 'Visibility',
+    topic: 'Visibility culling',
     detail:
-      'We cut geometry outside the camera’s travel and bake the garden with the screens hidden. When players move sideways, the lattice reveals the branches behind it.',
+      'We remove geometry the camera can never see. We keep the branches behind the screens because a step sideways reveals them through the lattice.',
   },
   '02': {
-    topic: 'Foliage',
+    topic: 'GPU instancing',
     detail:
-      'One maple leaf keeps its fine serrations up close. The other 2,531 share 44 meshes. Low power cuts leaf triangles by 74% while preserving the veins and motion.',
+      'One leaf keeps its serrated edge in close-up. The other 2,531 share 44 meshes. Low power cuts the leaf triangle count by 74% while keeping the veins and wind animation.',
   },
   '08': {
     topic: 'Pixel budget',
@@ -53,8 +53,8 @@ export const notes: Record<string, SceneNote> = {
       'Low power caps the main render at 921,600 pixels. That’s 56% fewer than 1080p. We keep the text sharp and spend less GPU time shading the canopy behind it.',
   },
   '09': {
-    topic: 'The player’s view',
+    topic: 'Game engine checks',
     detail:
-      'Our AI compares candidate meshes during development. Only the selected geometry ships. Players on integrated graphics can spend their frame budget on lighting and motion instead of running an AI model.',
+      'We imported both lantern meshes into Blender, Unreal Engine and Unity. The optimized lamp kept 99.58% mean silhouette overlap in each test. The AI runs during development, leaving the player’s GPU free to render the game.',
   },
 }

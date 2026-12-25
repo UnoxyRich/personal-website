@@ -33,8 +33,8 @@ export function unpack(buffer: ArrayBuffer): Lantern {
   return { view: header.view, parts }
 }
 
-export async function read(name: string) {
-  const response = await fetch(import.meta.env.BASE_URL + 'koyo/' + name + '.kyo')
+export async function read(name: string, signal?: AbortSignal) {
+  const response = await fetch(import.meta.env.BASE_URL + 'koyo/' + name + '.kyo', { signal })
   if (!response.ok || !response.body) throw new Error('Missing Koyo data ' + name)
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }

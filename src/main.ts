@@ -17,6 +17,8 @@ const scenes = $<HTMLDialogElement>('#scenes')
 const partButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-part]'))
 const playback = $<HTMLButtonElement>('#cycle')
 const audit = $<HTMLDialogElement>('#audit')
+const workflow = $<HTMLDialogElement>('#workflow')
+const overlay = () => scenes.open || audit.open || workflow.open
 const compare = $<HTMLButtonElement>('#compare')
 const advance = $('#advance')
 const motion = $('#motion')
@@ -86,8 +88,7 @@ function step(direction: number) {
 }
 
 function controls() {
-  const enabled = () =>
-    !!engine && !menu.open && !scenes.open && !audit.open && !suspended && body.classList.contains('ready')
+  const enabled = () => !!engine && !menu.open && !overlay() && !suspended && body.classList.contains('ready')
   let startX = 0,
     startY = 0,
     startAngle = 0,
@@ -129,9 +130,24 @@ function controls() {
     if (k === 'Home' || k === 'End') go(k === 'Home' ? 0 : lastStop)
     else step(k === 'PageUp' || k === 'ArrowUp' || (k === ' ' && event.shiftKey) ? -1 : 1)
   })
+  // A swipe may start on an editor link. Keep true taps clickable while
+  // letting the same vertical gesture advance the camera across the hero.
+  let slidOnLink = false
+  addEventListener(
+    'click',
+    (e) => {
+      if (slidOnLink && e.detail && (e.target as Element)?.closest('.pipeline')) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    },
+    true,
+  )
   addEventListener('pointerdown', (e) => {
-    if (!enabled() || !e.isPrimary || e.button !== 0 || (e.target as Element)?.closest('a,button,dialog'))
-      return
+    if (!enabled() || !e.isPrimary || e.button !== 0) return
+    slidOnLink = false
+    const element = e.target as Element
+    if (element.closest('a,button,dialog') && !element.closest('.pipeline')) return
     pointer = e.pointerId
     engine?.flight.retry()
     startX = e.clientX
@@ -148,6 +164,7 @@ function controls() {
     if (!axis) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return
       axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      slidOnLink = true
     }
     if (axis === 'x') {
       if (current <= 0.6) return
@@ -220,7 +237,8 @@ function resize() {
   const stillAtOldOffset = Math.abs(scrollY - Math.min(before * target, length * lastStop)) < 2
   if (stillAtOldOffset && Math.abs(length / before - 1) > 0.065) scrollTo(0, Math.round(length * target))
   target = readPosition()
-  if (!scenes.open) engine?.resize(stage.clientWidth, stage.clientHeight, queries.portrait.matches)
+  if (!scenes.open && !workflow.open)
+    engine?.resize(stage.clientWidth, stage.clientHeight, queries.portrait.matches)
   if (menu.open) updatePower()
   wake()
 }
@@ -291,6 +309,27 @@ function setup() {
   path.sync(current)
   scrollTo(0, Math.round(length * target))
   controls()
+  let visit = 0
+  document.querySelectorAll<HTMLButtonElement>('[data-workflow]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!engine || overlay() || suspended) return
+      const id = ++visit
+      workflow.showModal()
+      workflow.scrollTop = 0
+      $('.editor-status').textContent = 'Loading imported mesh…'
+      try {
+        const { openWorkflow } = await import('./scene/workflow.ts')
+        if (workflow.open && visit === id)
+          openWorkflow(workflow, engine, () => reduced, button.dataset.workflow)
+      } catch (error) {
+        if (!workflow.open || visit !== id) return
+        console.error(error)
+        $('.editor-status').textContent = 'Unable to load the viewer. Close and reopen to retry.'
+      }
+    })
+  })
+  $('#workflow-close').addEventListener('click', () => workflow.close())
+  workflow.addEventListener('close', wake)
   $('#scenes-open').addEventListener('click', async () => {
     if (!engine || scenes.open) return
     scenes.showModal()
@@ -326,7 +365,7 @@ function setup() {
     button.addEventListener('click', () => selectPart(selected === i ? -1 : i)),
   )
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.open && !scenes.open && !audit.open) selectPart(-1)
+    if (e.key === 'Escape' && !menu.open && !overlay()) selectPart(-1)
   })
   $('.brand').addEventListener('click', (e) => {
     if (!body.classList.contains('playing')) return
@@ -362,7 +401,7 @@ function setup() {
   addEventListener(
     'scroll',
     () => {
-      if (suspended || scenes.open) return
+      if (suspended || overlay()) return
       if (sent >= 0 && Math.abs(scrollY - sent) <= 1) {
         sent = -1
         return
@@ -377,7 +416,7 @@ function setup() {
   addEventListener('resize', resize)
   document.addEventListener('visibilitychange', wake)
   addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || menu.open || scenes.open || audit.open || path.held) return
+    if (e.pointerType !== 'mouse' || menu.open || overlay() || path.held) return
     body.classList.toggle(
       'over-lamp',
       current < 0.012 && !!engine?.hitsLamp(e.clientX / innerWidth, e.clientY / innerHeight),
@@ -396,13 +435,12 @@ function setup() {
 }
 
 function wake() {
-  if (!cycle && engine && !suspended && !document.hidden && !scenes.open && !audit.open)
-    cycle = requestAnimationFrame(render)
+  if (!cycle && engine && !suspended && !document.hidden && !overlay()) cycle = requestAnimationFrame(render)
 }
 
 function render(now: number) {
   cycle = 0
-  if (!engine || suspended || document.hidden || scenes.open || audit.open) return
+  if (!engine || suspended || document.hidden || overlay()) return
   const delta = Math.min(0.06, (now - last) / 1000)
   last = now
   const follow = (source: number, end: number, speed: number) =>
@@ -562,6 +600,7 @@ function showText() {
   if (menu.open) menu.close()
   if (audit.open) audit.close()
   if (scenes.open) scenes.close()
+  if (workflow.open) workflow.close()
   body.classList.remove('playing', 'ready', 'inspecting', 'orbiting')
   for (const passage of passages) {
     passage.inert = false

@@ -1,6 +1,6 @@
 # UnoxyRich · Kōyō
 
-An interactive study of how AI-assisted geometry fitting can bring detailed environments to games with limited GPU budgets. The opening camera moves from the reflected title in Blue Hour to a hanging lantern. The five annotations show what changed across its 76 parts. The rest of the tour follows the light through all nine supplied Blender projects.
+UnoxyRich optimizes 3D rendering for games. Kōyō is a working example of how AI-assisted mesh fitting, baked lighting and adaptive rendering can reduce the work a detailed game environment asks of a GPU. The opening camera moves from the reflected title in Blue Hour to a hanging lantern. The five annotations show what changed across its 76 parts. The rest of the tour follows the light through all nine supplied Blender projects.
 
 ## Run locally
 
@@ -15,6 +15,7 @@ Open the address printed by Vite. Click the distant lamp, scroll one notch, swip
 
 - The inspection cycles between the lit surface and its triangle mesh. Select a label to frame that part. **Show source** exchanges the fitted mesh for the original at the same angle.
 - **View 72 tests** compares the fitted lamp with an equal-cost control. Rotate the projection, magnify the chain, inspect the worst view or download the measurements.
+- **Workflow** opens a live comparison of both lantern meshes after FBX import in Blender, Unreal Engine and Unity. The three names on the opening screen lead directly to each editor’s result. Switch between the original and optimized meshes without moving the camera. The viewer uses the current WebGL context and loads the requested mesh on demand.
 - **Scenes** opens all nine numbered scenes in a shared WebGL context. The number keys select the corresponding Blender files. Escape steps back to the grid, then returns to the same point on the main route.
 - **Low power** reduces leaf geometry, texture sizes in the garden and sample counts. The main viewport is capped at 921,600 rendered pixels. Compact devices and browsers requesting data savings start in this mode. Sustained slow frames first lower resolution and then switch to low-power geometry unless the visitor has already chosen a mode.
 - **Reduce motion** follows the system preference by default. It removes camera interpolation, ambient motion and automatic cycling. Browsers without WebGL 2 or JavaScript retain a readable introduction, lamp study and measurement download.
@@ -38,6 +39,12 @@ The 75.9% triangle reduction comes from resampling 18 chain links and six paper 
 - Overlap is intersection divided by union per view. The reported mean averages 72 ratios. Total symmetric difference falls from 33,378 pixels to 25,032 across those views, a 25.0% reduction. `public/koyo/measurements.json` contains both sets of measurements, candidate losses and per-part counts.
 
 These results measure geometry, compressed mesh payload and orthographic silhouettes. They do not measure material fidelity, total page size, game frame time or generalization to other objects. Dynamic scene-wide allocation is the open research question.
+
+## Blender, Unreal Engine and Unity
+
+Both variants were imported in Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1. Each editor returned the expected 40,928 and 9,864 triangles. Testing the recovered positions at 72 angles per editor gave 99.58% mean silhouette overlap in each case. The 216 comparisons repeat the same views to check the transfer. They cover one object.
+
+[Editor checks](tools/engines/README.md) describes the scratch projects, unit and coordinate checks, and how to regenerate [the measurements](public/koyo/imports.json). The viewer lights the imported triangles with a WebGL material to keep the comparison consistent. The workflow demonstrates FBX exchange and geometry validation. It makes no claim of editor plug-ins or native frame times.
 
 ## Source and rendering
 

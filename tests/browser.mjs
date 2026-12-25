@@ -525,6 +525,100 @@ async function adaptive() {
   await page.close()
   console.log('Data saver, slow-frame response and manual power override passed')
 }
+async function workflow() {
+  const page = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+  const dialog = page.locator('#workflow')
+  const stage = page.locator('.editor-stage')
+  const report = JSON.parse(readFileSync('dist/koyo/imports.json', 'utf8'))
+  const imported = () =>
+    page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .filter((r) => r.name.includes('/koyo/imports'))
+        .map((r) => r.name.split('/').pop()),
+    )
+  assert.deepEqual(await imported(), [])
+  assert.match(await page.locator('#opening p').textContent(), /AI.*optimize 3D rendering for games/)
+  await page.locator('[data-workflow="unreal"]').click()
+  async function shown(editor, variant) {
+    const name = editor.name
+    await page.waitForSelector('#workflow[open] .editor-stage[aria-busy="false"] canvas')
+    assert.equal(await page.locator('#method-version').textContent(), name + ' ' + editor.version)
+    assert.match(await page.locator('#method-detail').textContent(), /99\.58% across 72 views/)
+    assert.equal(await dialog.locator('[data-editor][aria-pressed=true]').textContent(), name)
+    assert.equal(
+      await dialog.locator('[data-geometry][aria-pressed=true]').getAttribute('data-geometry'),
+      variant,
+    )
+    assert.match(await stage.getAttribute('aria-label'), new RegExp(name))
+    assert.equal(await page.locator('canvas').count(), 1)
+    await wait(100)
+    return pixels(page, await stage.boundingBox())
+  }
+  const first = await shown(report.results[1], 'optimized')
+  assert.deepEqual((await imported()).sort(), ['imports.json', 'unreal-optimized.kyo'])
+  for (const [i, id] of ['blender', 'unreal', 'unity'].entries()) {
+    const result = report.results[i]
+    await page.locator('[data-editor="' + id + '"]').click()
+    const opt = await shown(result, 'optimized')
+    assert.ok(change(first, opt) < 0.005, 'Imported views should agree at a fixed camera')
+    await page.locator('[data-geometry="source"]').click()
+    const original = await shown(result, 'source')
+    assert.ok(change(opt, original) > 0.012, 'Source should visibly change triangle density')
+    await page.locator('[data-geometry="optimized"]').click()
+    const again = await shown(result, 'optimized')
+    // Chromium may composite the gradient mask one intensity level apart.
+    assert.equal(again.length, opt.length)
+    assert.ok(
+      opt.every((value, i) => Math.abs(again[i] - value) <= 2),
+      'The comparison camera moved',
+    )
+  }
+  assert.equal(new Set(await imported()).size, 7)
+  const box = await stage.boundingBox()
+  const start = await pixels(page, box)
+  await stage.press('ArrowRight')
+  await wait(90)
+  const rotated = await pixels(page, box)
+  assert.ok(change(start, rotated) > 0.02)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.76, box.y + box.height * 0.7, { steps: 6 })
+  await page.mouse.up()
+  assert.ok(change(rotated, await pixels(page, box)) > 0.035)
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.method-data').click()])
+  assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')), report)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#stage canvas')
+  await chapter(page, 0)
+  await jump(page, 4)
+  await chapter(page, 4)
+  await page.locator('#workflow-open').click()
+  await shown(report.results[0], 'optimized')
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [768, 1024],
+    [844, 390],
+    [390, 844],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await wait(100)
+    const bounds = await dialog.evaluate((d) => [
+      d.scrollWidth - d.clientWidth,
+      d.scrollHeight - d.clientHeight,
+    ])
+    assert.equal(bounds[0], 0, 'Workflow must not clip at ' + width)
+    if (width !== 320) assert.equal(bounds[1], 0, 'Unexpected vertical overflow at ' + width + '×' + height)
+    assert.ok(await stage.isVisible())
+  }
+  await page.locator('#workflow-close').click()
+  await page.waitForSelector('#stage canvas')
+  await chapter(page, 4)
+  await page.close()
+  console.log('All six imported meshes, camera controls, report, layouts and chapter return passed')
+}
 async function fallback() {
   const page = await open({ viewport: { width: 390, height: 844 } }, true)
   assert.equal(await page.locator('canvas').count(), 0)
@@ -560,7 +654,7 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?|drag to orbit/i,
   )
   const only = process.env.CHECK
-  for (const run of [desktop, recovery, morphs, mobile, delayed, adaptive, fallback])
+  for (const run of [desktop, recovery, morphs, mobile, delayed, adaptive, workflow, fallback])
     if (!only || only.includes(run.name)) await run()
   assert.deepEqual(issues, [])
   console.log('Browser checks passed. All requests were local.')

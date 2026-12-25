@@ -142,16 +142,33 @@ export class Theatre {
     this.frame.add(this.screen)
   }
 
+  // The tour, the scene selector and the imported mesh comparison take
+  // turns using one canvas. Short-lived inspections never allocate another
+  // context or change the output resolution of the camera on return.
+  lendCanvas(host: HTMLElement) {
+    const renderer = this.renderer
+    const parent = renderer.domElement.parentElement!
+    host.append(renderer.domElement)
+    renderer.setRenderTarget(null)
+    return {
+      renderer,
+      washi: this.uniforms.uWashi,
+      release: () => {
+        renderer.setScissorTest(false)
+        renderer.setClearColor(0x000000)
+        parent.append(renderer.domElement)
+        this.resize(parent.clientWidth, parent.clientHeight, matchMedia('(max-aspect-ratio: 11/10)').matches)
+      },
+    }
+  }
   // The nine views share the existing WebGL context. Reuse the real
   // lantern set in tile 03, with the text and final grade turned off.
   gallery(host: HTMLElement) {
-    const renderer = this.renderer
-    const parent = renderer.domElement.parentElement!
+    const { renderer, release } = this.lendCanvas(host)
     const u = this.uniforms
     const eye = new PerspectiveCamera(0, 4272 / 2880, 0.02, 80)
     const rail = new Rail(this.rail.view)
     rail.resize(4272 / 2880, false)
-    host.append(renderer.domElement)
     renderer.setScissorTest(true)
     const selected = u.uSelected.value
     u.uSelected.value = -1
@@ -174,12 +191,9 @@ export class Theatre {
         this.rail.title.copy(titleValues)
       },
       release: () => {
-        renderer.setScissorTest(false)
-        renderer.setClearColor(0x000000)
-        parent.append(renderer.domElement)
         u.uSelected.value = selected
         u.uDirect.value = false
-        this.resize(parent.clientWidth, parent.clientHeight, matchMedia('(max-aspect-ratio: 11/10)').matches)
+        release()
       },
     }
   }
