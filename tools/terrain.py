@@ -75,7 +75,7 @@ spec = {
     ],
 }
 names = {slot: (name, budget) for slot, name, budget in spec[key]}
-limits = {"bark": 26000, "twig": 22000, "spray": 19000, "room": 25000, "object": 11000}
+limits = {"bark": 26000, "twig": 22000, "spray": 19000, "room": 25000, "object": 11000, "steam": 1200}
 limits.update({name: budget for _, name, budget in spec[key]})
 understory = {
     "hamamelis": 26000,
@@ -215,8 +215,8 @@ def simplify_input(slot, layer, name, mat):
         return None
     if key == "09" and ("haircap moss" in name or "sporophytes" in mat):
         return None
-    if key == "04" and "tea" in name and "steam" in mat:
-        return None
+    if key == "04" and "steam" in mat:
+        return "steam"
     if "shower" in name and "drop" in name:
         return None
     return names.get(slot, (layer,))[0]

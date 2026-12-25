@@ -9,6 +9,7 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector4,
   WebGLRenderTarget,
   type PerspectiveCamera,
   type WebGLRenderer,
@@ -18,6 +19,13 @@ import morphFragment from './glsl/morph.frag?raw'
 import flatVertex from './glsl/post.vert?raw'
 import lightFragment from './glsl/journey.frag?raw'
 export type Eye = { camera: PerspectiveCamera; distance: number; model?: Matrix4 }
+
+// Coefficients of the off-axis frustum, for lighting in camera metres.
+// Keep the centre shift on portrait screens and on the opening lamp.
+function setFrustum(value: Vector4, eye: Eye) {
+  const p = eye.camera.projectionMatrix.elements
+  value.set(1 / p[0], 1 / p[5], p[8] / p[0], p[9] / p[5])
+}
 
 // The background goes through the lens separately. During a handoff each
 // scene omits its subject, and just one interpolated silhouette is in focus.
@@ -38,6 +46,8 @@ export class Crossing {
     uTo: { value: this.destination.texture },
     uLeft: { value: new Matrix4() },
     uRight: { value: new Matrix4() },
+    uLensA: { value: new Vector4() },
+    uLensB: { value: new Vector4() },
     uSingle: { value: false },
     uLow: { value: false },
     uIris: { value: new Vector2() },
@@ -112,6 +122,8 @@ export class Crossing {
     u.uRight.value.multiplyMatrices(to.camera.projectionMatrix, to.camera.matrixWorldInverse)
     if (from.model) u.uLeft.value.multiply(from.model)
     if (to.model) u.uRight.value.multiply(to.model)
+    setFrustum(u.uLensA.value, from)
+    setFrustum(u.uLensB.value, to)
     u.uScale.value.set(1 / from.distance, 1 / to.distance)
     u.uSingle.value = false
     u.uIris.value.set(iris[step], iris[step + 1])

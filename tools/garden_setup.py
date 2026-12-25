@@ -58,6 +58,11 @@ def contents():
             seen.add(obj.name)
             name = obj.name.lower()
             mat = obj.material_slots[0].name if len(obj.material_slots) else ""
+            # The tea has its own translucent material. Keep all three
+            # volumes out of the room bake so their curls can move freely.
+            if key == "04" and "traces of steam" in mat.lower():
+                yield slot, "object", obj, mat
+                continue
             # Volume containers and transparent optics are never opaque meshes.
             if (
                 re.search(

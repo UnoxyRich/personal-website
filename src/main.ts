@@ -530,6 +530,9 @@ function render(now: number) {
     angle -= fullTurns
   }
   angle = follow(angle, angleTarget, 18)
+  // A manual orbit belongs to the held shot. Ease its contribution out
+  // before the next chapter takes over, even when the user reverses.
+  const orbit = Math.sin(angle) * (1 - ramp(0.055, 0.43, Math.abs(p - Math.round(p))))
   try {
     if (!reduced && engine.measure(delta)) updatePower()
     engine.orbit(angle * (1 - ramp(1.02, 1.456, p)))
@@ -541,7 +544,7 @@ function render(now: number) {
       tiltY * parallax,
       menu.open ? 0 : frame.copy[0],
       p,
-      (reduced ? 0 : tiltX) + Math.sin(angle) * ramp(1.51, 1.9, p) * 1.25,
+      (reduced ? 0 : tiltX) + orbit * ramp(1.51, 1.9, p) * 1.25,
       reduced ? 0 : tiltY,
     )
   } catch (error) {

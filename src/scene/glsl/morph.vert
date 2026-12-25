@@ -2,6 +2,8 @@ attribute vec3 destination;
 uniform mat4 uLeft;
 uniform mat4 uRight;
 uniform vec2 uScale;
+uniform vec4 uLensA;
+uniform vec4 uLensB;
 uniform float uStep;
 uniform float uPair;
 varying vec2 sourceUv;
@@ -30,6 +32,9 @@ void main(){
   float reach=4.*s*(1.-s);
   p.z*=1.-.083*reach;
   p.y+=reach*.032;
-  positionEye=p;
+  // Reconstruct eye-space lengths. Clip-space normals would give flat
+  // facets and stretch the reflections with the window aspect ratio.
+  vec4 lens=mix(uLensA,uLensB,s);
+  positionEye=vec3(p.xy*lens.xy+p.z*lens.zw,-p.z);
   gl_Position=vec4(p.xy,p.z*1.0002-.020002,p.z);
 }
