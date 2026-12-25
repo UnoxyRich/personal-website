@@ -4,13 +4,13 @@ uniform sampler2D uMap;
 #endif
 #ifdef FOCAL
 #include <patina>
+varying vec3 localEye;
 #endif
 uniform vec4 uFrame;
 uniform float uLight;
 uniform bool uDirect;
 uniform bool uLow;
-uniform vec4 uScan;
-#include <trace>
+#include <focus>
 varying vec3 surface;
 float pattern(vec3 p){
   p=fract(p*.1027);
@@ -32,7 +32,11 @@ void main(){
     gl_FragColor=vec4(color,uDirect?1.:0.);
   #else
     vec3 normal=normalize(cross(dFdx(surface),dFdy(surface)));
-    vec3 E=normalize(cameraPosition-surface);
+    #ifdef FOCAL
+      vec3 E=normalize(localEye-surface);
+    #else
+      vec3 E=normalize(cameraPosition-surface);
+    #endif
     float facing=abs(dot(E,normal));
     float key=dot(normal,normalize(vec3(-.55,.61,.56)));
     float shine=pow(abs(dot(normal,normalize(E+vec3(-.25,.86,-.23)))),24.);
@@ -74,7 +78,7 @@ void main(){
     #endif
     float grey=dot(color,vec3(.33,.56,.11));
     vec3 graphite=vec3(.13,.155,.185)*(.25+grey+.128*key+.23*edge);
-    float mask=nearness(uScan.w);
+    float mask=nearness();
     gl_FragColor=vec4(mix(graphite,color,uLight),uDirect?1.:mask);
   #endif
 }

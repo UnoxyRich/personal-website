@@ -8,7 +8,7 @@ import {
   ShaderMaterial,
 } from 'three'
 import nightfall from './glsl/nightfall.glsl?raw'
-import trace from './glsl/trace.glsl?raw'
+import focusDepth from './glsl/focus.glsl?raw'
 import leafVert from './glsl/leaf.vert?raw'
 import leafFrag from './glsl/leaf.frag?raw'
 import type { Grove } from './space.ts'
@@ -101,7 +101,9 @@ export function addGrove(group: Group, plants: Grove[], light: FoliageLight, id:
     const material = new ShaderMaterial({
       uniforms: { ...light, uScale: { value: scale } },
       vertexShader: leafVert,
-      fragmentShader: leafFrag.replace('#include <trace>', trace).replace('#include <nightfall>', nightfall),
+      fragmentShader: leafFrag
+        .replace('#include <focus>', focusDepth)
+        .replace('#include <nightfall>', nightfall),
       defines: {
         ...(id === '03' ? { OPENING: 1 } : {}),
         ...(broad ? { MAPLE: 1 } : {}),

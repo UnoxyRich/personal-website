@@ -470,7 +470,7 @@ function render(now: number) {
     updateTotals(stop)
   }
   if (stop > 1) {
-    const reveal = 1 - ramp(0.052, 0.363, Math.abs(p - stop))
+    const reveal = 1 - ramp(0.014, 0.208, Math.abs(p - stop))
     field.style.opacity = String(reveal)
     field.inert = reveal < 0.25
   }

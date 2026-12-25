@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   DoubleSide,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
   OrthographicCamera,
@@ -12,27 +13,29 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three'
-import trace from './glsl/trace.glsl?raw'
 import morphVertex from './glsl/morph.vert?raw'
 import morphFragment from './glsl/morph.frag?raw'
 import flatVertex from './glsl/post.vert?raw'
 import lightFragment from './glsl/journey.frag?raw'
-export type Eye = { camera: PerspectiveCamera; distance: number }
-// Both cameras use the same lens shader. A held shot draws only the
-// active view and one resolve, with no second world or geometry overlay.
+export type Eye = { camera: PerspectiveCamera; distance: number; model?: Matrix4 }
+
+// The background goes through the lens separately. During a handoff each
+// scene omits its subject, and just one interpolated silhouette is in focus.
 const iris = [0, 0, 0.008, 0.006, 0.006, 0.007, 0.008, 0.118, 0.013, 0.008]
+const film = () => new WebGLRenderTarget(1, 1, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
 export class Crossing {
-  from = new WebGLRenderTarget(1, 1)
-  to = new WebGLRenderTarget(1, 1)
-  bronze = new WebGLRenderTarget(1, 1)
-  paper = new WebGLRenderTarget(1, 1)
+  from = film()
+  to = film()
+  source = new WebGLRenderTarget(1, 1)
+  destination = new WebGLRenderTarget(1, 1)
   private stage = new Scene()
   private lens = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  private primed = false
   private uniforms = {
     uBackgroundA: { value: this.from.texture },
     uBackgroundB: { value: this.to.texture },
-    uFrom: { value: this.bronze.texture },
-    uTo: { value: this.paper.texture },
+    uFrom: { value: this.source.texture },
+    uTo: { value: this.destination.texture },
     uLeft: { value: new Matrix4() },
     uRight: { value: new Matrix4() },
     uSingle: { value: false },
@@ -40,9 +43,9 @@ export class Crossing {
     uIris: { value: new Vector2() },
     uTexel: { value: new Vector2() },
     uScale: { value: new Vector2() },
-    uSweep: { value: new Vector2() },
     uStep: { value: 0 },
-    uLamp: { value: false },
+    uPair: { value: 1 },
+    uRack: { value: 0 },
   }
   private mesh = new Mesh(
     new BufferGeometry(),
@@ -61,7 +64,7 @@ export class Crossing {
       new ShaderMaterial({
         uniforms: this.uniforms,
         vertexShader: flatVertex,
-        fragmentShader: lightFragment.replace('#include <trace>', trace),
+        fragmentShader: lightFragment,
         depthTest: false,
         depthWrite: false,
       }),
@@ -70,65 +73,53 @@ export class Crossing {
     this.stage.add(ambient, this.mesh)
   }
   prime(renderer: WebGLRenderer, loft: BufferGeometry) {
-    if (this.mesh.geometry === loft) return
+    if (this.primed) return
+    this.primed = true
     this.mesh.geometry = loft
     void renderer.compileAsync(this.stage, this.lens)
   }
-  releaseLamp() {
-    this.bronze.setSize(1, 1)
-    this.paper.setSize(1, 1)
+  release() {
+    for (const target of [this.from, this.to, this.source, this.destination]) target.setSize(1, 1)
   }
-  size(w: number, h: number, first: boolean, low: boolean) {
+  size(w: number, h: number, crossing: boolean, low: boolean) {
     this.uniforms.uLow.value = low
     this.uniforms.uTexel.value.set(1 / w, 1 / h)
-    if (first) {
-      this.bronze.setSize(w, h)
-      this.paper.setSize(w, h)
-    }
     this.from.setSize(w, h)
-    this.to.setSize(w, h)
+    if (crossing) {
+      this.source.setSize(w, h)
+      this.destination.setSize(w, h)
+      this.to.setSize(w, h)
+    }
   }
   resolve(renderer: WebGLRenderer, step: number) {
     this.uniforms.uSingle.value = true
-    this.uniforms.uLamp.value = false
     this.uniforms.uIris.value.set(iris[step], 0)
     this.mesh.visible = false
     renderer.setRenderTarget(null)
     renderer.render(this.stage, this.lens)
   }
-  direction(step: number) {
-    // The plane enters from a different direction as the rail banks.
-    const path = [
-      [0, 0],
-      [0, 0],
-      [-0.457, 0.137],
-      [0.246, 0.371],
-      [-0.461, -0.131],
-      [0.412, 0.103],
-      [-0.136, 0.438],
-      [0.43, -0.16],
-      [0.347, 0.238],
-    ]
-    return this.uniforms.uSweep.value.fromArray(path[step])
-  }
   draw(
     renderer: WebGLRenderer,
     from: Eye,
     to: Eye,
-    geo: BufferGeometry | undefined,
+    geo: BufferGeometry,
     t: number,
     step: number,
+    rack: number,
   ) {
     const u = this.uniforms
     u.uLeft.value.multiplyMatrices(from.camera.projectionMatrix, from.camera.matrixWorldInverse)
     u.uRight.value.multiplyMatrices(to.camera.projectionMatrix, to.camera.matrixWorldInverse)
+    if (from.model) u.uLeft.value.multiply(from.model)
+    if (to.model) u.uRight.value.multiply(to.model)
     u.uScale.value.set(1 / from.distance, 1 / to.distance)
     u.uSingle.value = false
     u.uIris.value.set(iris[step], iris[step + 1])
     u.uStep.value = t
-    u.uLamp.value = step === 1
-    this.mesh.visible = !!geo
-    if (geo) this.mesh.geometry = geo
+    u.uPair.value = step
+    u.uRack.value = rack
+    this.mesh.visible = t > 0.039 && t < 0.961
+    this.mesh.geometry = geo
     renderer.setRenderTarget(null)
     renderer.render(this.stage, this.lens)
   }

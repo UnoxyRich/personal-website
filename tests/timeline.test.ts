@@ -27,7 +27,7 @@ test('Camera motion retraces every position, with no abrupt jumps or doubled pas
   }
 })
 
-test('The material automatically sweeps to full wireframe and back without another scroll', () => {
+test('The material automatically cycles to full wireframe and back without another scroll', () => {
   assert.equal(finishAt(0), 1)
   assert.equal(finishAt(5.8), 0)
   assert.equal(finishAt(10.5), 1)

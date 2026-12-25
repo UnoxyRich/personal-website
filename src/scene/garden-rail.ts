@@ -1,138 +1,197 @@
 import { Euler, Quaternion, Vector3, type PerspectiveCamera } from 'three'
 import { clamp, mix, ramp } from '../timeline.ts'
+import { route } from '../tour.ts'
+import type { Subject } from './space.ts'
 
-// Film coordinates (from the top left) and optical depth, in metres in the
-// source .blend. A camera can arrive on the light, then turn to the eaves.
-export type Aim = [number, number, number]
-type CameraMark = {
-  in: Aim
-  out: Aim
-  frame: [number, number]
-  orbit: number
-  pull: number
-}
-export const cameras: Record<string, CameraMark> = {
-  '07': { in: [0.2, 0.36, 8.7], out: [0.668, 0.317, 26.56], frame: [0.24, 0.414], orbit: 1, pull: 0.49 },
-  '05': { in: [0.514, 0.525, 32.77], out: [0.64, 0.44, 20.4], frame: [0.51, 0.42], orbit: 1, pull: 0.19 },
-  '06': { in: [0.59, 0.49, 12.9], out: [0.608, 0.79, 11.89], frame: [0.59, 0.674], orbit: -1, pull: 0.24 },
-  '01': { in: [0.312, 0.808, 3.875], out: [0.57, 0.48, 4.29], frame: [0.393, 0.607], orbit: -1, pull: 0.39 },
-  '04': { in: [0.55, 0.44, 11.45], out: [0.555, 0.524, 13.8], frame: [0.535, 0.475], orbit: 1, pull: 0.14 },
-  '02': { in: [0.34, 0.43, 3.05], out: [0.62, 0.34, 2.91], frame: [0.4, 0.488], orbit: 1, pull: 0.27 },
-  '08': { in: [0.43, 0.53, 27.23], out: [0.672, 0.472, 26.3], frame: [0.54, 0.49], orbit: -1, pull: 0.31 },
-  '09': { in: [0.659, 0.431, 6.58], out: [0.47, 0.682, 6.99], frame: [0.65, 0.43], orbit: 1, pull: 0.32 },
-}
 export type Motion = { aspect: number; phase: number; x: number; y: number; time: number }
-const axis = new Euler(0, 0, 0, 'YXZ')
-const focus = new Vector3()
-const fitted = new Vector3()
-const aim = new Vector3()
-const ray = new Vector3()
-const registered = new Quaternion()
-
-// The crest and the square paper lamp reappear in two Blender files.
-// Record the same feature in both cameras, then register it in space as
-// the eye moves past. Move the camera on all three axes, leaving its lens
-// and the actual meshes fixed. The shared interval also runs in reverse.
-const match: Record<string, [number, number, number]> = {
-  '07': [1, 0.862, 0.487],
-  '05': [-1, 0.991, 0.487],
-  '06': [1, 0.615, 0.589],
-  '01': [-1, 0.983, 0.589],
+type Mark = {
+  // Native framing, resting focus and subject framing for landscape / portrait.
+  frame: [number, number]
+  aim: [number, number, number]
+  fill: [number, number]
+  bearing: number
+  rise: number
+  travel: number
+}
+const marks: Record<string, Mark> = {
+  '07': {
+    travel: 0.43,
+    frame: [0.24, 0.414],
+    aim: [0.237, 0.356, 10.1],
+    fill: [0.845, 1.17],
+    bearing: 0.15,
+    rise: 0.036,
+  },
+  '05': {
+    travel: 0.23,
+    frame: [0.51, 0.42],
+    aim: [0.574, 0.485, 26.8],
+    fill: [1.075, 0.854],
+    bearing: -0.24,
+    rise: 0.094,
+  },
+  '06': {
+    travel: 0.62,
+    frame: [0.59, 0.703],
+    aim: [0.6, 0.64, 12.4],
+    fill: [0.79, 1.27],
+    bearing: 0.02,
+    rise: 0.203,
+  },
+  '01': {
+    travel: 0.48,
+    frame: [0.393, 0.607],
+    aim: [0.44, 0.65, 4.1],
+    fill: [0.86, 1.17],
+    bearing: 0.112,
+    rise: 0.161,
+  },
+  '04': {
+    travel: 0.56,
+    frame: [0.628, 0.642],
+    aim: [0.67, 0.621, 6.3],
+    fill: [1.025, 0.91],
+    bearing: -0.1,
+    rise: 0.335,
+  },
+  '02': {
+    travel: 0.77,
+    frame: [0.4, 0.488],
+    aim: [0.48, 0.386, 2.99],
+    fill: [0.928, 0.92],
+    bearing: 0.032,
+    rise: 0.008,
+  },
+  '08': {
+    travel: 0.49,
+    frame: [0.54, 0.49],
+    aim: [0.552, 0.49, 26.8],
+    fill: [0.814, 0.817],
+    bearing: 0.25,
+    rise: -0.104,
+  },
+  '09': {
+    travel: 0.53,
+    frame: [0.65, 0.43],
+    aim: [0.565, 0.555, 6.8],
+    fill: [0.89, 0.839],
+    bearing: -0.278,
+    rise: -0.47,
+  },
 }
 
-// Constant focal length for the whole shot. Translate the eye along its
-// local axes, then orbit that physical point about a feature in the room.
-export function travel(eye: PerspectiveCamera, id: string, bounds: number[], m: Motion) {
-  const mark = cameras[id]
+// A different arc for each adjacent pair. Both sides use the same phase,
+// lens and projected pivot by the time any vertices move between them.
+const arcs = [0, 0.68, 0.811, -0.844, 0.916, -0.923, 0.827, -0.774, 0.922]
+const axis = new Euler(0, 0, 0, 'YXZ')
+const center = new Vector3()
+const ray = new Vector3()
+const aim = new Vector3()
+const orbit = new Quaternion()
+
+// The golden leaf points down in its native mesh. Turn about its own
+// centre in the breeze to keep the same seven veins on corresponding ribs.
+export function leafTurn(id: string, phase: number) {
+  return id === '08' ? ramp(0.107, 0.435, Math.abs(phase)) * 2.596 : 0
+}
+
+export function travel(
+  eye: PerspectiveCamera,
+  id: string,
+  bounds: number[],
+  subject: Subject,
+  m: Motion,
+  outer = false,
+) {
+  const mark = marks[id]
   const [l, r, b, t] = bounds
   const w = r - l,
-    h = t - b,
-    imageAspect = w / h
+    h = t - b
   const { phase, x, y, time, aspect } = m
-  const gate = 0.923
-  const wide = gate * Math.min(1, aspect / imageAspect)
-  const high = gate * Math.min(1, imageAspect / aspect)
+  const s = Math.abs(phase)
+  const arriving = phase <= 0
+  const pair = route.indexOf(id) + (arriving ? 0 : 1)
+  const phaseOfPair = arriving ? 1 - s : s
+  const wide = 0.923 * Math.min(1, (aspect * h) / w)
+  const high = 0.923 * Math.min(1, w / (h * aspect))
   const portrait = ramp(1.09, 0.49, aspect)
-  const desired =
-    id === '01'
-      ? mix(mark.frame[0], 0.32, portrait)
-      : id === '07'
-        ? mix(mark.frame[0], 0.205, portrait)
-        : mark.frame[0]
-  const u0 = clamp((desired - 0.5 * wide) / (1 - wide)) * (1 - wide)
-  const v0 = clamp((mark.frame[1] - 0.5 * high) / (1 - high)) * (1 - high)
-  const near = 0.027
+  const crop =
+    id === '01' ? 0.32 : id === '07' ? 0.205 : id === '09' ? 0.62 : id === '04' ? 0.654 : mark.frame[0]
+  const u = clamp((mix(mark.frame[0], crop, portrait) - 0.5 * wide) / (1 - wide)) * (1 - wide)
+  const v = clamp((mark.frame[1] - 0.5 * high) / (1 - high)) * (1 - high)
+  const cx = l + w * (u + 0.5 * wide)
+  const cy = t - h * (v + 0.5 * high)
+  const [a, c, d] = mark.aim
+  const pan = x + 0.088 * Math.sin(time * 0.43)
+  const reach = d * (0.969 - 0.009 * Math.sin(time * 0.58))
+  const ax = l + w * a,
+    ay = t - h * c
+  aim.set(d * ax, d * ay, -d)
+  axis.set(h * (0.051 * y + 0.009 * Math.sin(time * 0.42)), w * 0.098 * pan, 0.003 * pan)
+  eye.quaternion.setFromEuler(axis)
+  eye.position
+    .set(w * wide * 0.017 * pan - ax, -ay - h * high * 0.011 * y, 1)
+    .multiplyScalar(reach)
+    .applyQuaternion(eye.quaternion)
+    .add(aim)
+  center.fromArray(subject.center)
+  ray.copy(center).sub(eye.position).applyQuaternion(orbit.copy(eye.quaternion).invert())
+  const rest = -ray.z
+  const offsetX = (ray.x / rest - cx) / (w * wide)
+  const offsetY = (ray.y / rest - cy) / (h * high)
+
+  // Move in metres along the line of sight. Progression in log distance
+  // handles the 27 m valley flight and the 4 m tabletop at the same pace.
+  const first = pair === 1
+  const dolly = ramp(0.006, first ? 0.468 : 0.332, s)
+  // On a phone the parasol sits beyond the left edge of the final composition.
+  // Follow its centre until the last part of the pullback to the stone light.
+  const settle = id === '09' ? mix(0.279, 0.21, portrait) : 0.279
+  const track = ramp(0.004, first ? 0.423 : settle, s)
+  const turn = ramp(0.052, first ? 0.47 : 0.347, s)
+  const macro = Math.max(0.525, 0.395 / aspect)
+  const open = ramp(0.055, first ? 0.44 : 0.305, s)
+  const gate = mix(h * high, macro, open * (outer ? 0.086 : 1))
+  const fill = Math.min(id === '04' && !arriving ? 0.906 : mark.fill[0], aspect * mark.fill[1])
+  const end = subject.span / fill
+  const size = rest * h * high
+  const scale = size * Math.pow(end / size, dolly)
+  let distance = scale / gate
+  // Keep the surrounding room inside the collision-free part of the
+  // dolly. Both rails have precisely the same start and screen pivot.
+  // The close lens can continue to circle the model at arm's length.
+  if (outer) {
+    const q = (1 - distance / rest) / mark.travel
+    if (q > 0.32) distance = rest * (1 - mark.travel * (1 - 0.68 * Math.exp((0.32 - q) / 0.68)))
+  }
+  const spin = arcs[pair] * (2 * ramp(0.148, 0.852, phaseOfPair) - 1)
+  const swell = Math.sin(Math.PI * phaseOfPair)
+  const bearing = mark.bearing + spin + 0.217 * pan
+  const pitch =
+    (id === '04' && !arriving ? 1.115 : mark.rise) + 0.126 * y + 0.117 * Math.sin(phaseOfPair * 2 * Math.PI)
+  const bank = 0.052 * Math.sin(phaseOfPair * 2 * Math.PI) * arcs[pair] + 0.013 * x
+  const arc = outer ? Math.min(0.174, 0.25 * w) : 1
+  orbit.setFromEuler(
+    axis.set(-(outer && id === '09' ? 0.1 : pitch * arc), bearing * arc, bank * (outer ? 0.35 : 1)),
+  )
+  eye.quaternion.slerp(orbit, turn)
+  const screenX = mix(offsetX, 0.033 * spin + 0.015 * x, track)
+  const screenY = mix(offsetY, (pair === 8 ? -0.061 : -0.013) + 0.011 * swell - 0.015 * y, track)
+  const left = cx * (1 - track)
+  const bottom = cy * (1 - track)
+  ray.set(-left - gate * aspect * screenX, -bottom - gate * screenY, 1)
+  eye.position.copy(ray).multiplyScalar(distance).applyQuaternion(eye.quaternion).add(center)
+  const near = Math.min(0.027, distance * 0.024)
+  const half = 0.5 * gate
   eye.projectionMatrix.makePerspective(
-    (l + u0 * w) * near,
-    (l + (u0 + wide) * w) * near,
-    (t - v0 * h) * near,
-    (t - (v0 + high) * h) * near,
+    (left - half * aspect) * near,
+    (left + half * aspect) * near,
+    (bottom + half) * near,
+    (bottom - half) * near,
     near,
     950,
   )
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
-
-  const landing = id === '07' ? ramp(0.025, 0.478, -phase) : ramp(-0.015, 0.73, -phase)
-  const leaving = ramp(0.015, 0.8, phase)
-  const change = id === '07' ? ramp(-0.139, 0.64, phase) : ramp(-0.53, 0.55, phase)
-  const u = mix(mark.in[0], mark.out[0], change)
-  const v = mix(mark.in[1], mark.out[1], change)
-  const distance = mix(mark.in[2], mark.out[2], change)
-  const anchorX = l + w * u,
-    anchorY = t - h * v
-  focus.set(distance * anchorX, distance * anchorY, -distance)
-  const centered = landing * (id === '07' || id === '01' ? 0.94 : 0.43) + leaving * 0.38
-  const drift = Math.sin(time * 0.43) * 0.088
-  const reach = 0.969 - mark.pull * landing - 0.184 * leaving - 0.009 * Math.sin(time * 0.58)
-  const spin = mark.orbit * (leaving - landing)
-  const pan = x + drift
-  const pivotX = mix(anchorX, l + w * (u0 + wide * 0.5), centered) - w * wide * 0.017 * pan
-  const pivotY = mix(anchorY, t - h * (v0 + high * 0.475), centered) + h * high * 0.011 * y
-  axis.set(
-    h * (0.051 * y + 0.063 * spin + 0.009 * Math.sin(time * 0.42)),
-    w * (0.098 * pan + 0.134 * spin),
-    0.028 * spin + 0.003 * pan,
-  )
-  eye.quaternion.setFromEuler(axis)
-  eye.position
-    .set(-pivotX, -pivotY, 1)
-    .multiplyScalar(distance * reach)
-    .applyQuaternion(eye.quaternion)
-    .add(focus)
-  let focusDistance = distance * reach
-  const pair = match[id]
-  if (pair) {
-    const [direction, ratio, level] = pair
-    const f = direction * phase
-    const weight = ramp(0.037, 0.472, f)
-    if (weight > 0) {
-      const [a, b, c] = direction > 0 ? mark.out : mark.in
-      const uvX = 0.536 + (id === '06' || id === '01' ? 1 : -1) * (f - 0.5) * direction * 0.26 + 0.014 * x
-      const uvY = level + 0.018 * y
-      const z = c * (ratio - 0.19 * (f - 0.5) * direction)
-      ray.set(l + w * (u0 + wide * uvX), t - h * (v0 + high * uvY), -1)
-      aim.set((l + w * a) * c, (t - h * b) * c, -c)
-      if (id === '07' || id === '05') {
-        // Pan from inside the veranda. Sliding the eye all the way to
-        // the crest's X/Y would cut through the right post and eaves.
-        // Solve the rail/crest separation in camera space as well. This
-        // keeps the top rail continuous even on a tall phone crop.
-        const railDepth = id === '07' ? 9.91 : 11.57
-        const railHeight = id === '07' ? -0.44 : -0.57
-        const railScale = 1 / (railDepth + z - c)
-        const gap = (0.304 - 0.03 * direction * (f - 0.5)) * h * high
-        const cameraY = (gap + railHeight * railScale - aim.y / z) / (railScale - 1 / z)
-        fitted.set(0.16 + 0.43 * pan, Math.max(-0.65, Math.min(0.9, cameraY)) - 0.095 * y, z - c)
-        aim.sub(fitted).normalize()
-        registered.setFromUnitVectors(ray.normalize(), aim)
-        eye.quaternion.slerp(registered, weight)
-      } else {
-        fitted.copy(ray).multiplyScalar(-z).applyQuaternion(eye.quaternion).add(aim)
-      }
-      eye.position.lerp(fitted, weight)
-      focusDistance = mix(focusDistance, z, weight)
-    }
-  }
   eye.updateMatrixWorld()
-  return focusDistance
+  return mix(reach, distance, track)
 }

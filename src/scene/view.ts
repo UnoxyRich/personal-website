@@ -11,7 +11,7 @@ import {
   SphereGeometry,
   Texture,
   Vector4,
-  Vector2,
+  Vector3,
   CustomBlending,
   ZeroFactor,
   OneFactor,
@@ -20,13 +20,13 @@ import {
 } from 'three'
 import { read, texture, releaseLight, type LightSource } from './geometry.ts'
 import { unpackSpace } from './space.ts'
-import { travel, type Motion } from './garden-rail.ts'
+import { leafTurn, travel, type Motion } from './garden-rail.ts'
 import { loadSpecimens } from './specimens.ts'
 import { addGrove, leafBudget } from './canopy.ts'
 import nightfall from './glsl/nightfall.glsl?raw'
 import patina from './glsl/patina.glsl?raw'
-import trace from './glsl/trace.glsl?raw'
-import traceFragment from './glsl/trace.frag?raw'
+import focusDepth from './glsl/focus.glsl?raw'
+import wireFragment from './glsl/wire.frag?raw'
 import vertexShader from './glsl/structure.vert?raw'
 import fragmentShader from './glsl/structure.frag?raw'
 
@@ -64,8 +64,7 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     uLight: { value: 1 },
     uLow: { value: false },
     uDirect: { value: true },
-    uScan: { value: new Vector4(0, 0, 0, 0) },
-    uPixel: { value: new Vector2() },
+    uFocus: { value: 1 },
   }
   const image = (img: LightSource | null) => {
     const tex = new Texture(img)
@@ -88,7 +87,7 @@ export async function loadView(id: string, quality: Quality = 'preview') {
         new ShaderMaterial({
           vertexShader,
           fragmentShader: fragmentShader
-            .replace('#include <trace>', trace)
+            .replace('#include <focus>', focusDepth)
             .replace('#include <nightfall>', nightfall)
             .replace('#include <patina>', patina),
           side: DoubleSide,
@@ -122,10 +121,10 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     blendSrcAlpha: ZeroFactor,
     blendDstAlpha: OneFactor,
     forceSinglePass: true,
-    uniforms: { uAmount: { value: 1 }, uScan: light.uScan, uPixel: light.uPixel },
+    uniforms: { uAmount: { value: 1 } },
     vertexShader:
       'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.0000027*gl_Position.w;}',
-    fragmentShader: traceFragment.replace('#include <trace>', trace),
+    fragmentShader: wireFragment,
   })
   let before = 0,
     after = 0
@@ -159,8 +158,13 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     const mesh = new Mesh(geo, material(kind, flags, bounds, images[map]))
     mesh.name = name
     group.add(mesh)
-    lines.add(new Mesh(geo, wire))
+    const outline = new Mesh(geo, wire)
+    outline.name = name + '-wire'
+    lines.add(outline)
   }
+  const focal = group.getObjectByName(subject.name)!
+  const outline = lines.getObjectByName(subject.name + '-wire')!
+  const pivotPoint = new Vector3(...subject.center)
   const trees = new Group()
   if (specimens) specimens.add(trees, { ...light, uIrradiance: images[0] })
   else {
@@ -173,6 +177,7 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   }
   group.add(trees, lines)
   const camera = new PerspectiveCamera()
+  const garden = new PerspectiveCamera()
   const angle = (frame[1] - frame[0]) / (frame[3] - frame[2])
   const size = shapes[0].position
   const z: number[] = []
@@ -194,7 +199,6 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     light.uLight.value = 1 - visible
     light.uTime.value = time
     light.uDirect.value = direct
-    light.uScan.value.w = 0
     if (low !== light.uLow.value) {
       light.uLow.value = low
       leafBudget(trees, low)
@@ -204,6 +208,8 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   return {
     group,
     subject,
+    focal,
+    garden,
     shapes,
     frame,
     camera,
@@ -226,18 +232,24 @@ export async function loadView(id: string, quality: Quality = 'preview') {
       }
       return false
     },
+    separate(enabled: boolean) {
+      focal.visible = outline.visible = !enabled
+    },
     isolate(enabled: boolean) {
       light.uDirect.value = enabled
     },
-    trace(sweep: Vector2, t: number, focus: number, width: number, height: number) {
-      light.uScan.value.set(sweep.x, sweep.y, t, focus)
-      light.uPixel.value.set(1 / width, 1 / height)
-      if (t > 0.02 && t < 0.98) lines.visible = true
-    },
-    place(motion: Motion, diagnostic: number, low = false, direct = true) {
-      const distance = travel(camera, id, frame, motion)
-      surface(diagnostic, low, motion.time, direct)
-      if (!direct) light.uScan.value.set(0, 0, -2, distance)
+    place(motion: Motion, diagnostic: number, low: boolean, split: boolean) {
+      const distance = travel(camera, id, frame, subject, motion)
+      if (id === '08') {
+        focal.rotation.z = leafTurn(id, motion.phase)
+        focal.position.copy(pivotPoint).applyQuaternion(focal.quaternion).negate().add(pivotPoint)
+        focal.updateMatrixWorld()
+        outline.position.copy(focal.position)
+        outline.rotation.copy(focal.rotation)
+      }
+      surface(diagnostic, low, motion.time, false)
+      light.uFocus.value = split ? travel(garden, id, frame, subject, motion, true) : distance
+      if (split) sky.position.copy(garden.position)
       return distance
     },
     async focus(low = false) {

@@ -3,6 +3,7 @@ import { clamp, ramp } from '../timeline.ts'
 import { lastStop, route } from '../tour.ts'
 import { loadView, type GalleryView } from './view.ts'
 import { Crossing, type Eye } from './transition.ts'
+import { correspond } from './correspondence.ts'
 import { matchProfiles } from './profile.ts'
 import type { Lantern } from './geometry.ts'
 
@@ -22,7 +23,7 @@ export class Flight {
   private loading = new Set<number>()
   private failed = new Set<number>()
   private center = -1
-  private loft?: BufferGeometry
+  private links = new Map<number, BufferGeometry>()
   private crossing = new Crossing()
   private compiled = new WeakSet<GalleryView>()
   private source: Lantern
@@ -55,8 +56,13 @@ export class Flight {
       }
       const item: Detail = { view, quality: 'preview' }
       this.views.set(index, item)
-      if (index === 2 && !this.loft)
-        this.loft = matchProfiles(this.source, view.shapes.find((s) => s.name === 'paper')!)
+      if (index === 2 && !this.links.has(1))
+        this.links.set(1, matchProfiles(this.source, view.shapes.find((s) => s.name === view.subject.name)!))
+      for (const i of [index - 1, index]) {
+        const a = this.views.get(i),
+          b = this.views.get(i + 1)
+        if (a && b && !this.links.has(i)) this.links.set(i, correspond(a.view.subject, b.view.subject))
+      }
       this.resolution(item, index)
     } catch {
       this.failed.add(index)
@@ -89,7 +95,10 @@ export class Flight {
     // One GPU upload per frame while the next shot is still outside
     // the active frustum. Never allocate every map on the first draw.
     if (Math.abs(p - Math.round(p)) > 0.125 || p < 0.82) return
-    if (this.loft) this.crossing.prime(renderer, this.loft)
+    for (const loft of this.links.values()) {
+      this.crossing.prime(renderer, loft)
+      break
+    }
     for (const [i, item] of this.views) {
       if (Math.abs(i - p) < 0.87) continue
       const view = item.view
@@ -108,7 +117,13 @@ export class Flight {
   }
   private manage(index: number) {
     this.center = index
-    if (index >= 3 || index === 0) this.crossing.releaseLamp()
+    if (index === 0) this.crossing.release()
+    for (const [i, geo] of this.links) {
+      if (i > 1 && (i < index - 1 || i > index)) {
+        geo.dispose()
+        this.links.delete(i)
+      }
+    }
     for (const [i, detail] of this.views) {
       if (Math.abs(i - index) > 1) {
         detail.view.dispose()
@@ -178,45 +193,46 @@ export class Flight {
       b = Math.ceil(p)
     const { width, height } = renderer.domElement
     const aspect = width / height
-    const s = clamp((p - a - 0.128) / 0.744)
-    const q = s * 0.78 + 0.22 * ramp(0, 1, s)
+    const s = a === 1 ? clamp((p - a - 0.128) / 0.744) : clamp((p - a - 0.196) / 0.608)
+    const q = s * 0.81 + 0.19 * ramp(0, 1, s)
     const cross = this.crossing
-    const between = s > 0 && s < 1
-    const shot = (i: number, target: WebGLRenderTarget | null) => {
-      if (i === 1) return original(target, target ? this.crossing.bronze : undefined)
-      const view = this.views.get(i)!.view
-      const trace = target && between && a > 1
-      const distance = view.place({ aspect, phase: p - i, x, y, time }, 1 - light, this.low, false)
-      if (trace) view.trace(this.crossing.direction(a), q, distance, target.width, target.height)
-      const solo = a === 1 && between && target ? view.group.getObjectByName('paper') : undefined
-      if (solo) solo.visible = false
-      renderer.setRenderTarget(target)
-      renderer.render(view.group, view.camera)
-      if (solo) {
-        solo.visible = true
-        view.isolate(true)
-        renderer.setRenderTarget(this.crossing.paper)
-        renderer.setClearColor(0, 0)
-        renderer.render(solo, view.camera)
-        view.isolate(false)
-        renderer.setClearColor(0, 1)
-      }
-      return { camera: view.camera, distance }
-    }
+    const near = Math.min(p - a, b - p)
+    const between = p - a > (a === 1 ? 0.128 : 0.034) && b - p > 0.034
+    const rack = ramp(a === 1 && p - a < 0.5 ? 0.128 : 0.038, 0.42, near)
     if (!between && s === 0 && a === 1) {
       original(null)
       return
     }
     const resolution = Math.min(1, Math.sqrt((this.low ? 921600 : 2700000) / (width * height)))
-    cross.size(Math.round(width * resolution), Math.round(height * resolution), a === 1 && between, this.low)
+    cross.size(Math.round(width * resolution), Math.round(height * resolution), between, this.low)
+    const shot = (i: number, target: WebGLRenderTarget, solo?: WebGLRenderTarget): Eye => {
+      if (i === 1) return original(target, solo)
+      const view = this.views.get(i)!.view
+      const distance = view.place({ aspect, phase: p - i, x, y, time }, 1 - light, this.low, !!solo)
+      if (solo) view.separate(true)
+      if (!solo || (i === a ? q < 0.644 : q > 0.356)) {
+        renderer.setRenderTarget(target)
+        renderer.render(view.group, solo ? view.garden : view.camera)
+      }
+      if (solo) {
+        view.separate(false)
+        view.isolate(true)
+        renderer.setRenderTarget(solo)
+        renderer.setClearColor(0, 0)
+        renderer.render(view.focal, view.camera)
+        renderer.setClearColor(0, 1)
+        view.isolate(false)
+      }
+      return { camera: view.camera, distance, model: view.focal.matrixWorld }
+    }
     if (!between) {
       const hold = s === 0 ? a : b
       shot(hold, cross.from)
       cross.resolve(renderer, hold)
       return
     }
-    const left = shot(a, cross.from)
-    const right = shot(b, cross.to)
-    cross.draw(renderer, left, right, a === 1 ? this.loft : undefined, q, a)
+    const left = q < 0.961 ? shot(a, cross.from, cross.source) : undefined
+    const right = q > 0.039 ? shot(b, cross.to, cross.destination) : undefined
+    cross.draw(renderer, left ?? right!, right ?? left!, this.links.get(a)!, q, a, rack)
   }
 }

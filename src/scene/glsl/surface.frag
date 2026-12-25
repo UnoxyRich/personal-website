@@ -124,10 +124,8 @@ void main(){
   if(uZone==1)grey+=.085+.07*max(0.,dot(eye,flatN));
   vec3 surface=vec3(.83,.922,1.)*grey;
   surface+=lines*wire*(.32+.59*coverage)*(.65+.35*abs(dot(eye,N)));
-  // The diagnostic pass travels along the object rather than flashing
-  // the entire scene from light to dark in one frame.
-  float mask=.53*clamp(.5-p.y*2.1,.0,1.)+.15*smoothstep(-.17,.17,p.x);
-  float finish=smoothstep(mask,mask+.32,uLight);
+  // Cycle the whole material together while the lamp is held for inspection.
+  float finish=uLight;
   // As the paper warms back up, keep the fitted topology legible on the
   // individual links being discussed. It resolves to bronze on the way out.
   if(uZone==3) {

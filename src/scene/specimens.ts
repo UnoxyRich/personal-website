@@ -13,7 +13,7 @@ import {
 import { read, texture, releaseLight } from './geometry.ts'
 import vertexShader from './glsl/acer.vert?raw'
 import fragmentShader from './glsl/acer.frag?raw'
-import trace from './glsl/trace.glsl?raw'
+import focusDepth from './glsl/focus.glsl?raw'
 
 interface Specimen {
   n: number
@@ -47,7 +47,7 @@ export async function loadSpecimens() {
   const add = (group: Group, light: Record<string, IUniform>) => {
     const mat = new ShaderMaterial({
       vertexShader,
-      fragmentShader: fragmentShader.replace('#include <trace>', trace),
+      fragmentShader: fragmentShader.replace('#include <focus>', focusDepth),
       uniforms: { ...light, uVeins: { value: veins } },
       side: DoubleSide,
     })

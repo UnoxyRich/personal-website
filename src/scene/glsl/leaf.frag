@@ -5,8 +5,7 @@ uniform float uLight;
 uniform bool uDirect;
 uniform bool uLow;
 #ifndef OPENING
-  uniform vec4 uScan;
-  #include <trace>
+  #include <focus>
 #endif
 varying vec3 lit;
 varying vec3 local;
@@ -48,7 +47,7 @@ void main(){
   #endif
   float depth=0.;
   #ifndef OPENING
-    depth=nearness(uScan.w);
+    depth=nearness();
   #endif
   gl_FragColor=vec4(mix(traced,paper,uLight),uDirect?1.:depth);
 }

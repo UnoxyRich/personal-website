@@ -9,7 +9,6 @@ import { Rail } from '../src/scene/opening.ts'
 import { unpackSpace } from '../src/scene/space.ts'
 import { anchors } from '../src/scene/labels.ts'
 import { groupIndex } from '../src/parts.ts'
-import { travel, cameras } from '../src/scene/garden-rail.ts'
 import { matchProfiles } from '../src/scene/profile.ts'
 import { route } from '../src/tour.ts'
 import { score } from '../src/timeline.ts'
@@ -258,25 +257,6 @@ test('The two lights share a closed set of corresponding rings with no split sea
     }
   }
   model.dispose()
-})
-test('The crest and the andon register in both live cameras for portrait and landscape', () => {
-  for (const [a, b] of [
-    ['07', '05'],
-    ['06', '01'],
-  ]) {
-    for (const aspect of [0.455, 1, 1.65, 2.13]) {
-      const marks = [a, b].map((id, i) => {
-        const camera = new PerspectiveCamera()
-        const { frame } = unpackSpace(read('views/' + id))
-        const [x, y, d] = i ? cameras[id].in : cameras[id].out
-        const [l, r, b, t] = frame
-        const v = new Vector3((l + x * (r - l)) * d, (t - y * (t - b)) * d, -d)
-        travel(camera, id, frame, { phase: i ? -0.5 : 0.5, x: 0.5, y: 0.3, time: 3, aspect })
-        return v.project(camera)
-      })
-      assert.ok(Math.hypot(marks[0].x - marks[1].x, marks[0].y - marks[1].y) < 1e-5)
-    }
-  }
 })
 test('The maple close-up retains 44 UV-mapped varieties at both vertex budgets', () => {
   const buffer = read('views/acer')

@@ -34,7 +34,7 @@ export function score(p: number) {
 export type Frame = ReturnType<typeof score>
 
 // A complete material inspection takes eleven seconds and needs no scroll.
-// Allow time to read both surfaces between the two traveling sweeps.
+// Allow time to study each surface between the material changes.
 export function finishAt(time: number) {
   const t = time % 11
   return 1 - ramp(1.9, 4.85, t) * (1 - ramp(6.7, 9.8, t))

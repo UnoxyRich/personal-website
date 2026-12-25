@@ -1,5 +1,4 @@
 uniform sampler2D uVeins;
-uniform vec4 uScan;
 uniform float uLight;
 uniform bool uDirect;
 uniform bool uLow;
@@ -9,7 +8,7 @@ varying vec3 surface;
 varying vec3 irradiance;
 varying float seed;
 varying float stem;
-#include <trace>
+#include <focus>
 void main(){
   vec3 ink=texture2D(uVeins,venation,-.43).rgb;
   vec3 eye=normalize(cameraPosition-site);
@@ -31,5 +30,5 @@ void main(){
   }
   float light=dot(pigment,vec3(.34,.53,.13));
   vec3 printColor=vec3(.694,.795,.921)*(.035+light*.74+.52*ink.b+.105*rim);
-  gl_FragColor=vec4(mix(printColor,pigment,uLight),uDirect?1.:nearness(uScan.w));
+  gl_FragColor=vec4(mix(printColor,pigment,uLight),uDirect?1.:nearness());
 }
