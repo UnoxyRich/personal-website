@@ -2,6 +2,9 @@ uniform sampler2D uMap;
 #ifdef NIGHTFALL
 #include <nightfall>
 #endif
+#ifdef FOCAL
+#include <patina>
+#endif
 uniform vec4 uFrame;
 uniform float uLight;
 uniform bool uDirect;
@@ -34,7 +37,18 @@ void main(){
     float key=dot(normal,normalize(vec3(-.55,.61,.56)));
     float shine=pow(abs(dot(normal,normalize(E+vec3(-.25,.86,-.23)))),24.);
     float edge=1.-smoothstep(.2,.98,facing);
-    #ifdef BARK
+    #ifdef FOCAL
+      color=patina(surface,E,normal);
+      float glint=pow(abs(dot(normal,normalize(E+vec3(-.49,.68,.25)))),42.);
+      color+=vec3(.066,.093,.13)*(glint*.8+pow(edge,3.)*.25);
+      #ifdef MODEL_02
+        color*=vec3(1.11,.62,.71);
+      #elif defined(MODEL_08)
+        color*=vec3(1.32,1.16,1.);
+      #elif defined(MODEL_07)
+        color+=vec3(.075,.034,.008)*smoothstep(.26,.86,color.r);
+      #endif
+    #elif defined(BARK)
       float fiber=sin(dot(surface,vec3(43.7,5.7,73.7))+4.*sin(6.*surface.y+7.*surface.x));
       float ridges=pattern(floor(surface*vec3(83.,17.,83.)));
       float moss=.5+.5*sin(dot(surface,vec3(15.53,21.77,12.1))+ridges*4.);
@@ -51,16 +65,9 @@ void main(){
       float inside=1.-smoothstep(.493,.504,max(abs(uv.x-.5),abs(uv.y-.5)));
       vec3 diffuse=vec3(.068,.078,.093)*(.65+.3*key);
       color=mix(diffuse,tex,inside);
-      #ifdef SHADE
-        float bands=sin(surface.y*372.);
-        color*=1.+.025*bands;
-        color+=vec3(1.,.334,.063)*.042*smoothstep(.2,.86,tex.r);
-        color+=vec3(.118,.049,.014)*edge*tex;
-      #else
-        color*=.973+.049*key;
-        color+=vec3(.126,.144,.182)*shine*(.06+.32*tex.b);
-        color+=.032*edge*tex;
-      #endif
+      color*=.973+.049*key;
+      color+=vec3(.126,.144,.182)*shine*(.06+.32*tex.b);
+      color+=.032*edge*tex;
     #endif
     #ifdef NIGHTFALL
       color+=moonbeam(surface);

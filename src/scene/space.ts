@@ -7,6 +7,12 @@ type Positions = {
   step: number[]
 }
 type Shape = Positions & { name: string; start: number; size: number; layer?: string; input?: number }
+export type Subject = {
+  name: string
+  center: [number, number, number]
+  span: number
+  axes: number[][][]
+}
 type Leaf = Positions & { kind: string; axes: number; rgb: number; scale: number; original: number }
 export type Grove = Pick<Leaf, 'kind' | 'scale' | 'count' | 'original'> & {
   center: Float32Array
@@ -19,6 +25,7 @@ export function unpackSpace(bytes: ArrayBuffer) {
     version: number
     shapes: Shape[]
     plants?: Leaf[]
+    subject?: Subject
     frame: number[]
     room: number[]
     sky: number[]
@@ -51,5 +58,5 @@ export function unpackSpace(bytes: ArrayBuffer) {
     axes: new Int8Array(bytes, start + f.axes, 6 * f.count),
     rgb: new Uint8Array(bytes, start + f.rgb, 3 * f.count),
   }))
-  return { shapes, plants, frame: meta.frame, room: meta.room, sky: meta.sky }
+  return { shapes, plants, subject: meta.subject, frame: meta.frame, room: meta.room, sky: meta.sky }
 }

@@ -11,10 +11,16 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from koyo_scene import use_cycles
 from garden_setup import key, scene, camera, contents, frustum
+from subjects import subjects
 
 dest = Path(sys.argv[sys.argv.index("--") + 1]) / key
 dest.mkdir(parents=True, exist_ok=True)
-sets = list(contents())
+# Keep the tea table in the frame, remove the bowl, and clear the roof
+# behind the onigawara so a second crest cannot appear as the eye turns.
+sets = [
+    (slot, "room" if key == "04" and slot == 4 else layer, obj, mat)
+    for slot, layer, obj, mat in contents()
+]
 use_cycles(scene)
 scene.render.use_compositing = False
 scene.render.resolution_percentage = 100
@@ -38,8 +44,8 @@ def bake(name, width, samples):
 
 # Shoot the main timber and glazed tile surfaces without obstruction.
 # Set the film gate slightly wider to allow for the lateral camera rail.
-for _, layer, obj, _ in sets:
-    if layer in ("object", "garden"):
+for slot, layer, obj, _ in sets:
+    if layer in ("object", "garden") or subjects[key].includes(slot, obj):
         obj.visible_camera = False
 camera.data.lens *= 0.835
 if key not in ("02", "08"):

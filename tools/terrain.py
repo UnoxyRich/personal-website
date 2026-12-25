@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from garden_setup import key, contents, view, frustum
+from subjects import subjects
 
 out = Path(sys.argv[sys.argv.index("--") + 1]) / key
 out.mkdir(parents=True, exist_ok=True)
@@ -85,6 +86,8 @@ understory = {
     "groundcover": 18500,
 }
 limits.update(understory)
+subject = subjects.get(key)
+limits.update({"crest": 14800, "veranda-lamp": 9500, "copper": 6800, "gold": 5300})
 surface = {}
 
 
@@ -230,7 +233,8 @@ for slot, layer, o, mat in contents():
     mat = mat.lower()
     if key == "03" and (layer != "garden" or slot not in (7, 8, 9, 11)):
         continue
-    if o.type == "MESH":
+    focal = subject and subject.includes(slot, o)
+    if o.type == "MESH" and not focal:
         leaf = characteristic(o.data, slot, mat, name)
         if leaf:
             kind, stride, style = leaf
@@ -247,7 +251,7 @@ for slot, layer, o, mat in contents():
                 continue
     if key == "03":
         continue
-    tag = simplify_input(slot, layer, name, mat)
+    tag = subject.mesh if focal else simplify_input(slot, layer, name, mat)
     if not tag:
         continue
     if layer == "garden" and len(models[tag]) > 420:
@@ -255,7 +259,11 @@ for slot, layer, o, mat in contents():
     # Keep solid models, including the roofs, floor and articulated wooden
     # screens. The modifiers are evaluated on important foreground pieces.
     ev = None
-    if o.type == "CURVE" or layer == "object" and slot in names and len(o.data.vertices) < 50000:
+    if (
+        o.type == "CURVE"
+        or (focal or layer == "object" and slot in names)
+        and len(o.data.vertices) < 50000
+    ):
         ev = o.evaluated_get(dg)
         mesh = ev.to_mesh()
     else:
@@ -303,9 +311,9 @@ for slot, layer, o, mat in contents():
         models[tag].append((p[verts], idx.reshape((-1, 3)).astype("I")))
         surface[tag] = (
             "object"
-            if tag in understory or key == "09" and tag in ("spray", "twig")
+            if focal or tag in understory or key == "09" and tag in ("spray", "twig")
             else "room"
-            if tag == "room"
+            if tag == "room" or tag == "table"
             else layer
         )
     finally:

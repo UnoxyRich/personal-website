@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { PNG } from 'pngjs'
 import { reduce } from './mesh.mjs'
+import { probes } from './probes.mjs'
 const [raw, bakes, canopy, destination, ...keys] = process.argv.slice(2)
 mkdirSync(destination, { recursive: true })
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
@@ -139,8 +140,13 @@ for (const key of keys) {
     return offset
   }
   const layers = fans.map((cluster) => instances(key, dir, cluster, frame, light, gate, store))
+  const subject = key === '03' ? undefined : read(join(lit, 'subject.json'))
+  if (subject && objects.filter((group) => group.name === subject.name).length !== 1)
+    throw Error('Expected one ' + subject.name + ' in ' + key)
   const shapes = objects.map((group) => {
-    const { name, low, step, pos, idx } = reduce(dir, group)
+    const model = reduce(dir, group)
+    const { name, low, step, pos, idx } = model
+    if (name === subject?.name) probes(key, lit, destination, model, subject)
     return {
       name,
       layer: group.layer,
@@ -155,7 +161,7 @@ for (const key of keys) {
   })
   const room = existsSync(join(lit, 'room.json')) ? read(join(lit, 'room.json')) : gate
   const sky = key === '03' ? frame : read(join(lit, 'sky.json'))
-  const info = Buffer.from(JSON.stringify({ version: 1, shapes, frame, sky, room, plants: layers }))
+  const info = Buffer.from(JSON.stringify({ version: 1, shapes, frame, sky, room, plants: layers, subject }))
   const size = Buffer.alloc(4)
   size.writeUInt32LE(info.length)
   const data = gzipSync(Buffer.concat([size, info, Buffer.alloc(-info.length & 3), ...chunks]), { level: 8 })

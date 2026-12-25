@@ -4,6 +4,7 @@ import {
   BufferGeometry,
   DoubleSide,
   Group,
+  Matrix3,
   Mesh,
   PerspectiveCamera,
   ShaderMaterial,
@@ -23,13 +24,13 @@ import { travel, type Motion } from './garden-rail.ts'
 import { loadSpecimens } from './specimens.ts'
 import { addGrove, leafBudget } from './canopy.ts'
 import nightfall from './glsl/nightfall.glsl?raw'
+import patina from './glsl/patina.glsl?raw'
 import trace from './glsl/trace.glsl?raw'
 import traceFragment from './glsl/trace.frag?raw'
 import vertexShader from './glsl/structure.vert?raw'
 import fragmentShader from './glsl/structure.frag?raw'
 
 type Quality = 'preview' | 'compact' | 'large'
-const shadeBounds = [-0.22450081378, -0.11861846321, -0.045769526, 0.11801723187]
 const folder = (quality: Quality) => (quality === 'large' ? '' : quality + '/')
 
 export async function loadView(id: string, quality: Quality = 'preview') {
@@ -39,7 +40,7 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     return Promise.all([
       texture(path + id),
       room ? texture(path + id + '-room') : null,
-      id === '07' ? texture(path + 'paper') : null,
+      texture(path + id + '-light'),
     ])
   }
   const [data, environment, start, specimens] = await Promise.all([
@@ -48,7 +49,14 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     maps(quality),
     id === '02' ? loadSpecimens() : null,
   ])
-  const { frame, shapes, plants } = data
+  const { frame, shapes, plants, subject } = data
+  if (!subject) throw Error('Missing subject data for ' + id)
+  const atlas = {
+    uCenter: { value: new Vector4(...subject.center, subject.span) },
+    uBasis: { value: subject.axes.map((basis) => new Matrix3().fromArray(basis.flat())) },
+  }
+  const hero = shapes.find((s) => s.name === subject.name)
+  if (!hero) throw Error('Missing mesh for ' + subject.name)
   const group = new Group()
   const lines = new Group()
   const light = {
@@ -81,9 +89,15 @@ export async function loadView(id: string, quality: Quality = 'preview') {
           vertexShader,
           fragmentShader: fragmentShader
             .replace('#include <trace>', trace)
-            .replace('#include <nightfall>', nightfall),
+            .replace('#include <nightfall>', nightfall)
+            .replace('#include <patina>', patina),
           side: DoubleSide,
-          uniforms: { ...light, uFrame: { value: new Vector4().fromArray(bounds) }, uMap: map },
+          uniforms: {
+            ...light,
+            ...(name === 'focal' ? atlas : {}),
+            uFrame: { value: new Vector4().fromArray(bounds) },
+            uMap: map,
+          },
           defines: {
             ...Object.fromEntries(flags.map((key) => [key, 1])),
             ...(id === '09' ? { NIGHTFALL: 1 } : {}),
@@ -123,8 +137,8 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     geo.setIndex(new BufferAttribute(index, 1))
     geometries.push(geo)
     const kind =
-      name === 'paper'
-        ? 'paper'
+      name === subject.name
+        ? 'focal'
         : layer === 'garden'
           ? name === 'spray'
             ? 'green'
@@ -133,9 +147,15 @@ export async function loadView(id: string, quality: Quality = 'preview') {
             ? 'room'
             : 'object'
     const flags =
-      kind === 'paper' ? ['SHADE'] : kind === 'bark' ? ['BARK'] : kind === 'green' ? ['GREEN'] : []
-    const map = kind === 'paper' ? 2 : kind === 'room' ? 1 : 0
-    const bounds = kind === 'paper' ? shadeBounds : kind === 'room' ? data.room : frame
+      kind === 'focal'
+        ? ['FOCAL', 'MODEL_' + id]
+        : kind === 'bark'
+          ? ['BARK']
+          : kind === 'green'
+            ? ['GREEN']
+            : []
+    const map = kind === 'focal' ? 2 : kind === 'room' ? 1 : 0
+    const bounds = kind === 'room' ? data.room : frame
     const mesh = new Mesh(geo, material(kind, flags, bounds, images[map]))
     mesh.name = name
     group.add(mesh)
@@ -183,6 +203,7 @@ export async function loadView(id: string, quality: Quality = 'preview') {
   }
   return {
     group,
+    subject,
     shapes,
     frame,
     camera,
@@ -191,7 +212,11 @@ export async function loadView(id: string, quality: Quality = 'preview') {
     before,
     after,
     plants,
-    foliage: specimens?.totals,
+    foliage: specimens && {
+      before: specimens.totals.before + (hero.input ?? 0),
+      after: specimens.totals.after + hero.index.length / 3,
+      low: specimens.totals.low + hero.index.length / 3,
+    },
     prime(renderer: WebGLRenderer) {
       for (const map of scheduled) {
         if (!map.value.image || primed.has(map.value)) continue

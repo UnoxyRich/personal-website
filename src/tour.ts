@@ -45,7 +45,7 @@ export const notes: Record<string, SceneNote> = {
   '02': {
     topic: 'Foliage',
     detail:
-      'Here, 2,532 leaves share 44 meshes. Each keeps its own angle, light and motion. Switch on low power to cut the leaf triangles by another 75% while keeping the veins visible.',
+      'One maple leaf keeps its fine serrations up close. The other 2,531 share 44 meshes. Low power cuts leaf triangles by 74% while preserving the veins and motion.',
   },
   '08': {
     topic: 'Pixel budget',

@@ -182,7 +182,14 @@ test('Grouped labels add up to every exported source and reduced triangle', () =
 test('Every companion view contains real solid geometry, branches and oriented foliage', () => {
   assert.deepEqual([...route].sort(), ['01', '02', '03', '04', '05', '06', '07', '08', '09'])
   for (const id of route.slice(1)) {
-    const { shapes, plants, frame } = unpackSpace(read('views/' + id))
+    const { shapes, plants, frame, subject } = unpackSpace(read('views/' + id))
+    assert.ok(subject && subject.span > 0)
+    assert.equal(shapes.filter((s) => s.name === subject.name).length, 1)
+    assert.equal(subject.axes.length, 4)
+    for (const basis of subject.axes) {
+      const [x, y, z] = basis.map((axis) => new Vector3().fromArray(axis))
+      assert.ok(Math.abs(x.cross(y).dot(z) - 1) < 1e-5, 'Light camera basis ' + id)
+    }
     assert.equal(frame.length, 4)
     assert.ok(frame.every(Number.isFinite))
     assert.ok(shapes.length >= 5)
@@ -294,7 +301,11 @@ test('The maple close-up retains 44 UV-mapped varieties at both vertex budgets',
     count.after += (s.count * s.size) / 3
     count.low += (s.count * s.budget) / 3
   }
+  const { shapes: models } = unpackSpace(read('views/02'))
+  const copper = models.find((m) => m.name === 'copper')!
+  assert.equal(totals.before + copper.input!, 49711048)
+  assert.equal(count.instances + 1, 2532)
   assert.equal(shapes.length, 44)
-  assert.deepEqual({ ...count, before: 49711048 }, totals)
-  assert.deepEqual(count, { instances: 2532, after: 1419703, low: 358472 })
+  assert.deepEqual({ ...count, before: 49650900 }, totals)
+  assert.deepEqual(count, { instances: 2531, after: 1418094, low: 358141 })
 })

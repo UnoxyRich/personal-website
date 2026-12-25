@@ -22,7 +22,3 @@ for id in 07 05 06 01 04 09 02 08; do
   fi
   echo "Prepared $id"
 done
-for line in "paper 1536" "compact/paper 896" "preview/paper 448"; do
-  read -r name width <<<"$line"
-  cwebp -quiet -sharp_yuv -m 5 -q 94 -resize "$width" 0 "$bakes/07/paper.png" -o "$out/$name.webp"
-done

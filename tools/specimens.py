@@ -12,12 +12,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from garden_setup import contents, view, frustum
+from subjects import subjects
 
 out = Path(sys.argv[sys.argv.index("--") + 1])
 out.mkdir(parents=True, exist_ok=True)
 l, r, b, t = frustum()
 groups = defaultdict(list)
-for _, layer, o, mat in contents():
+for slot, layer, o, mat in contents():
+    # The individual Copper leaf is exported with its full silhouette in terrain.py.
+    if subjects["02"].includes(slot, o):
+        continue
     if layer == "sky" or o.type != "MESH" or "Venation" not in o.data.uv_layers:
         continue
     matrix = np.array(view @ o.matrix_world, dtype="f")
