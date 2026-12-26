@@ -1,40 +1,22 @@
+import { components } from './components.ts'
 import type { Solid } from './pair.ts'
 
 type Point = [number, number, number]
 type Piece = { lo: Point; hi: Point; faces: number[] }
 const bank = 0.002
-function pieces({ position: p, index: f }: Solid) {
-  // Components correspond to individual beams, posts, joists and trim
-  // in the original veranda. Splitting them prevents a cloth across gaps.
-  const root = Uint32Array.from({ length: p.length / 3 }, (_, i) => i)
-  function get(i: number): number {
-    while (root[i] !== i) {
-      root[i] = root[root[i]]
-      i = root[i]
-    }
-    return i
-  }
-  for (let i = 0; i < f.length; i += 3) {
-    const start = get(f[i])
-    root[get(f[i + 1])] = start
-    root[get(f[i + 2])] = start
-  }
-  const parts = new Map<number, Piece>()
-  for (const n of f) {
-    const i = get(n)
-    let item = parts.get(i)
-    if (!item) {
-      item = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], faces: [] }
-      parts.set(i, item)
-    }
-    item.faces.push(n)
-    for (let j = 0; j < 3; j++) {
-      const v = p[3 * n + j] - (j === 1 ? bank * p[3 * n] : 0)
-      item.lo[j] = Math.min(item.lo[j], v)
-      item.hi[j] = Math.max(item.hi[j], v)
-    }
-  }
-  return Array.from(parts.values())
+function pieces(s: Solid): Piece[] {
+  const p = s.position
+  return components(s).map((faces) => {
+    const lo: Point = [Infinity, Infinity, Infinity],
+      hi: Point = [-Infinity, -Infinity, -Infinity]
+    for (const n of faces)
+      for (let j = 0; j < 3; j++) {
+        const value = p[3 * n + j] - (j === 1 ? bank * p[3 * n] : 0)
+        lo[j] = Math.min(lo[j], value)
+        hi[j] = Math.max(hi[j], value)
+      }
+    return { lo, hi, faces }
+  })
 }
 
 function clip(p: Point[], cut: number, left: boolean) {

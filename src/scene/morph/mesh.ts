@@ -20,10 +20,12 @@ import type { Transport, Pose } from './pair.ts'
 
 function batch(values: Float32Array, canopy: boolean) {
   const g = new InstancedBufferGeometry()
-  const src = canopy ? maple(4).points : [1, 0, 0, 0, 1, 0, 0, 0, 1]
+  const leaf = maple(4)
+  const src = canopy ? leaf.points : [1, 0, 0, 0, 1, 0, 0, 0, 1]
   g.setAttribute('position', new BufferAttribute(new Float32Array(src), 3))
   if (canopy) {
     const dest = evergreen().points
+    g.setAttribute('rib', new BufferAttribute(new Float32Array(leaf.veins), 2))
     // Both leaf templates share a centre and a complete closed rim.
     // Interpolate the shorter rim along its edges, keeping the stem fixed.
     const alternate = src.map((_, i) => {

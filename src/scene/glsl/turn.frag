@@ -13,7 +13,13 @@ void main(){
   float glint=pow(max(.0,dot(n,normalize(eye+key))),22.);
   float light=.018+.62*lambert+.26*glint;
   #ifdef CANOPY
-    gl_FragColor=vec4(.28+.47*abs(dot(n,key)),0.,rim,.4);
+    float gradient=max(fwidth(bary.y),.0001);
+    float vein=(1.-smoothstep(.0,1.23,abs(bary.y)/gradient))*(1.-smoothstep(.012,.126,gradient));
+    float back=.17*abs(dot(n,key))+.14*glint;
+    // Luminance measured in each original grove carries into the grey
+    // material. The leaf normal changes with both wind and camera.
+    float sheen=.052+back+min(.78,shade*.86);
+    gl_FragColor=vec4(sheen,.58*vein,rim,.4);
   #else
     vec3 delta=max(fwidth(bary),vec3(.000001));
     vec3 d=bary/delta;

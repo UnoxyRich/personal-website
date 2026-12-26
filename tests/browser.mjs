@@ -369,6 +369,7 @@ async function morphs() {
   await page.evaluate(() => {
     const gl = document.querySelector('#stage canvas').getContext('webgl2')
     window.survey = []
+    window.frame = []
     const inspect = (name, count, instances) => {
       const program = gl.getParameter(gl.CURRENT_PROGRAM)
       const value = (key) => {
@@ -383,13 +384,15 @@ async function morphs() {
       }
       const view = value('viewMatrix')
       const projection = value('projectionMatrix')
+      const screen = !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
       window.survey.push({
         name,
         count,
         instances,
         step,
         samplers: samplers.sort(),
-        screen: !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),
+        screen,
+        cameras: step !== null && Boolean(value('uStart')) && Boolean(value('uEnd')),
         yaw: view && Math.atan2(view[8], view[0]),
         focal: projection && projection[0],
         depth: gl.isEnabled(gl.DEPTH_TEST) && gl.getParameter(gl.DEPTH_WRITEMASK),
@@ -399,6 +402,12 @@ async function morphs() {
           return loc >= 0 && gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_ENABLED)
         }),
       })
+      // Capture every draw since the preceding screen resolve. A third
+      // scene pass cannot hide behind the final few expected calls.
+      if (screen) {
+        window.frame = window.survey
+        window.survey = []
+      }
     }
     for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
       const draw = gl[name].bind(gl)
@@ -413,16 +422,18 @@ async function morphs() {
     await jump(page, i)
     // A cold worker may still be preparing the next topology.
     await still(page, i + 0.31)
-    await page.waitForFunction(() => window.survey.some((d) => typeof d.step === 'number' && d.step > 0))
+    await page.waitForFunction(() => window.frame.some((d) => typeof d.step === 'number' && d.step > 0))
     let previous = null
     const capture = async (q) => {
       await page.evaluate(() => {
         window.survey = []
+        window.frame = []
       })
       const frame = await still(page, i + q)
-      const records = await page.evaluate(() => window.survey.slice(-3))
+      const records = await page.evaluate(() => window.frame)
       const geometry = records.filter((d) => d.step !== null)
-      assert.ok(geometry.length >= 2, 'No solid and leaf draws at ' + (i + q))
+      assert.equal(records.length, 3, 'Only solid, leaf and lighting draws during ' + (i + q))
+      assert.equal(geometry.length, 2, 'Expected a single solid and leaf batch at ' + (i + q))
       const current = geometry[0]
       assert.ok(current.step > 0 && current.step < 1)
       if (previous) {
@@ -444,7 +455,10 @@ async function morphs() {
       )
       for (const d of geometry) {
         assert.deepEqual(d.samplers, [], 'The moving vertices and faces cannot sample a picture')
-        assert.ok(d.attributes && d.depth && !d.blending && d.step === current.step)
+        assert.ok(d.cameras && d.attributes && d.depth && !d.blending && d.step === current.step)
+        assert.equal(d.yaw, current.yaw)
+        assert.equal(d.focal, current.focal)
+        assert.equal(d.screen, false)
       }
       const finish = records.filter((d) => d.step === null)
       assert.ok(finish.length)
@@ -467,14 +481,19 @@ async function morphs() {
       assert.ok(colored / (frame.length / 4) < 0.001, 'Expected grayscale during ' + (i + q))
       return frame
     }
+    const early = await capture(0.231)
     const a = await capture(0.36),
       b = await capture(0.5),
       c = await capture(0.64)
     assert.ok(change(a, b) > 0.052 && change(b, c) > 0.052, 'Shape failed to change during ' + i)
+    await capture(0.769)
+    assert.ok(change(c, await capture(0.64), 2) < 0.0005, 'Forward/reverse geometry mismatch at ' + i + '.64')
     assert.ok(change(b, await capture(0.5), 2) < 0.0005, 'Reverse changed the same pose at ' + i + '.5')
     assert.ok(change(a, await capture(0.36), 2) < 0.0005, 'Reverse changed the first pose at ' + i + '.36')
+    assert.ok(change(early, await capture(0.231), 2) < 0.0005, 'First geometry changed at ' + i + '.231')
     await page.evaluate(() => {
       window.survey = []
+      window.frame = []
     })
   }
   await page.close()

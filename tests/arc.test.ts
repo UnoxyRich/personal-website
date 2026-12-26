@@ -51,9 +51,39 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
         for (let k = 0; k < data.length; k++)
           if (!Number.isFinite(data[k])) assert.fail('Invalid position ' + k + ' at ' + i)
         for (let j = 0; j < data.length; j += 20) {
-          if (data[j + 9] < 0 && data[j + 19] < 0) assert.fail('No endpoint at ' + j)
+          if (data[j + 9] < 0 || data[j + 19] < 0) assert.fail('Unpaired geometry at ' + j)
         }
       }
+      // Every growing leaf has a real partner, and only one end of a
+      // sprout may be collapsed. No duplicate full-sized fan at rest.
+      assert.equal(sprouts * 20, branches.length)
+      const planted = (offset: number) => {
+        for (let k = offset + 3; k < offset + 9; k++) if (branches[k] !== 0) return true
+        return false
+      }
+      let initial = 0,
+        final = 0
+      for (let j = 0; j < branches.length; j += 20) {
+        const left = planted(j),
+          right = planted(j + 10)
+        if (!left && !right) assert.fail('Missing blade')
+        initial += Number(left)
+        final += Number(right)
+      }
+      for (const [index, total] of [
+        [i, initial],
+        [i + 1, final],
+      ]) {
+        const plants = gardens[index].leaves.reduce((sum, grove) => sum + grove.count, 0)
+        assert.ok(total > 0 && total <= plants)
+      }
+      let trunks = 0
+      for (let j = 0; j < faces.length; j += 20)
+        if (faces[j + 9] === 3) {
+          if (faces[j + 19] !== 3) assert.fail('Disconnected bough')
+          trunks++
+        }
+      assert.ok(trunks > 0 && trunks % (56 * 20 * 2) === 0)
       {
         // Each pair has one continuous prop surface. Every corner belongs to
         // both models, including when they start on opposite sides of the room.

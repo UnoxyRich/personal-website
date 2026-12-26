@@ -20,13 +20,17 @@ varying vec3 site;
 varying float shade;
 #ifdef CANOPY
 attribute vec3 sprig;
+attribute vec2 rib;
 vec3 blade(vec3 root,vec3 along,vec3 across,float kind){
-  vec3 up=normalize(cross(along,across)+vec3(.000000001));
+  vec3 up=cross(along,across);
+  up*=inversesqrt(max(1.e-15,dot(up,up)));
+  float uid=fract(sin(dot(root.xy,vec2(42.67,149.136)))*1752.328);
   vec3 leaf=kind>.5?position:sprig;
   float stem=length(leaf.xy);
   float phase=uClock*1.313+dot(root,vec3(3.13,-1.77,1.36));
-  float gust=.073*sin(phase)+.037*sin(phase*2.424);
-  leaf.z+=stem*stem*gust+leaf.y*gust;
+  float gust=.073*sin(phase)+.037*sin(phase*2.424+uid*6.28);
+  leaf.z+=stem*stem*(gust+(uid-.5)*.259)+leaf.y*gust;
+  leaf.x+=.09*leaf.y*(uid-.5);
   return root+along*leaf.x+across*leaf.y+length(along)*up*leaf.z;
 }
 #else
@@ -45,11 +49,15 @@ void main(){
   #ifdef CANOPY
     vec3 va=blade(baseA,oneA,twoA,kindA);
     vec3 vb=blade(baseB,oneB,twoB,kindB);
-    bary=vec3(1.);
+    vec2 uvA=kindA>.5?rib:sprig.xy;
+    vec2 uvB=kindB>.5?rib:sprig.xy;
+    bary=vec3(mix(uvA,uvB,uStep),1.);
+    shade=mix(fract(kindA),fract(kindB),uStep)*5.4;
   #else
     vec3 va=corner(baseA,oneA,twoA);
     vec3 vb=corner(baseB,oneB,twoB);
     bary=position;
+    shade=mix(kindA,kindB,uStep);
   #endif
   vec3 a=registerVertex(uStart,va,uRange.x,0.);
   vec3 b=registerVertex(uEnd,vb,uRange.y,uTurn);
@@ -72,10 +80,7 @@ void main(){
     float h=sin(va.x*27.+va.z*5.8+uClock*.86)+.58*sin(va.x*10.-va.z*13.-uClock*.8);
     world.y+=length(a)*.00145*(1.-t)*h;
   }
-  if(kindB<0.)world=a;
-  if(kindA<0.)world=b;
   vec4 projected=viewMatrix*vec4(world,1.);
   site=projected.xyz;
-  shade=mix(kindA<0.?kindB:kindA,kindB<0.?kindA:kindB,t);
   gl_Position=projectionMatrix*projected;
 }

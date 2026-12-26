@@ -90,14 +90,14 @@ export function pendants(a: Solid[], b: Solid[]) {
   return connect(first, second)
 }
 
-function connect(first: Float32Array, second: Float32Array) {
+export function connect(first: Float32Array, second: Float32Array, n = 64, tag = 2) {
   const rings = first.length / (3 * n)
   const out = new Float32Array(40 * n * (rings - 1))
   let at = 0
   const append = (x: number, y: number, z: number) => {
     for (const vertices of [first, second]) {
       for (const start of [x, y, z]) for (let m = 0; m < 3; m++) out[at++] = vertices[3 * start + m]
-      out[at++] = 2
+      out[at++] = tag
     }
   }
   for (let i = 0; i < rings - 1; i++)
@@ -193,6 +193,9 @@ function sections(solid: Solid) {
       xyz[i + 3 * j] = -1.496 + 0.0019 * dx[j]
       xyz[i + 3 * j + 1] = top
       xyz[i + 3 * j + 2] = -8.72 + 0.0019 * dz[j]
+      const neck = i + 3 * j - 3 * n
+      xyz[neck] = xyz[i + 3 * j]
+      xyz[neck + 2] = xyz[i + 3 * j + 2]
     }
   }
   return xyz
@@ -207,7 +210,7 @@ export function ornaments(a: Solid, b: Solid) {
     const p = b.position
     let top = 0
     for (let j = 3; j < p.length; j += 3) if (p[j + 1] > p[top + 1]) top = j
-    for (let k = end.length - 3 * n; k < end.length; k += 3) {
+    for (let k = end.length - 6 * n; k < end.length; k += 3) {
       end[k] = p[top]
       end[k + 1] = p[top + 1]
       end[k + 2] = p[top + 2]

@@ -1,3 +1,5 @@
+import { trunks } from './trunks.ts'
+import { distribute, select } from './balance.ts'
 import { balustrade, railing, screens } from './joinery.ts'
 // Match real triangle and instance buffers before a turn. All positions remain
 // in their original Blender coordinate systems, including the off-axis shots.
@@ -82,6 +84,7 @@ function project(garden: Garden, camera: Pose, pair: Pair, right: boolean, leave
     if (d < 0.035) return false
     const px = (m[0] * x + m[4] * y + m[8] * z + m[12]) / d
     const py = (m[1] * x + m[5] * y + m[9] * z + m[13]) / d
+    if (leaves && (Math.abs(px) > 2.2 || Math.abs(py) > 2.4)) return false
     if (store.count === store.id.length) {
       const grown = field(store.count * 2)
       for (const key of ['id', 'x', 'y', 'z', 'data', 'section'] as const) grown[key].set(store[key])
@@ -98,7 +101,7 @@ function project(garden: Garden, camera: Pose, pair: Pair, right: boolean, leave
     return true
   }
   if (leaves) {
-    for (const { count, center, axes, scale, kind } of garden.leaves) {
+    for (const { count, center, axes, scale, kind, rgb } of garden.leaves) {
       for (let j = 0; j < count; j++) {
         const i = 3 * j,
           o = stride * store.count
@@ -107,7 +110,10 @@ function project(garden: Garden, camera: Pose, pair: Pair, right: boolean, leave
         store.data[o + 1] = center[i + 1]
         store.data[o + 2] = center[i + 2]
         for (let k = 0; k < 6; k++) store.data[o + 3 + k] = axes[6 * j + k] * scale
-        store.data[o + 9] = kind === 'maple' ? 1 : 0
+        // Use the fractional part of the species tag to transport the
+        // baked light at each stem without adding a third instance buffer.
+        const exposure = 0.4 * rgb[i] + 0.48 * rgb[i + 1] + 0.12 * rgb[i + 2]
+        store.data[o + 9] = (kind === 'maple' ? 1 : 0) + exposure / 512
       }
     }
   } else {
@@ -177,11 +183,10 @@ function project(garden: Garden, camera: Pose, pair: Pair, right: boolean, leave
       v[o + 6] = c.x
       v[o + 7] = c.y
       v[o + 8] = c.z
-      v[o + 9] = section
+      v[o + 9] = 1
     }
     for (const { name, position: v, index } of solids) {
-      const section = 1
-      if (name === 'steam') continue
+      const section = name === 'bark' || name === 'boughs' ? 0 : 1
       const limit = 0.071 ** 2
       const cloud: Point[] = []
       for (let j = 0; j < v.length; j += 3) cloud.push(point(v[j], v[j + 1], v[j + 2]))
@@ -216,38 +221,39 @@ function partition(
 // even when a room and its successor have very different vertex densities.
 function match(left: Field, right: Field, turn: number, leaves: boolean) {
   const output = new Float32Array((left.count + right.count) * 20)
-  let at = 0,
-    matched = 0
+  let at = 0
   function emit(a: number, b: number) {
-    const i = at * 20
-    if (a >= 0) for (let k = 0; k < 10; k++) output[i + k] = left.data[stride * a + k]
-    else output[i + 9] = -1
-    if (b >= 0) for (let k = 0; k < 10; k++) output[i + 10 + k] = right.data[stride * b + k]
-    else output[i + 19] = -1
-    if (a >= 0 && b >= 0) matched++
-    at++
+    const i = at++ * 20
+    for (let k = 0; k < stride; k++) {
+      output[i + k] = left.data[stride * a + k]
+      output[i + stride + k] = right.data[stride * b + k]
+    }
   }
   function group(a: number, ae: number, b: number, be: number, depth: number) {
     const m = ae - a,
       n = be - b
-    if (!m || !n) {
-      for (let i = a; i < ae; i++) emit(left.id[i], -1)
-      for (let i = b; i < be; i++) emit(-1, right.id[i])
-      return
-    }
-    if (depth >= 22 || Math.min(m, n) < 4 || Math.max(m, n) < 12) {
+    if (depth >= 22 || Math.min(m, n) < 3 || Math.max(m, n) < 8) {
       const total = Math.max(m, n)
-      for (let i = 0; i < total; i++)
+      for (let i = 0; i < total; i++) {
+        const offset = at * 20
         emit(left.id[a + Math.floor((i * m) / total)], right.id[b + Math.floor((i * n) / total)])
+        distribute(output, offset, i, total, m, leaves)
+        distribute(output, offset + 10, i, total, n, leaves)
+      }
       return
     }
-    let x0 = Infinity,
-      x1 = -Infinity,
-      y0 = Infinity,
-      y1 = -Infinity,
-      z0 = Infinity,
-      z1 = -Infinity
+    let dx = 0,
+      dy = 0,
+      dz = 0
+    // Measure the shape of each individual cloud. Their separation is
+    // not a useful splitting axis once the camera sectors are disjoint.
     for (let s = 0; s < 2; s++) {
+      let x0 = Infinity,
+        x1 = -Infinity,
+        y0 = Infinity,
+        y1 = -Infinity,
+        z0 = Infinity,
+        z1 = -Infinity
       const f = s ? right : left,
         end = s ? be : ae
       for (let i = s ? b : a; i < end; i++) {
@@ -255,53 +261,62 @@ function match(left: Field, right: Field, turn: number, leaves: boolean) {
           u = f.x[j],
           v = f.y[j],
           w = f.z[j]
-        x0 = Math.min(u, x0)
-        x1 = Math.max(u, x1)
-        y0 = Math.min(v, y0)
-        y1 = Math.max(v, y1)
-        z0 = Math.min(w, z0)
-        z1 = Math.max(w, z1)
+        x0 = Math.min(x0, u)
+        x1 = Math.max(x1, u)
+        y0 = Math.min(y0, v)
+        y1 = Math.max(y1, v)
+        z0 = Math.min(z0, w)
+        z1 = Math.max(z1, w)
       }
+      dx += x1 - x0
+      dy += y1 - y0
+      dz += z1 - z0
     }
-    const dx = x1 - x0,
-      dy = y1 - y0,
-      dz = z1 - z0
     const key = dx >= dy && dx >= dz ? 'x' : dy >= dz ? 'y' : 'z'
-    const cut = 0.5 * (key === 'x' ? x0 + x1 : key === 'y' ? y0 + y1 : z0 + z1)
-    const ap = partition(left.id, left[key], a, ae, cut)
-    const bp = partition(right.id, right[key], b, be, cut)
-    if (ap === a || ap === ae || bp === b || bp === be) {
-      // No common splitting plane here. Separate by rank inside each cloud.
-      const al = left.id.subarray(a, ae),
-        bl = right.id.subarray(b, be)
-      al.sort((i, j) => left[key][i] - left[key][j])
-      bl.sort((i, j) => right[key][i] - right[key][j])
-      const ac = (a + ae) >> 1,
-        bc = (b + be) >> 1
-      group(a, ac, b, bc, depth + 1)
-      group(ac, ae, bc, be, depth + 1)
-    } else {
-      group(a, ap, b, bp, depth + 1)
-      group(ap, ae, bp, be, depth + 1)
-    }
+    const ac = (a + ae) >> 1
+    const bc = (b + be) >> 1
+    select(left.id, left[key], a, ae, ac)
+    select(right.id, right[key], b, be, bc)
+    group(a, ac, b, bc, depth + 1)
+    group(ac, ae, bc, be, depth + 1)
   }
 
-  // Exterior geometry is already on the correct side of the viewer. It
-  // continues past the frustum while its neighbours change shape.
-  const margin = leaves ? -0.009 : -0.012
-  let a = partition(left.id, left.x, 0, left.count, turn - 0.5 + margin)
-  let b = 0
-  const stop = partition(right.id, right.x, 0, right.count, 0.5 - margin)
-  for (let i = 0; i < a; i++) emit(left.id[i], -1)
-  for (let i = stop; i < right.count; i++) emit(-1, right.id[i])
-  for (let s = 0; s < 2; s++) {
-    const ae = partition(left.id, left.section, a, left.count, s + 1)
-    const be = partition(right.id, right.section, b, stop, s + 1)
-    group(a, ae, b, be, 0)
-    a = ae
-    b = be
+  // Give the outer boughs real partners too. Split both forests into
+  // three angular sectors, keeping some partners at either extreme even
+  // when a species is missing at one side of the original composition.
+  function sectors(f: Field, lo: number, hi: number) {
+    const min = Math.ceil((hi - lo) * 0.19)
+    const bound = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
+    let front = 0,
+      back = 0
+    for (let i = lo; i < hi; i++) {
+      const u = f.x[f.id[i]]
+      if (u < turn - 0.397) front++
+      if (u < 0.397) back++
+    }
+    const x = bound(lo + front, lo + min, hi - 2 * min)
+    const y = bound(lo + back, x + min, hi - min)
+    select(f.id, f.x, lo, hi, x)
+    select(f.id, f.x, x, hi, y)
+    return [lo, x, y, hi]
   }
-  return { data: output.slice(0, at * 20), matched }
+  function grove(a: number, ae: number, b: number, be: number) {
+    if (Math.min(ae - a, be - b) < 20) {
+      group(a, ae, b, be, 0)
+      return
+    }
+    const l = sectors(left, a, ae),
+      r = sectors(right, b, be)
+    for (let j = 0; j < 3; j++) group(l[j], l[j + 1], r[j], r[j + 1], 0)
+  }
+  if (!left.count || !right.count) throw Error('Missing tree geometry')
+  const la = partition(left.id, left.section, 0, left.count, 1)
+  const rb = partition(right.id, right.section, 0, right.count, 1)
+  if (Math.min(la, rb, left.count - la, right.count - rb) > 20) {
+    grove(0, la, 0, rb)
+    grove(la, left.count, rb, right.count)
+  } else grove(0, left.count, 0, right.count)
+  return { data: output.slice(0, at * 20), matched: at }
 }
 
 export function pairMeshes(original: Pair): Transport {
@@ -342,6 +357,7 @@ export function pairMeshes(original: Pair): Transport {
   }
   const shell = architecture(original, buildingsA, buildingsB)
   const pair = { ...original, a: treesA, b: natural(b) }
+  trunks(pair, detail)
   const couple = (leaves: boolean) =>
     match(
       project(pair.a, pair.start, pair, false, leaves),
