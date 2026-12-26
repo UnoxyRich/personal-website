@@ -1,3 +1,5 @@
+import { crossfade } from './crossfade.ts'
+
 // Static comparison pairs stay visible with no script or no measurement data.
 type Score = { mae: number; psnr: number }
 type Row = { xCm: number; web: Score; flat: { mae: number; psnr: number | null } }
@@ -42,7 +44,7 @@ function enhance({ rows }: Results) {
   controls.innerHTML = `
     <output aria-live="polite"></output>
     <fieldset>
-      <legend>Choose a camera position <span>(cm)</span></legend>
+      <legend>Nine still views <span>· horizontal offset (cm)</span></legend>
       <div class="positions"></div>
     </fieldset>
     <button type="button" aria-pressed="false">Show pixel differences</button>
@@ -51,7 +53,7 @@ function enhance({ rows }: Results) {
   const button = controls.querySelector('button')!
   const value = controls.querySelector('output')!
   const hint = controls.querySelector('.hint')!
-  const tags = ['Blender', 'WebGL'].map((label, i) => {
+  const tags = ['Blender', 'Revised WebGL'].map((label, i) => {
     const tag = document.createElement('span')
     tag.className = 'tag ' + (i ? 'right' : 'left')
     tag.setAttribute('aria-hidden', 'true')
@@ -74,18 +76,60 @@ function enhance({ rows }: Results) {
   line.setAttribute('aria-label', 'Share of the picture showing Blender')
   function split() {
     frame.style.setProperty('--split', line.value + '%')
-    frame.classList.toggle('edge-left', Number(line.value) < 34)
-    frame.classList.toggle('edge-right', Number(line.value) > 66)
-    line.setAttribute('aria-valuetext', line.value + '% Blender, ' + (100 - Number(line.value)) + '% WebGL')
+    const width = frame.clientWidth,
+      left = (width * line.valueAsNumber) / 100
+    tags.forEach((tag, i) => {
+      const space = (i ? width - left : left) - tag.offsetWidth
+      tag.style.opacity = String(Math.min(1, Math.max(0, (space - 21) / 14)))
+    })
+    line.setAttribute(
+      'aria-valuetext',
+      line.value + '% Blender, ' + (100 - Number(line.value)) + '% revised WebGL',
+    )
   }
   line.addEventListener('input', split)
-  split()
+  new ResizeObserver(split).observe(frame)
+  const transition = crossfade(frame)
+  line.addEventListener('input', transition.clear)
+  zoom.addEventListener('change', transition.clear)
+
+  function capture() {
+    if (!figure.classList.contains('enhanced')) return
+    const [left, right] = frame.querySelectorAll('img')
+    const w = left.naturalWidth,
+      h = left.naturalHeight
+    const magnified = zoom.querySelector('input')!.checked
+    transition.capture(w, h, (ctx) => {
+      // The loupe scales each image inside a stationary comparison divider.
+      function draw(img: HTMLImageElement) {
+        ctx.save()
+        if (magnified) {
+          ctx.translate(w * 0.37, h * 0.41)
+          ctx.scale(2.55, 2.55)
+          ctx.translate(-w * 0.37, -h * 0.41)
+        }
+        ctx.drawImage(img, 0, 0)
+        ctx.restore()
+      }
+      draw(left)
+      if (right) {
+        ctx.beginPath()
+        ctx.rect((w * line.valueAsNumber) / 100, 0, w, h)
+        ctx.clip()
+        draw(right)
+      }
+    })
+  }
 
   let version = 0
   function image(kind: 'web' | 'cycles' | 'gap', cm: number) {
     const img = new Image(1068, 720)
     img.className = kind === 'cycles' ? 'reference' : kind
-    const alt = { web: 'WebGL garden', cycles: 'Blender garden', gap: 'Absolute RGB differences amplified four times' }
+    const alt = {
+      web: 'WebGL garden',
+      cycles: 'Blender garden',
+      gap: 'Absolute RGB differences amplified four times',
+    }
     img.alt = alt[kind] + ', ' + direction(cm).toLowerCase()
     img.src = './method/camera/' + kind + '-' + cm + '.avif'
     return img
@@ -100,6 +144,7 @@ function enhance({ rows }: Results) {
       await Promise.all(views.map((img) => img.decode()))
       if (request !== version) return
       // Only swap a complete, matching pair. Rapid key presses may finish out of order.
+      capture()
       figure.classList.add('enhanced')
       if (difference) frame.replaceChildren(views[0], zoom)
       else {
@@ -107,7 +152,11 @@ function enhance({ rows }: Results) {
         frame.replaceChildren(views[0], layer, zoom)
       }
       frame.classList.toggle('difference', difference)
-      if (!difference) frame.append(...tags, line)
+      transition.reveal()
+      if (!difference) {
+        frame.append(...tags, line)
+        split()
+      }
       button.textContent = difference ? 'Compare renders' : 'Show pixel differences'
       button.setAttribute('aria-pressed', String(difference))
       const metric = document.createElement('b')
@@ -115,11 +164,11 @@ function enhance({ rows }: Results) {
       const offset = document.createElement('span')
       offset.textContent = direction(xCm)
       const description = document.createElement('span')
-      description.textContent = 'Mean RGB error out of 255'
+      description.textContent = 'Mean absolute RGB error out of 255'
       value.replaceChildren(offset, metric, description)
       caption.textContent = difference
         ? 'Brighter colors show larger differences. We multiplied the absolute channel errors by four.'
-        : 'Blender Cycles on the left and WebGL on the right. Both images use the same camera position.'
+        : 'Blender Cycles on the left and revised WebGL on the right. Both images use the same camera position.'
       hint.textContent = difference
         ? 'Choose a bar to inspect another position. Taller bars mean more error.'
         : 'Taller bars mean more error. Drag the divider to compare.'
@@ -170,5 +219,6 @@ fetch('./data/sweep.json')
   .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
   .then(enhance)
   .catch(() => {
-    caption.textContent = 'The interactive data is unavailable. The two stills show the camera 10 cm right of center.'
+    caption.textContent =
+      'The interactive data is unavailable. The two stills show the camera 10 cm right of center.'
   })

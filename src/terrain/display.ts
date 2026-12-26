@@ -1,3 +1,4 @@
+import { crossfade } from '../crossfade.ts'
 import { renderer, type Pose } from './renderer.ts'
 import { blend, type Model } from './mesh.ts'
 
@@ -12,6 +13,7 @@ export function display(
   const canvas = root.querySelector('canvas')!
   const panel = root.querySelector<HTMLElement>('figcaption')!
   const poster = root.querySelector('picture,img') as HTMLElement
+  const transition = crossfade(canvas.parentElement!)
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   let scene = renderer(canvas)
   let frame = 0,
@@ -27,7 +29,17 @@ export function display(
     ready = live
     root.classList.toggle('live', live)
     panel.hidden = !live
-    poster.hidden = live
+    if (live && !calm.matches) {
+      const enter = { duration: 380, easing: 'ease-in-out' }
+      const handoff = canvas.animate([{ opacity: 0 }, { opacity: 1 }], enter)
+      panel.animate([{ opacity: 0 }, { opacity: 1 }], enter)
+      handoff.onfinish = () => {
+        poster.hidden = ready
+      }
+    } else {
+      transition.clear()
+      poster.hidden = live
+    }
     canvas.tabIndex = live ? 0 : -1
     canvas.setAttribute('aria-hidden', String(!live))
   }
@@ -71,8 +83,17 @@ export function display(
   function load(next: Model) {
     model = next
     if (!active) return
+    if (ready && current) {
+      const pose = current
+      transition.capture(canvas.width, canvas.height, (ctx) => {
+        // The WebGL back buffer may have been released after the last frame.
+        scene.draw(pose)
+        ctx.drawImage(canvas, 0, 0)
+      })
+    }
     scene.load(next)
     update()
+    transition.reveal()
   }
   const resize = new ResizeObserver(() => {
     wasResized = true
@@ -93,6 +114,7 @@ export function display(
   })
   canvas.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0 || !ready) return
+    transition.clear()
     cursor = { id: e.pointerId, x: e.clientX, y: e.clientY }
     canvas.setPointerCapture(e.pointerId)
   })

@@ -1,4 +1,5 @@
 @import '@fontsource-variable/archivo/wdth.css';
+@import './motion.css';
 
 :root {
   color-scheme: dark;
@@ -150,6 +151,21 @@ summary::after {
 summary:hover::after {color:var(--ember);}
 details[open]>summary::after { transform:rotate(45deg); }
 details[open]>*:not(summary) {animation:unfold .28s var(--pop);}
+.outgoing { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+@supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion:no-preference) {
+    details[open]>*:not(summary) {animation:none;}
+    details::details-content {
+      interpolate-size:allow-keywords;
+      overflow:clip;
+      overflow-clip-margin:5px;
+      block-size:0;
+      opacity:0;
+      transition:block-size .42s var(--pop), opacity .23s ease, content-visibility .42s allow-discrete;
+    }
+    details[open]::details-content {block-size:auto;opacity:1;transition-delay:0s,.065s,0s;}
+  }
+}
 @keyframes unfold{from{opacity:.3; transform:translateY(-.25rem);}to{opacity:1; transform:none;}}
 section[id],article[id],h2[id],details[id],#criteria { scroll-margin-top:2.6rem; }
 footer {
