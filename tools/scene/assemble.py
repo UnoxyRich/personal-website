@@ -22,7 +22,7 @@ items = scene["items"]
 P = np.memmap(raw / "positions.f32", "<f4", "r").reshape(-1, 3)
 T = np.memmap(raw / "triangles.u32", "<u4", "r").reshape(-1, 3)
 
-LAYER = {1: "room", 2: "room", 3: "room", 4: "room", 5: "room", 18: "room", 19: "room", 6: "hall", 7: "hall", 20: "hall"}
+LAYER = {1: "room", 2: "room", 3: "room", 4: "room", 5: "room", 18: "room", 19: "room", 6: "hall", 7: "outer", 20: "hall"}
 LAYER.update({8: "wood", 10: "wood", 15: "wood", 17: "wood", 21: "wood", 13: "ground"})
 # The outer shell of the room is rebuilt in the browser as inward-facing planes.
 SKIP = ("Polished table top", "Slope foot", "Outer wall", "West partition", "East partition", "Ceiling", "Back wall")
@@ -54,7 +54,7 @@ def smooth_normals(item):
 
 # 1. Solid layers from the kept proposals.
 kept = np.fromfile(fitted / "kept.bin", "<u4")
-solids = {name: [] for name in ("room", "wood", "hall")}
+solids = {name: [] for name in ("room", "wood", "hall", "outer")}
 cursor = 0
 pines = 0
 while cursor < len(kept):

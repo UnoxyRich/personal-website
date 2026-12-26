@@ -11,7 +11,7 @@ uniform float uReach;
 uniform vec3 uLow;
 uniform vec3 uStep;
 uniform float uCull;
-out vec3 vAt;
+centroid out vec3 vAt;
 out float vHeight;
 out float vSeed;
 #include <leaving>

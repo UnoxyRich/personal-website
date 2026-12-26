@@ -1,7 +1,7 @@
 """Time one Cycles frame of Kōyō 03 with the settings saved in the file.
 
   blender --background --factory-startup --disable-autoexec 03.blend \
-      -P tools/scene/render.py -- <output.png> <report.json> [percent] [samples] [threshold]
+      -P tools/scene/render.py -- <output.png> <report.json> [percent] [samples] [threshold] [bounces] [light]
 """
 
 import json
@@ -27,6 +27,10 @@ if len(args) > 3 and float(args[3]):
     c.samples = int(args[3])
 if len(args) > 4:
     c.adaptive_threshold = float(args[4])
+if len(args) > 5:
+    c.max_bounces = int(args[5])
+if len(args) > 6:
+    c.light_sampling_threshold = float(args[6])
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.image_settings.color_depth = "16"
@@ -41,6 +45,7 @@ settings = dict(
     denoise=c.use_denoising,
     denoiser=c.denoiser if c.use_denoising else None,
     bounces=c.max_bounces,
+    light=round(c.light_sampling_threshold, 5),
     limit=c.time_limit,
 )
 times = []

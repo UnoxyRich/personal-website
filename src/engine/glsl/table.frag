@@ -1,6 +1,7 @@
 #include <paint>
 #include <clay>
 uniform sampler2D uReflection;
+uniform sampler2D uEcho;
 uniform sampler2D uWater;
 uniform float uTime;
 uniform float uMirror;
@@ -19,22 +20,21 @@ vec2 breath(vec2 p) {
 }
 void main() {
   vec2 screen = vClip.xy / vClip.w * .5 + .5;
-  float away = length(cameraPosition - vAt);
+  vec3 eye = cameraPosition - vAt;
+  float away = length(eye);
+  eye /= away;
   vec2 slope = textureLod(uWater, vSheet, 0.).rg * vec2(1., -1.);
   float calm = smoothstep(0., .05, vAt.z - 2.7);
-  vec2 push = (slope * 1.15 + breath(vAt.xz) * .0011) * calm;
+  vec2 push = (slope * 1.15 + breath(vAt.xz) * .0007) * calm;
   vec2 shift = vec2(push.x, -push.y * 1.6) / max(.3, away);
-  // Rough lacquer smears the reflection a little more the further it reaches.
-  float reach = max(0., vAt.z - 2.7);
-  vec2 blur = vec2(.0006, .0011 + .0042 * smoothstep(0., 1.4, reach)) * uMirror;
-  vec3 c = .3 * texture(uReflection, screen + shift).rgb;
-  c += .2 * (texture(uReflection, screen + shift + blur).rgb + texture(uReflection, screen + shift - blur).rgb);
-  c += .15 * (texture(uReflection, screen + shift + blur * vec2(-1., 2.1)).rgb + texture(uReflection, screen + shift - blur * vec2(-1., 2.1)).rgb);
-  vec3 eye = normalize(cameraPosition - vAt);
-  float fresnel = mix(.42, .8, pow(1. - clamp(eye.y, 0., 1.), 3.)) * (1. - .22 * smoothstep(0., 1.3, vAt.z - 2.7));
+  // The live reflection. Its contrast and falloff are fitted to the original render.
+  vec3 c = max(texture(uReflection, screen + shift).rgb, 0.);
+  c = pow(c, vec3(1.26)) * max(.42, 1.212 - 2.529 * eye.y);
+  // The name stands right at the water, so its reflection stays crisp.
+  vec4 echo = texture(uEcho, screen + shift);
+  c = c * (1. - echo.a) + echo.rgb * vec3(.8, .82, .86) * max(.3, 1. - 1.1 * eye.y);
   float glint = max(0., dot(normalize(vec3(-push.x * 14., 1., -push.y * 14.)), normalize(eye + vec3(-.45, .55, -.7))));
-  c = c * fresnel * vec3(.93, .965, 1.) + vec3(.0022, .0045, .0085);
   c += vec3(.55, .68, .85) * pow(glint, 90.) * length(slope) * 1.6;
-  vec3 still = vec3(.018, .024, .036) + vec3(.03, .036, .05) * fresnel;
+  vec3 still = vec3(.018, .024, .036) + vec3(.012, .015, .02);
   color = vec4(mix(still, c, uMirror), 1.);
 }

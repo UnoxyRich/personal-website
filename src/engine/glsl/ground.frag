@@ -1,3 +1,4 @@
+#include <paint>
 uniform vec3 uVoid;
 uniform float uGlow;
 uniform float uCull;
@@ -14,5 +15,6 @@ void main() {
   c += vec3(.02, .029, .046) * halls * uGlow * (1. - .6 * uCull);
   c *= 1. - .72 * room;
   float far = length(vAt.xz - vec2(-2., -8.));
-  color = vec4(mix(c, uVoid * .62, smoothstep(14., 58., far)), 1.);
+  c = mix(c, uVoid * .62, smoothstep(14., 58., far));
+  color = vec4(toEvening(c, vAt), 1.);
 }

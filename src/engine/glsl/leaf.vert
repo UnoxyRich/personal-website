@@ -6,9 +6,10 @@ uniform vec3 uLow;
 uniform vec3 uStep;
 uniform float uReach;
 uniform float uTime;
+uniform float uStill;
 uniform float uCull;
 out vec3 vAt;
-out vec3 vRest;
+centroid out vec3 vRest;
 out vec3 vNormal;
 out vec3 vBary;
 out vec2 vLight;
@@ -26,8 +27,9 @@ void main() {
   float reach = length(proto.xy);
   float phase = uTime * 1.25 + dot(root, vec3(2.1, -1.3, 1.1));
   float gust = .13 * sin(phase) + .06 * sin(phase * 2.31 + vSeed * 6.28);
+  gust *= 1. - uStill;
   vec3 p = vRest + n * size * (reach * reach * gust * .8 + proto.y * gust * .7);
-  p.x += .006 * sin(uTime * .7 + root.y * 1.7 + root.x) * smoothstep(-1.5, 1.5, root.y);
+  p.x += (1. - uStill) * .006 * sin(uTime * .7 + root.y * 1.7 + root.x) * smoothstep(-1.5, 1.5, root.y);
 #ifdef REST
   p = mix(p, root, leaving(root, vSeed, uCull));
 #endif

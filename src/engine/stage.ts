@@ -8,6 +8,8 @@ import {
   DoubleSide,
   FloatType,
   GLSL3,
+  LessEqualCompare,
+  LinearFilter,
   Matrix4,
   Mesh,
   PlaneGeometry,
@@ -21,11 +23,12 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three'
-import { Eye, PLATE, reflect, SEAT, type Lens } from './eye.ts'
+import { Eye, PLATE, plateLens, reflect, SEAT, type Lens } from './eye.ts'
 import { Film } from './film.ts'
 import { Lantern } from './lantern.ts'
 import { openFile, openJson, openPicture, type LanternHeader, type Picture, type SceneFile, type SetHeader, type Word } from './load.ts'
-import { Flight, Trials } from './trials.ts'
+import { Flight, MOON, Trials } from './trials.ts'
+import { readNetwork, Upscaler, type Network } from './upscale.ts'
 import { meet, TABLE, WATER, Water } from './water.ts'
 import { World, type Shared } from './world.ts'
 import { glsl } from './glsl/index.ts'
@@ -37,12 +40,16 @@ import wordVertex from './glsl/word.vert?raw'
 import wordFragment from './glsl/word.frag?raw'
 import beamVertex from './glsl/beam.vert?raw'
 import beamFragment from './glsl/beam.frag?raw'
+import lakeVertex from './glsl/lake.vert?raw'
+import lakeFragment from './glsl/lake.frag?raw'
 import groundVertex from './glsl/ground.vert?raw'
 import groundFragment from './glsl/ground.frag?raw'
 import shaftVertex from './glsl/shaft.vert?raw'
 import shaftFragment from './glsl/shaft.frag?raw'
 
 ColorManagement.enabled = false
+
+const LAKE = -2.9
 
 export type Look = {
   lens: Lens
@@ -59,11 +66,17 @@ export type Look = {
   real: number
   wire: number
   flame: number
+  // Moonlight, garden lamps, temple windows, lantern and room.
+  lights: [number, number, number, number]
+  evening: number
   spin: number
   focus: number
   focusing: number
   mirror: number
+  // Quiet areas behind words: left, right, bottom, top.
   scrim: [number, number, number, number]
+  // How far up the bottom one reaches, as a share of the screen.
+  hush: number
   vignette: number
   rise: number
   fade: number
@@ -77,17 +90,22 @@ export type Look = {
   crown: number
   dock: number
   lift: number
+  // Draw a quarter of the pixels and let the network rebuild the frame.
+  quarter: boolean
+  loupe: { x: number; y: number; zoom: number; sparse: number; fill: number }
+  // Everything left of this share of the screen shows the original render.
+  split: number
 }
 
 export type Assets = {
   set: SceneFile<SetHeader>
   lantern: SceneFile<LanternHeader>
   word: Word
-  pictures: Record<'room' | 'canopy' | 'hall' | 'horizon' | 'radiance' | 'washi', Picture>
+  pictures: Record<'room' | 'canopy' | 'hall' | 'horizon' | 'radiance' | 'washi' | 'well', Picture>
 }
 
 export async function loadAssets(progress: (share: number) => void): Promise<Assets> {
-  const names = ['room', 'canopy', 'hall', 'horizon', 'radiance', 'washi'] as const
+  const names = ['room', 'canopy', 'hall', 'horizon', 'radiance', 'washi', 'well'] as const
   let done = 0
   const total = names.length + 3
   const count = <T>(value: T) => {
@@ -98,7 +116,7 @@ export async function loadAssets(progress: (share: number) => void): Promise<Ass
     openFile<SetHeader>('set.bin').then(count),
     openFile<LanternHeader>('lantern.bin').then(count),
     openJson<Word>('word.json').then(count),
-    ...names.map((name) => openPicture(name + '.webp').then(count)),
+    ...names.map((name) => openPicture(name + (name === 'washi' ? '.webp' : '.avif')).then(count)),
   ])
   return { set, lantern, word, pictures: Object.fromEntries(names.map((n, i) => [n, pictures[i]])) as Assets['pictures'] }
 }
@@ -125,14 +143,22 @@ export class Stage {
   height = 1
   ratio = 1
   time = 0
+  // Hold every leaf still. Used when frames are measured.
+  still = 0
   readonly watcher = SEAT.clone()
   readonly watcherAim = new Vector3()
-  quality = 1
+  // The part of the screen the last words need, as centre and radius from -1 to 1.
+  keep: [number, number, number, number] = [0, 0, 0.5, 0.3]
+  loupe: Look['loupe'] = { x: 0, y: 0, zoom: 1, sparse: 0, fill: 0 }
   private film = new Film()
+  private upscaler: Upscaler | null = null
   private twin = new Eye()
   private scene = new Scene()
   private shared: Shared
-  private seat = new WebGLRenderTarget(2048, 1381)
+  // Depth from the original seat, measured once, and from a player on the move.
+  private seat: WebGLRenderTarget
+  private deep: WebGLRenderTarget
+  private player = new WebGLRenderTarget(1536, 1024)
   private blank = new DataTexture(new Uint8Array(4), 1, 1)
   private table: Mesh
   private word: Mesh
@@ -140,9 +166,10 @@ export class Stage {
   private beam: Mesh
   private beamHome = new Matrix4().makeTranslation(-SEAT.x, -SEAT.y, -SEAT.z)
   private ground: Mesh
+  private lake: Mesh
   private shafts: Mesh
   private seatEye = new Eye()
-  private watched = ''
+  private measured = false
   private ray = new Vector3()
   private hit = new Vector2()
   private last = new Vector2(9, 9)
@@ -155,7 +182,18 @@ export class Stage {
     this.canvas = this.renderer.domElement
     host.append(this.canvas)
     this.blank.needsUpdate = true
-    this.seat.depthTexture = new DepthTexture(2048, 1381, FloatType)
+    const wide = Math.min(4096, this.renderer.capabilities.maxTextureSize)
+    const map = (w: number, h: number) => {
+      const target = new WebGLRenderTarget(w, h)
+      const depth = new DepthTexture(w, h, FloatType)
+      depth.compareFunction = LessEqualCompare
+      depth.minFilter = depth.magFilter = LinearFilter
+      target.depthTexture = depth
+      return target
+    }
+    this.seat = map(wide, Math.round(wide / PLATE.aspect))
+    this.deep = map(wide / 2, Math.round((wide / 2) * (15 / 32)))
+    this.player.depthTexture = new DepthTexture(1536, 1024, FloatType)
     const { pictures } = assets
     this.shared = {
       uRoom: { value: picture(pictures.room) },
@@ -164,7 +202,11 @@ export class Stage {
       uHorizon: { value: picture(pictures.horizon, true) },
       uProbe: { value: picture(pictures.radiance, true) },
       uPaper: { value: picture(pictures.washi, true) },
+      uWell: { value: picture(pictures.well) },
+      uSeat: { value: null },
+      uDeep: { value: null },
       uSeen: { value: this.blank },
+      uStill: { value: 0 },
       uTime: { value: 0 },
       uMask: { value: 0 },
       uFlip: { value: 0 },
@@ -177,8 +219,17 @@ export class Stage {
       uLines: { value: 0 },
       uDark: { value: 0 },
       uPixel: { value: 1 },
+      uSharp: { value: -0.4 },
+      uStray: { value: 0 },
+      uStates: { value: this.tone(110, 120, 150) },
+      uValley: { value: this.tone(24, 40, 62) },
+      uShore: { value: this.tone(255, 255, 255) },
+      uPlane: { value: WATER },
+      uLights: { value: new Vector4(1, 1, 1, 1) },
+      uEvening: { value: 0 },
       uVoid: { value: new Vector3(0.0165, 0.0265, 0.047) },
     }
+    this.film.finish.uniforms.uRoom.value = this.shared.uRoom.value
     this.world = new World(assets.set, this.shared)
     this.lantern = new Lantern(assets.lantern, this.shared)
     this.trials = new Trials(assets.lantern, this.shared)
@@ -188,17 +239,57 @@ export class Stage {
     this.word = this.buildWord(assets.word)
     this.beam = this.buildBeam()
     this.ground = this.buildGround()
+    this.lake = this.buildLake()
     this.shafts = this.buildShafts()
-    this.scene.add(this.sky, this.world.seen, this.world.rest, this.world.ridge, this.lantern.group, this.table, this.word, this.beam, this.ground, this.shafts, this.trials.mesh, this.flight.mesh)
+    this.scene.add(this.sky, this.world.seen, this.world.rest, this.world.ridge, this.lantern.group, this.table, this.word, this.beam, this.ground, this.lake, this.shafts, this.trials.mesh, this.flight.mesh)
+  }
+
+  private tone(r: number, g: number, b: number) {
+    const texture = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1)
+    texture.needsUpdate = true
+    return texture
+  }
+
+  // Pictures and the network for later chapters. The page opens without waiting for them.
+  async finish() {
+    void openJson<{ sizes: [number, number][]; data: string }>('pixels.json').then(({ sizes, data }) => this.learn(readNetwork(sizes, data)))
+    const later = { uStates: 'states', uValley: 'valley', uShore: 'shore' }
+    await Promise.all(
+      Object.entries(later).map(async ([uniform, name]) => {
+        const texture = picture(await openPicture(name + '.avif'))
+        this.renderer.initTexture(texture)
+        this.shared[uniform].value = texture
+      }),
+    )
+  }
+
+  // The lake of the last chapter, two metres below the garden.
+  private buildLake() {
+    const geometry = new PlaneGeometry(900, 460).rotateX(-Math.PI / 2).translate(0, LAKE, -205)
+    const mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        glslVersion: GLSL3,
+        vertexShader: lakeVertex,
+        fragmentShader: glsl(lakeFragment),
+        uniforms: { ...this.shared, uReflection: { value: this.film.glaze.texture }, uClear: { value: this.film.mirror.texture } },
+        transparent: true,
+      }),
+    )
+    mesh.frustumCulled = false
+    mesh.renderOrder = 15
+    mesh.visible = false
+    return mesh
   }
 
   private buildSky() {
-    const unproject = { value: new Matrix4() }
+    const unproject = { value: new Matrix4() },
+      moon = { value: new Vector3() }
     const material = new ShaderMaterial({
       glslVersion: GLSL3,
       vertexShader: screenVertex,
       fragmentShader: glsl(skyFragment),
-      uniforms: { ...this.shared, uUnproject: unproject },
+      uniforms: { ...this.shared, uUnproject: unproject, uMoon: moon },
       depthWrite: false,
     })
     const mesh = new Mesh(new PlaneGeometry(2, 2), material)
@@ -206,6 +297,10 @@ export class Stage {
     mesh.renderOrder = 10
     mesh.onBeforeRender = (_r, _s, camera) => {
       unproject.value.multiplyMatrices(camera.matrixWorld, (camera as Eye).projectionMatrixInverse)
+      const at = moon.value.copy(MOON).multiplyScalar(300).add(this.ray.setFromMatrixPosition(camera.matrixWorld))
+      const ahead = at.applyMatrix4(camera.matrixWorldInverse).z < 0
+      at.applyMatrix4((camera as Eye).projectionMatrix)
+      at.z = ahead ? this.width / this.height : 0
       material.uniformsNeedUpdate = true
     }
     return mesh
@@ -215,7 +310,7 @@ export class Stage {
     const geometry = new PlaneGeometry(420, 420).rotateX(-Math.PI / 2).translate(0, -4.62, -40)
     const mesh = new Mesh(
       geometry,
-      new ShaderMaterial({ glslVersion: GLSL3, vertexShader: groundVertex, fragmentShader: groundFragment, uniforms: this.shared }),
+      new ShaderMaterial({ glslVersion: GLSL3, vertexShader: groundVertex, fragmentShader: glsl(groundFragment), uniforms: this.shared }),
     )
     mesh.frustumCulled = false
     mesh.visible = false
@@ -338,7 +433,8 @@ export class Stage {
         fragmentShader: glsl(tableFragment),
         uniforms: {
           ...this.shared,
-          uReflection: { value: this.film.mirror.texture },
+          uReflection: { value: this.film.glaze.texture },
+          uEcho: { value: this.blank },
           uWater: this.water.uniform,
           uMirror: { value: 1 },
         },
@@ -390,62 +486,111 @@ export class Stage {
     this.width = width
     this.height = height
     this.ratio = ratio
-    const w = Math.max(2, Math.round(width * ratio)),
-      h = Math.max(2, Math.round(height * ratio))
+    // Even sizes, so a quarter resolution frame lines up exactly.
+    const w = Math.max(2, 2 * Math.round((width * ratio) / 2)),
+      h = Math.max(2, 2 * Math.round((height * ratio) / 2))
     this.renderer.setSize(w, h, false)
-    this.film.resize(w, h, this.quality > 0.6 ? 4 : 0)
+    // Dense screens need fewer samples for the same smooth edge.
+    this.film.resize(w, h, ratio >= 1.4 ? 2 : 4)
     this.shared.uPixel.value = ratio
     // The name fills half of a wide screen and most of a narrow one.
     const aspect = width / height
     const across = Math.min(1, aspect / PLATE.aspect)
     const metres = ((SEAT.z - 2.735) / PLATE.focal) * across
     const share = aspect < 1 ? 0.84 : Math.min(0.62, 0.5 / across)
-    ;(this.word.material as ShaderMaterial).uniforms.uAnchor.value.w = (metres * share) / this.word.userData.width
+    const anchor = (this.word.material as ShaderMaterial).uniforms.uAnchor.value as Vector4
+    anchor.w = (metres * share) / this.word.userData.width
+    // Tall screens crop towards the lantern, and the name moves to their middle.
+    const lens = plateLens(aspect)
+    anchor.x = SEAT.x - (lens.shift[0] / (lens.focal / aspect)) * (SEAT.z - anchor.z)
   }
 
-  // Record what the player can see. The original seat is measured once. A moving
-  // player is measured again on every frame.
+  // Depth of everything a camera can see, written into one of the two maps.
+  private measure(camera: Eye, target: WebGLRenderTarget, under = false) {
+    const { shared, renderer } = this
+    const hidden = [this.sky, this.word, this.world.shell, this.beam, this.shafts, this.ground, this.lake, this.trials.mesh, this.flight.mesh]
+    const shown = [this.world.rest, this.world.ridge, this.table, this.lantern.group]
+    const before = [...hidden, ...shown].map((o) => o.visible)
+    for (const o of hidden) o.visible = false
+    for (const o of shown) o.visible = true
+    if (under) this.table.visible = false
+    const deep = shared.uDeep.value
+    const keep = [shared.uSeat.value, shared.uSeen.value, shared.uCull.value, shared.uMask.value, shared.uAsk.value]
+    shared.uSeat.value = shared.uDeep.value = null
+    shared.uSeen.value = this.blank
+    shared.uFlip.value = under ? 1 : 0
+    shared.uMask.value = shared.uCull.value = shared.uAsk.value = 0
+    shared.uStill.value = 1
+    renderer.setRenderTarget(target)
+    renderer.clear()
+    renderer.render(this.scene, camera)
+    ;[shared.uSeat.value, shared.uSeen.value, shared.uCull.value, shared.uMask.value, shared.uAsk.value] = keep
+    shared.uDeep.value = deep
+    shared.uFlip.value = 0
+    shared.uStill.value = this.still
+    ;[...hidden, ...shown].forEach((o, i) => (o.visible = before[i]))
+  }
+
   private watch(look: Look) {
-    const { shared, renderer, seatEye } = this
-    const key = look.watch ? '' : 'seat'
-    if (key && key === this.watched) return
-    this.watched = key
-    if (look.watch) {
-      this.watcher.copy(look.watch.eye)
-      this.watcherAim.copy(look.watch.aim)
-      seatEye.set({ eye: look.watch.eye, aim: look.watch.aim, focal: 2.9, shift: [0, 0] }, 1.5, 0.3, 260)
-    } else {
+    const { shared, seatEye } = this
+    if (!this.measured) {
+      this.measured = true
       seatEye.position.copy(SEAT)
       seatEye.quaternion.identity()
       seatEye.updateMatrix()
       seatEye.updateMatrixWorld(true)
       seatEye.project(2 * PLATE.focal, 2 * PLATE.focal * PLATE.aspect, 0, 2 * PLATE.rise - 1, 0.3, 260)
+      this.measure(seatEye, this.seat)
+      // And from below, for everything the water reflects.
+      seatEye.position.y = 2 * WATER - SEAT.y
+      seatEye.updateMatrix()
+      seatEye.updateMatrixWorld(true)
+      seatEye.project(2, (2 * 32) / 15, 0, 2 * 0.052 - 1, 0.3, 260)
+      this.measure(seatEye, this.deep, true)
+      shared.uSeat.value = this.seat.depthTexture
+      shared.uDeep.value = this.deep.depthTexture
     }
-    const hidden = [this.sky, this.word, this.world.shell, this.beam, this.shafts, this.ground, this.trials.mesh, this.flight.mesh]
-    const shown = [this.world.rest, this.world.ridge, this.table]
-    const before = [...hidden, ...shown].map((o) => o.visible)
-    for (const o of hidden) o.visible = false
-    for (const o of shown) o.visible = true
-    shared.uSeen.value = this.blank
-    const cull = shared.uCull.value
-    shared.uMask.value = shared.uCull.value = shared.uAsk.value = 0
-    renderer.setRenderTarget(this.seat)
-    renderer.clear()
-    renderer.render(this.scene, seatEye)
-    ;[...hidden, ...shown].forEach((o, i) => (o.visible = before[i]))
-    shared.uCull.value = cull
-    shared.uSeen.value = this.seat.depthTexture
-    shared.uWatch.value.multiplyMatrices(seatEye.projectionMatrix, seatEye.matrixWorldInverse)
-    shared.uWatcher.value.copy(seatEye.position)
     // The view cone travels with the player.
     this.beam.matrixAutoUpdate = false
-    this.beam.matrix.multiplyMatrices(seatEye.matrixWorld, this.beamHome)
+    if (look.watch) {
+      this.watcher.copy(look.watch.eye)
+      this.watcherAim.copy(look.watch.aim)
+      seatEye.set({ eye: look.watch.eye, aim: look.watch.aim, focal: 2.9, shift: [0, 0] }, 1.5, 0.3, 260)
+      this.measure(seatEye, this.player)
+      shared.uSeen.value = this.player.depthTexture
+      shared.uWatch.value.multiplyMatrices(seatEye.projectionMatrix, seatEye.matrixWorldInverse)
+      shared.uWatcher.value.copy(seatEye.position)
+      this.beam.matrix.multiplyMatrices(seatEye.matrixWorld, this.beamHome)
+    } else {
+      this.watcher.copy(SEAT)
+      shared.uWatcher.value.copy(SEAT)
+      this.beam.matrix.identity()
+    }
     this.beam.matrixWorldNeedsUpdate = true
+  }
+
+  get learned() {
+    return this.upscaler !== null
+  }
+
+  private async learn(network: Network) {
+    const upscaler = new Upscaler(network)
+    await upscaler.warm(this.renderer)
+    this.upscaler = upscaler
   }
 
   // Triangles in one frame from the seat: solids, twigs, leaves, lantern and name.
   get drawn() {
     return this.world.triangles.seen + this.world.leafTriangles + 9864
+  }
+
+  // Where one pixel of the enlarged frame sits on the page, counted from the point
+  // the view dives into. Even steps are drawn pixels.
+  pixel(dx: number, dy: number) {
+    const { x, y, zoom } = this.loupe,
+      { width: w, height: h } = this.film.frame
+    const place = (centre: number, d: number) => centre + (2 * Math.floor(centre / 2) + d + 0.5 - centre) * zoom
+    return { x: place((x * 0.5 + 0.5) * w, dx) / this.ratio, y: this.height - place((y * 0.5 + 0.5) * h, dy) / this.ratio }
   }
 
   // Pointer position from -1 to 1. Moving over the water leaves a wake.
@@ -461,13 +606,17 @@ export class Stage {
     const { shared, renderer, film, eye, twin, lantern } = this
     this.time += seconds
     shared.uTime.value = this.time
+    shared.uStill.value = this.still
     eye.set(look.lens, this.width / this.height, look.near)
+    shared.uStray.value = Math.min(1, eye.position.distanceTo(SEAT) / 0.3)
     shared.uMask.value = look.mask
     shared.uDark.value = look.dark
     shared.uGlow.value = look.glow
     shared.uLines.value = look.lines
     shared.uCull.value = look.cull
     shared.uPaint.value = look.paint
+    shared.uLights.value.set(...look.lights)
+    shared.uEvening.value = look.evening
     this.watch(look)
     shared.uMask.value = look.mask
     shared.uAsk.value = look.ask
@@ -477,6 +626,7 @@ export class Stage {
     chart.uDock.value = look.dock
     this.trials.mesh.visible = look.trials > 0
     this.flight.uniforms.uLift.value = look.lift
+    this.flight.uniforms.uKeep.value.set(...this.keep)
     this.flight.mesh.visible = look.lift > 0
     this.world.rest.visible = look.rest
     this.world.ridge.visible = look.ridge
@@ -496,31 +646,83 @@ export class Stage {
     this.word.visible = look.rise > 0
 
     ;(this.beam.material as ShaderMaterial).uniforms.uBeam.value = look.beam
-    this.beam.visible = this.shafts.visible = this.ground.visible = false
+    this.beam.visible = this.shafts.visible = this.ground.visible = this.lake.visible = false
     ;(this.shafts.material as ShaderMaterial).uniforms.uShafts.value = look.shafts
 
-    const mirror = look.mirror > 0 && eye.position.y > WATER
-    ;(this.table.material as ShaderMaterial).uniforms.uMirror.value = mirror ? look.mirror : 0
+    // The table mirrors the garden. At the end the lake mirrors the whole valley.
+    const lake = look.evening > 0,
+      plane = lake ? LAKE : WATER
+    const mirror = look.mirror > 0 && eye.position.y > plane
+    ;(this.table.material as ShaderMaterial).uniforms.uMirror.value = mirror && !lake ? look.mirror : 0
     if (mirror) {
-      this.water.run(renderer, film.flat, seconds)
-      reflect(eye, twin, WATER)
-      this.table.visible = this.world.shell.visible = false
+      if (!lake) this.water.run(renderer, film.flat, seconds)
+      reflect(eye, twin, plane)
+      shared.uPlane.value = plane
+      const named = this.word.visible
+      this.table.visible = this.world.shell.visible = this.word.visible = false
       shared.uFlip.value = 1
       renderer.setRenderTarget(film.mirror)
       renderer.render(this.scene, twin)
+      film.polish(renderer, lake ? 0.013 : 0.0012 * look.lens.focal)
+      const echo = (this.table.material as ShaderMaterial).uniforms.uEcho
+      echo.value = named ? film.echo.texture : this.blank
+      if (named) {
+        this.word.visible = true
+        const others = this.scene.children.filter((o) => o !== this.word && o.visible)
+        for (const o of others) o.visible = false
+        renderer.setRenderTarget(film.echo)
+        renderer.setClearAlpha(0)
+        renderer.clear()
+        renderer.render(this.scene, twin)
+        renderer.setClearAlpha(1)
+        for (const o of others) o.visible = true
+      }
       shared.uFlip.value = 0
       this.table.visible = this.world.shell.visible = true
     }
     this.beam.visible = look.beam > 0
     this.shafts.visible = look.shafts > 0
     this.ground.visible = look.dark > 0.5
-    renderer.setRenderTarget(film.frame)
-    renderer.render(this.scene, eye)
+    this.lake.visible = lake
+    const { width: w, height: h } = film.frame
+    let picture = film.frame
+    if (look.quarter) {
+      film.halve()
+      // Line every drawn pixel up with the first pixel of its two by two block.
+      eye.projectionMatrix.elements[8] -= 1 / w
+      eye.projectionMatrix.elements[9] -= 1 / h
+      eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
+      shared.uPixel.value = this.ratio / 2
+      shared.uSharp.value = -1.2
+      renderer.setRenderTarget(film.small)
+      renderer.render(this.scene, eye)
+      shared.uPixel.value = this.ratio
+      shared.uSharp.value = -0.4
+      if (this.upscaler) {
+        this.upscaler.run(renderer, film.small.texture, w / 2, h / 2, film.rebuilt)
+        picture = film.rebuilt
+      } else picture = film.small
+    } else {
+      renderer.setRenderTarget(film.frame)
+      renderer.render(this.scene, eye)
+    }
+    this.loupe = look.loupe
     const f = film.finish.uniforms
+    f.uLoupe.value.set((look.loupe.x * 0.5 + 0.5) * w, (look.loupe.y * 0.5 + 0.5) * h, look.loupe.zoom, 0)
+    f.uSparse.value = look.loupe.sparse
+    f.uFill.value = look.loupe.fill
+    f.uSplit.value = look.split * w
+    {
+      // From screen to the original picture, for the comparison.
+      const { focal, shift } = look.lens,
+        across = focal / (this.width / this.height)
+      f.uPlate.value.set((2 * PLATE.focal) / across, (2 * PLATE.focal * PLATE.aspect) / focal, 0.5 - ((1 + shift[0]) * PLATE.focal) / across, PLATE.rise - ((1 + shift[1]) * PLATE.focal * PLATE.aspect) / focal)
+    }
     f.uTime.value = this.time
     f.uFade.value = look.fade
     f.uVignette.value = look.vignette
     f.uScrim.value.set(...look.scrim)
-    film.develop(renderer)
+    f.uHush.value = look.hush
+    film.develop(renderer, picture)
   }
 }

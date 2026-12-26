@@ -200,7 +200,10 @@ for (const leaf of manifest.leaves) {
       index = u32(`ridge.${tree.key}.index.u32`)
     if (!kind) {
       const [light] = MeshoptSimplifier.simplify(index, xyz, 3, 2400, 0.02, ['LockBorder'])
-      const world = Float32Array.from(xyz)
+      const world = new Float32Array(xyz.length)
+      for (let v = 0; v < xyz.length; v += 3)
+        for (let k = 0; k < 3; k++)
+          world[v + k] = matrix[4 * k] * xyz[v] + matrix[4 * k + 1] * xyz[v + 1] + matrix[4 * k + 2] * xyz[v + 2] + matrix[4 * k + 3]
       const [remap, unique] = MeshoptSimplifier.compactMesh(light)
       const p = new Float32Array(unique * 3)
       for (let v = 0; v < remap.length; v++)

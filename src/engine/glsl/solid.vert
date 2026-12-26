@@ -4,8 +4,9 @@ in vec4 facing;
 uniform vec3 uLow;
 uniform vec3 uStep;
 uniform float uCull;
+uniform float uEvening;
 out vec3 vAt;
-out vec3 vRest;
+centroid out vec3 vRest;
 out vec3 vNormal;
 out vec3 vBary;
 out vec2 vLight;
@@ -20,6 +21,10 @@ void main() {
 #ifdef REST
   vec3 c = uLow + uStep * centre.xyz;
   p = mix(p, c, leaving(c, centre.w / 65535., uCull));
+#endif
+#ifdef OUTER
+  // This hall leans, which only works from the seat. It leaves before the lake arrives.
+  p.y -= 16. * smoothstep(0., .6, uEvening);
 #endif
   vAt = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);

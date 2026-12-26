@@ -6,7 +6,7 @@ uniform vec3 uStep;
 uniform float uThick;
 uniform float uCull;
 out vec3 vAt;
-out vec3 vRest;
+centroid out vec3 vRest;
 out vec3 vNormal;
 out vec3 vBary;
 out vec2 vLight;

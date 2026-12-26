@@ -152,7 +152,7 @@ export class World {
       const points = new Uint16Array(file.vertices(layer.vertices))
       const normals = layer.normals ? new Int8Array(file.vertices(layer.normals)) : null
       const uniforms = { ...shared, ...boxed(layer) }
-      const kind = layer.name === 'hall' ? 'HALL' : layer.name.toUpperCase()
+      const kind = layer.name.toUpperCase()
       const seen = file.triangles(layer.seen),
         rest = file.triangles(layer.rest)
       place(new Mesh(unweld(points, normals, seen, layer, false), material(solidVertex, solidFragment, uniforms, [kind])), this.seen, layer.name)

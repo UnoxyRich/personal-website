@@ -14,9 +14,9 @@ export class Trials {
   readonly loss: number[]
   readonly plain: number
   readonly uniforms: Shared
-  readonly origin = new Vector3(0.36, 0.02, 0.06)
-  readonly gap = 0.0225
-  readonly scale = 0.00142
+  readonly origin = new Vector3(-1.74, -0.36, 0.02)
+  readonly gap = 0.0235
+  readonly scale = 0.0013
 
   constructor(file: SceneFile<LanternHeader>, shared: Shared) {
     const { trials } = file.header
@@ -49,15 +49,13 @@ export class Trials {
       uStep: { value: new Vector3(...trials.step) },
       uLoss: { value: trials.loss.map((l) => l - trials.loss[this.best]) },
       uShown: { value: 0 },
-      uChart: { value: new Vector4(...this.origin.toArray(), 1.7) },
+      uChart: { value: new Vector4(...this.origin.toArray(), 1.62) },
       uSpan: { value: new Vector2(this.gap, this.scale) },
       uBest: { value: this.best },
       uDock: { value: 0 },
       uCrown: { value: 0 },
       uHome: { value: new Vector3(...middle) },
     }
-    // Losses are scaled in the shader. Heat uses the same units.
-    this.uniforms.uLoss.value = this.uniforms.uLoss.value.map((v: number) => v)
     this.mesh = new Mesh(
       geometry,
       new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vertex, fragmentShader: fragment, uniforms: this.uniforms, side: DoubleSide }),
@@ -70,11 +68,13 @@ export class Trials {
   }
 }
 
+export const MOON = new Vector3(-0.46678, 0.42262, -0.77687)
+
 // Lanterns for the last scene. Each costs a few hundred triangles.
 export class Flight {
   readonly mesh: Mesh
   readonly uniforms: Shared
-  constructor(file: SceneFile<LanternHeader>, shared: Shared, count = 340) {
+  constructor(file: SceneFile<LanternHeader>, shared: Shared, readonly count = 668) {
     const { far } = file.header
     const geometry = new InstancedBufferGeometry()
     const place = new BufferAttribute(new Uint16Array(file.vertices(far.vertices)), 4)
@@ -88,17 +88,28 @@ export class Flight {
       return x - Math.floor(x)
     }
     for (let i = 0; i < count; i++) {
-      // More of them far away, so the near ones stay calm and readable.
-      const depth = 3 + 62 * Math.pow(random(i, 0), 1.25)
-      const side = (random(i, 1) - 0.5) * (5 + depth * 1.35)
-      const up = 0.9 + random(i, 2) * (2.2 + depth * 0.5)
-      berth.set([side - 0.8, up, 3.5 - depth, random(i, 3)], i * 4)
+      // They rise from the lake across the whole width of the widest screen, but not
+      // through the temple roof.
+      let x = 0,
+        z = 0,
+        depth = 0
+      for (let k = 0; k < 8; k++) {
+        depth = 4.5 + 58 * Math.pow(random(i, 10 * k), 1.45)
+        x = -0.9 + (random(i, 10 * k + 1) - 0.5) * (3 + depth * 2.45)
+        z = 0.6 - depth
+        if (!(x > -5.6 && x < 9.4 && z < -12.4 && z > -24.6)) break
+      }
+      let up = 1.4 + random(i, 2) * (2.6 + depth * 0.66)
+      // Leave the moon in the open.
+      const away = new Vector3(x + 0.9, up - 4.4, z - 0.6).normalize()
+      if (away.dot(MOON) > 0.9965) up -= depth * 0.14
+      berth.set([x, up, z, random(i, 3)], i * 4)
       drift.set([0.06 + 0.012 * depth, 0.08 + 0.01 * depth, 0.05, random(i, 4)], i * 4)
     }
     geometry.setAttribute('berth', new InstancedBufferAttribute(berth, 4))
     geometry.setAttribute('drift', new InstancedBufferAttribute(drift, 4))
     geometry.instanceCount = count
-    this.uniforms = { ...shared, uLow: { value: new Vector3(...far.low) }, uStep: { value: new Vector3(...far.step) }, uLift: { value: 0 } }
+    this.uniforms = { ...shared, uLow: { value: new Vector3(...far.low) }, uStep: { value: new Vector3(...far.step) }, uLift: { value: 0 }, uKeep: { value: new Vector4(0, 0, 0.5, 0.3) } }
     this.mesh = new Mesh(
       geometry,
       new ShaderMaterial({ glslVersion: GLSL3, vertexShader: flightVertex, fragmentShader: flightFragment, uniforms: this.uniforms, side: DoubleSide }),

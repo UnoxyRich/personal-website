@@ -8,8 +8,8 @@ const windows: Record<string, [number, number]> = {
   shape: [3.16, 3.9],
   tests: [4.14, 4.86],
   light: [5.12, 5.84],
-  pixels: [6.12, 6.92],
-  proof: [7.04, 7.92],
+  pixels: [6.12, 6.9],
+  proof: [7.06, 7.92],
   labs: [8.18, 8.98],
   play: [9.3, 11],
 }

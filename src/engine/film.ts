@@ -2,7 +2,7 @@ import { GLSL3, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PlaneGeom
 import screenVertex from './glsl/screen.vert?raw'
 import finalFragment from './glsl/final.frag?raw'
 
-const LEVELS = 5
+const LEVELS = 4
 const target = (samples = 0, depth = false) =>
   new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: depth, samples })
 
@@ -10,7 +10,13 @@ const target = (samples = 0, depth = false) =>
 // spill a little light, then the frame is graded and written to the page.
 export class Film {
   readonly frame = target(4, true)
+  // A quarter of the pixels, and the full frame a network rebuilds from them.
+  readonly small = target(4, true)
+  readonly rebuilt = target()
   readonly mirror = target(0, true)
+  // The reflection after the lacquer has softened it, and the name on its own.
+  readonly glaze = target()
+  readonly echo = new WebGLRenderTarget(8, 8, { minFilter: LinearFilter, magFilter: LinearFilter, samples: 4 })
   readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   readonly finish: ShaderMaterial
   private levels = Array.from({ length: LEVELS }, () => target())
@@ -19,6 +25,7 @@ export class Film {
   private scene = new Scene()
   private down: ShaderMaterial
   private up: ShaderMaterial
+  private smear: ShaderMaterial
 
   constructor() {
     const pass = (fragmentShader: string, uniforms: ShaderMaterial['uniforms']) =>
@@ -50,28 +57,57 @@ export class Film {
        }`,
       { uSource: { value: null }, uUnder: { value: null }, uTexel: { value: new Vector2() }, uMix: { value: 0.85 } },
     )
+    // Polished lacquer spreads light along the line of sight, so only up and down.
+    this.smear = pass(
+      `uniform sampler2D uSource; uniform float uSpread;
+       in vec2 vScreen; out vec4 color;
+       void main() {
+         vec2 uv = vScreen * .5 + .5;
+         vec3 c = vec3(0.); float w = 0.;
+         for (int i = -7; i <= 7; i++) {
+           float x = float(i) * .4, k = exp(-.5 * x * x);
+           c += texture(uSource, uv + vec2(0., x * uSpread)).rgb * k; w += k;
+         }
+         color = vec4(c / w, 1.);
+       }`,
+      { uSource: { value: this.mirror.texture }, uSpread: { value: 0.002 } },
+    )
     this.finish = pass(finalFragment, {
       uFilm: { value: this.frame.texture },
+      uSmall: { value: this.small.texture },
+      uRoom: { value: null },
+      uLoupe: { value: new Vector4(0, 0, 1, 0) },
+      uPlate: { value: new Vector4(1, 1, 0, 0) },
+      uSparse: { value: 0 },
+      uFill: { value: 0 },
+      uSplit: { value: -1 },
       uBloom: { value: this.ups[0].texture },
       uSize: { value: new Vector2() },
       uScrim: { value: new Vector4() },
+      uHush: { value: 0.56 },
       uTime: { value: 0 },
       uFade: { value: 1 },
       uVignette: { value: 0.3 },
-      uSpill: { value: 0.3 },
+      uSpill: { value: 0.33 },
     })
     this.quad.frustumCulled = false
     this.scene.add(this.quad)
   }
 
   resize(width: number, height: number, samples: number) {
-    if (this.frame.samples !== samples) {
-      this.frame.dispose()
-      this.frame.samples = samples
+    for (const film of [this.frame, this.small]) {
+      if (film.samples === samples) continue
+      film.dispose()
+      film.samples = samples
     }
     this.frame.setSize(width, height)
-    this.mirror.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
-    let [w, h] = [width, height]
+    // The lacquer blurs its reflection, so a smaller picture is enough. The name is not
+    // blurred and gets a sharper one of its own.
+    this.mirror.setSize(Math.ceil(width * 0.4), Math.ceil(height * 0.4))
+    this.glaze.setSize(Math.ceil(width * 0.4), Math.ceil(height * 0.4))
+    this.echo.setSize(Math.ceil(width * 0.6), Math.ceil(height * 0.6))
+    // Glow starts at a quarter of the size.
+    let [w, h] = [width / 2, height / 2]
     this.levels.forEach((level, i) => {
       w = Math.max(2, Math.ceil(w / 2))
       h = Math.max(2, Math.ceil(h / 2))
@@ -87,8 +123,22 @@ export class Film {
     renderer.render(this.scene, this.flat)
   }
 
-  develop(renderer: WebGLRenderer, output: WebGLRenderTarget | null = null) {
-    let source = this.frame
+  // Spread is the blur in half screen heights, measured from the original render.
+  polish(renderer: WebGLRenderer, spread: number) {
+    this.smear.uniforms.uSpread.value = spread
+    this.draw(renderer, this.smear, this.glaze)
+  }
+
+  // The half resolution buffers only take up memory once they are used.
+  halve() {
+    const { width, height } = this.frame
+    this.small.setSize(width / 2, height / 2)
+    this.rebuilt.setSize(width, height)
+  }
+
+  develop(renderer: WebGLRenderer, film: WebGLRenderTarget = this.frame, output: WebGLRenderTarget | null = null) {
+    let source = film
+    this.finish.uniforms.uFilm.value = film.texture
     const d = this.down.uniforms
     this.levels.forEach((level, i) => {
       d.uSource.value = source.texture

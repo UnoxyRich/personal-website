@@ -5,6 +5,7 @@ uniform vec3 uLow;
 uniform vec3 uStep;
 uniform float uTime;
 uniform float uLift;
+uniform vec4 uKeep;
 out vec3 vAt;
 out vec3 vHome;
 flat out int vKind;
@@ -27,4 +28,12 @@ void main() {
   at.z += drift.z * cos(uTime * .14 + drift.w * 17.);
   vAt = at + p * step(.001, t);
   gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.);
+  // Lanterns drift around the words, never across them.
+  vec4 c = projectionMatrix * viewMatrix * vec4(at, 1.);
+  if (c.w > 0.) {
+    vec2 d = (c.xy / c.w - uKeep.xy) / uKeep.zw;
+    vec2 q = d * d * d * d;
+    float l = max(.02, pow(q.x + q.y, .25));
+    gl_Position.xy += d * (pow(l * l * l * l + 1., .25) / l - 1.) * uKeep.zw * gl_Position.w;
+  }
 }

@@ -15,12 +15,16 @@
     <meta property="og:title" content="UnoxyRich: AI that optimizes 3D rendering in games" />
     <meta
       property="og:description"
-      content="98 of every 100 triangles in this scene never reach the screen. See how AI finds them, and what better models would make possible."
+      content="98 of every 100 triangles in this scene never reach the screen. See how we remove them without changing the picture, and what better AI models would make possible."
     />
     <meta property="og:image" content="./share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
+    <script>
+      // Without 3D the page is a plain, readable document over a still picture.
+      if (window.WebGL2RenderingContext && window.DecompressionStream) document.documentElement.classList.add('live')
+    </script>
   </head>
   <body>
     <a class="skip" href="#labs">Skip to what we need from AI labs</a>
@@ -45,7 +49,7 @@
     </header>
 
     <main>
-      <section id="top" class="chapter">
+      <section id="top" class="chapter" tabindex="-1">
         <h1>UnoxyRich</h1>
         <div class="words centre">
           <p class="lead">
@@ -59,29 +63,29 @@
         </div>
       </section>
 
-      <section id="waste" class="chapter">
+      <section id="waste" class="chapter" tabindex="-1">
         <div class="words low">
           <h2>98 of every 100 triangles never reach the screen</h2>
           <p>
-            Games are built from triangles. This scene has 15.9 million, and a game has to redraw it at least 60 times
-            a second. The coloured parts are all the player can see. Everything grey is wasted work.
+            Games are built from triangles, and this scene has 15.9 million. From the player’s seat only the coloured
+            parts are visible. Drawing the grey parts, 60 times a second, is wasted work.
           </p>
         </div>
       </section>
 
-      <section id="hidden" class="chapter">
+      <section id="hidden" class="chapter" tabindex="-1">
         <div class="words low">
-          <h2>First, the AI removes what nobody can see</h2>
+          <h2>First, remove what nobody can see</h2>
           <p>
-            It tests every object from the player’s seat. That hillside holds two thirds of all the triangles, and the
-            player only ever sees a soft outline between the leaves. One picture replaces it.
+            We test every object from the player’s seat. That hillside holds two thirds of all the triangles, yet the
+            player only sees a soft outline between the leaves. One picture replaces it.
           </p>
         </div>
       </section>
 
-      <section id="shape" class="chapter">
+      <section id="shape" class="chapter" tabindex="-1">
         <div class="words middle">
-          <h2>Then it rebuilds the rest with less</h2>
+          <h2>Then rebuild the rest with less</h2>
           <p>
             This lantern arrived with 40,928 triangles. Now it has 9,864. We compared both outlines from 72 angles, and
             on average they match 99.58%.
@@ -90,28 +94,27 @@
         </div>
       </section>
 
-      <section id="tests" class="chapter">
+      <section id="tests" class="chapter" tabindex="-1">
         <div class="words high">
-          <h2>The AI proposes, the renderer decides</h2>
+          <h2>AI proposes, the renderer decides</h2>
           <p>
-            Here are 64 shapes the AI tried for one link of that chain. We draw each one, count the pixels that changed
-            and hand back the score. Lower is better. Across the whole scene we ran 45,083 tests like this and threw
-            out 8,141.
+            Here are 64 shapes a machine learning search tried for one link of that chain. We draw each one, score it by
+            its wrong pixels and hand the score back, so the next try can be better. Lower is better.
           </p>
         </div>
       </section>
 
-      <section id="light" class="chapter">
+      <section id="light" class="chapter" tabindex="-1">
         <div class="words low">
           <h2>Work out the light once, then reuse it</h2>
           <p>
-            48 lamps light this garden. Tracing how their light bounces is the slow part of any render. We do it once
-            and save the answer with the scene, so the game only has to look it up.
+            48 lamps light this garden. Blender took 5 minutes 11 seconds to trace their light for one frame. Better
+            settings cut that to 3 minutes 24. Then we save the result, so the game only has to look it up.
           </p>
         </div>
       </section>
 
-      <section id="pixels" class="chapter">
+      <section id="pixels" class="chapter" tabindex="-1">
         <div class="words low">
           <h2>Draw one pixel in four, let AI fill in the rest</h2>
           <p>
@@ -121,22 +124,22 @@
         </div>
       </section>
 
-      <section id="proof" class="chapter">
+      <section id="proof" class="chapter" tabindex="-1">
         <div class="words low">
           <h2>Same picture, 96% fewer triangles</h2>
           <p>
-            Drag the line. On the left is the original Blender render. On the right, your browser is drawing our version
-            live.
+            Drag the line. On the left is the original Blender render. On the right, your browser draws our version
+            live, using the light we saved from it.
           </p>
         </div>
       </section>
 
-      <section id="labs" class="chapter">
+      <section id="labs" class="chapter" tabindex="-1">
         <div class="words side">
           <h2>Better AI models would let us do this for whole games</h2>
           <p>
-            So far we have solved one scene from one seat. Real players walk around, and every step changes what
-            matters. We need models that can:
+            So far we have solved one scene from one seat, and simple rules still make most of the proposals. Real
+            players walk around, and every step changes what matters. We need models that can:
           </p>
           <ul>
             <li><b>Judge a picture.</b> Tell a change nobody notices from one a player will.</li>
@@ -148,21 +151,34 @@
             We bring nine finished scenes with 467 million triangles, and automatic tests. Every attempt gets a clear
             score: is it faster, and does it still look the same?
           </p>
-          <p class="actions"><a class="button" href="mailto:unoxyrich@qq.com">Work with us</a></p>
+          <p class="actions">
+            <a class="button" href="mailto:unoxyrich@qq.com">Work with us</a>
+            <a class="link" href="./method.html">How we measured</a>
+          </p>
         </div>
       </section>
 
-      <section id="play" class="chapter">
+      <section id="play" class="chapter" tabindex="-1">
         <div class="words centre">
           <h2>Every triangle saved is room for more game</h2>
           <p class="lead">
             Players get smoother games on the hardware they already own. Developers spend less time trimming models and
-            waiting for renders. This whole sky of 340 lanterns costs about as much as four of the original one.
+            waiting for renders. All 668 lanterns in this sky use fewer triangles than eight of the original one.
           </p>
         </div>
+        <footer>
+          <a href="./method.html">How we measured</a>
+          <a href="mailto:unoxyrich@qq.com">Work with us</a>
+          <a href="./third-party.txt">Open source we use</a>
+        </footer>
       </section>
     </main>
 
+    <div id="compare" hidden>
+      <div class="line" role="slider" tabindex="0" aria-label="Compare the original render with our live version" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+      <p class="was"><b>Original render</b><span>15,878,640 triangles</span><span>5 min 11 s for one frame</span></p>
+      <p class="now"><b>Ours, live</b><span id="ours">634,463 triangles</span><span id="pace"></span></p>
+    </div>
     <output id="meter" aria-hidden="true"><b>15,878,640</b><span>triangles to draw</span></output>
     <div id="curtain" role="status"><span>Loading the scene</span></div>
     <script type="module" src="./src/main.ts"></script>

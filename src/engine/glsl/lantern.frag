@@ -32,7 +32,7 @@ vec3 probe(vec3 d, float blur) {
   return textureLod(uProbe, uv, blur).rgb;
 }
 void main() {
-  if (uFlip > .5 && vAt.y < WATER) discard;
+  if (uFlip > .5 && vAt.y < uPlane) discard;
   vec3 eye = normalize(cameraPosition - vAt);
   vec3 flatN = normalize(cross(dFdx(vAt), dFdy(vAt)));
   vec3 smoothN = normalize(vNormal);
@@ -62,7 +62,7 @@ void main() {
     vec3 base = mix(vec3(.235, .142, .07), vec3(.074, .077, .071), patina);
     base = mix(base, vec3(.5, .285, .09), polish * .7);
     vec3 r = reflect(-eye, n);
-    vec3 sky = probe(r, 3.7 - 1.7 * polish);
+    vec3 sky = probe(r, 1.7 - 1.7 * polish);
     vec3 l = -vHome;
     float d = length(l);
     float inner = (.16 + max(0., dot(n, l / d)) * 1.5) / (.32 + 117. * d * d) * flicker;
@@ -76,7 +76,7 @@ void main() {
     lit *= vec3(.72, .59, .47);
   }
   // From the seat the lantern keeps the exact picture Cycles made.
-  vec3 c = mix(fromRoom(vRest), lit, uReal);
+  vec3 c = mix(uFlip > .5 ? original(fromRoom(vRest), vRest, 0.) : fromRoom(vRest), lit, uReal);
 
   vec3 d = max(fwidth(vBary), vec3(1e-6));
   vec3 q = vBary / d;

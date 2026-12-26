@@ -1,12 +1,15 @@
 uniform sampler2D uPaper;
 uniform float uTime;
 uniform vec3 uVoid;
+uniform float uFlip;
+uniform float uPlane;
 in vec3 vAt;
 in vec3 vHome;
 flat in int vKind;
 flat in float vSeed;
 out vec4 color;
 void main() {
+  if (uFlip > .5 && vAt.y < uPlane) discard;
   float far = length(cameraPosition - vAt);
   float flicker = .9 + .1 * sin(uTime * (1.3 + vSeed) + vSeed * 50.);
   vec3 c;

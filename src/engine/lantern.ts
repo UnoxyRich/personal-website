@@ -23,6 +23,9 @@ const travel: Record<string, [up: number, out: number]> = {
   Rim: [-0.034, 0], Trim: [-0.056, 0], 'Lower pan': [-0.088, 0], 'Lotus edge': [-0.118, 0], 'Lotus drop': [-0.146, 0],
 }
 
+// How far towards the rim a label points, for each region.
+const edge = [0.6, 0.93, 1, 0.45, 0.9]
+
 function normals(position: Float32Array, index: Uint32Array) {
   const n = new Float32Array(position.length)
   for (let t = 0; t < index.length; t += 3) {
@@ -48,7 +51,8 @@ export class Lantern {
   readonly centres: Vector3[]
   readonly uniforms: Shared
   private parts: Vector4[]
-  private homes: { region: number; centre: Vector3; weight: number }[] = []
+  private homes: { region: number; centre: Vector3; weight: number; reach: number }[] = []
+  private spot = new Vector3()
 
   constructor(file: SceneFile<LanternHeader>, shared: Shared) {
     const { parts } = file.header
@@ -61,7 +65,8 @@ export class Lantern {
       for (let v = 0; v < n; v++)
         centre.add(new Vector3(...[0, 1, 2].map((k) => part.low[k] + part.step[k] * points[4 * v + k])))
       centre.divideScalar(n)
-      this.homes.push({ region: regionOf[kind], centre: centre.clone(), weight: n })
+      const wide = (part.step[0] * 65535) / 2
+      this.homes.push({ region: regionOf[kind], centre: centre.clone(), weight: n, reach: Math.hypot(centre.x, centre.z) < 0.02 ? wide : 0 })
       if (kind === 'Forged chain') {
         // Links spread evenly from the finial to the hook.
         link++
@@ -154,18 +159,23 @@ export class Lantern {
     return geometry
   }
 
-  // Where a labelled group sits right now, in world space.
-  anchor(region: number, open: number, out: Vector3) {
-    let count = 0
+  // Where the line of a label should end: on the side of the group that faces the
+  // label. The weights shift smoothly from part to part while the lantern turns.
+  anchor(region: number, open: number, right: Vector3, out: Vector3) {
+    let total = 0
     out.set(0, 0, 0)
     this.homes.forEach((home, i) => {
       if (home.region !== region) return
-      const p = this.parts[i]
-      out.x += home.centre.x + p.x * open
-      out.y += home.centre.y + p.y * open
-      out.z += home.centre.z + p.z * open
-      count++
+      const p = this.parts[i],
+        at = this.spot
+      at.set(home.centre.x + p.x * open, home.centre.y + p.y * open, home.centre.z + p.z * open).applyMatrix4(this.turn)
+      // Rings and panels are centred on the axis, so step out to their edge.
+      at.addScaledVector(right, home.reach * edge[region])
+      // The chain runs out of the picture, so its label holds on to the lowest links.
+      const w = Math.exp(at.dot(right) * 90 - (region === 0 ? at.y * 30 : 0))
+      out.addScaledVector(at, w)
+      total += w
     })
-    return out.divideScalar(count).applyMatrix4(this.turn)
+    return out.divideScalar(total)
   }
 }

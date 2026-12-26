@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder'
 // blocks encoded with meshoptimizer. tools/scene/compress.mjs writes the layout.
 export type Block = { at: number; bytes: number; count: number; stride: number; size: number }
 export type Box = { low: number[]; step: number[] }
-type Solid = Box & { name: 'room' | 'wood' | 'hall'; vertices: Block; normals: Block | null; seen: Block; rest: Block }
+type Solid = Box & { name: 'room' | 'wood' | 'hall' | 'outer'; vertices: Block; normals: Block | null; seen: Block; rest: Block }
 type Leaf = Box & {
   name: 'maple' | 'camellia'
   reach: number
@@ -85,9 +85,12 @@ export async function openFile<Header>(name: string) {
 
 export const openJson = async <T>(name: string) => (await (await request(name)).json()) as T
 
+// Screens that cannot show the full pictures get half size ones.
+const small = Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio) < 2000 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+
 export type Picture = ImageBitmap | HTMLImageElement
 export async function openPicture(name: string): Promise<Picture> {
-  const blob = await (await request(name)).blob()
+  const blob = await (await request((small && !name.endsWith('.webp') ? 'small/' : '') + name)).blob()
   try {
     // Decode and flip away from the main thread.
     return await createImageBitmap(blob, {

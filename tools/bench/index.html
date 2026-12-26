@@ -1,0 +1,91 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Raw scene against ours, same shader</title>
+<body style="background: #111; color: #ddd; font: 15px system-ui">
+  <pre id="log">Loading</pre>
+  <script type="module">
+    // Draws both versions of the scene from the same seat with the same trivial shader.
+    // GPU time is measured as sustained throughput: many draws, then wait for the last.
+    const W = 1920, H = 1294
+    const seat = [-0.798, -0.288, 4.78], F = 1.1048688888549805, A = 4272 / 2880, RISE = 0.5312983
+    const canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = H
+    const g = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' })
+    const e = g.getExtension('WEBGL_debug_renderer_info')
+    const shader = (type, source) => {
+      const s = g.createShader(type)
+      g.shaderSource(s, '#version 300 es\nprecision highp float;\n' + source)
+      g.compileShader(s)
+      return s
+    }
+    const program = g.createProgram()
+    g.attachShader(program, shader(g.VERTEX_SHADER, 'layout(location=0) in vec3 p; uniform mat4 m; out vec3 at; void main() { at = p; gl_Position = m * vec4(p, 1.); }'))
+    g.attachShader(program, shader(g.FRAGMENT_SHADER, 'in vec3 at; out vec4 c; void main() { vec3 n = normalize(cross(dFdx(at), dFdy(at))); c = vec4(.5 + .5 * n, 1.); }'))
+    g.linkProgram(program)
+    g.useProgram(program)
+    const [n, f] = [0.05, 400], x = 2 * F, y = 2 * F * A, sy = 2 * RISE - 1
+    const [ex, ey, ez] = seat
+    const project = [x, 0, 0, 0, 0, y, 0, 0, 0, -sy, -(f + n) / (f - n), -1, 0, 0, (-2 * f * n) / (f - n), 0]
+    const place = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -ex, -ey, -ez, 1]
+    const m = new Float32Array(16)
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) m[c * 4 + r] += project[k * 4 + r] * place[c * 4 + k]
+    g.uniformMatrix4fv(g.getUniformLocation(program, 'm'), false, m)
+    g.enable(g.DEPTH_TEST)
+    g.viewport(0, 0, W, H)
+    const frame = g.createFramebuffer()
+    g.bindFramebuffer(g.FRAMEBUFFER, frame)
+    for (const [where, format] of [[g.COLOR_ATTACHMENT0, g.RGBA8], [g.DEPTH_ATTACHMENT, g.DEPTH_COMPONENT24]]) {
+      const b = g.createRenderbuffer()
+      g.bindRenderbuffer(g.RENDERBUFFER, b)
+      g.renderbufferStorage(g.RENDERBUFFER, format, W, H)
+      g.framebufferRenderbuffer(g.FRAMEBUFFER, where, g.RENDERBUFFER, b)
+    }
+    const load = async (positions, triangles) => {
+      const [p, t] = await Promise.all([positions, triangles].map((u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(u)))))
+      const array = g.createVertexArray()
+      g.bindVertexArray(array)
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer())
+      g.bufferData(g.ARRAY_BUFFER, p, g.STATIC_DRAW)
+      g.enableVertexAttribArray(0)
+      g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0)
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer())
+      g.bufferData(g.ELEMENT_ARRAY_BUFFER, t, g.STATIC_DRAW)
+      return { array, count: t.byteLength / 4, bytes: p.byteLength + t.byteLength }
+    }
+    const pixel = new Uint8Array(4)
+    const wait = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, pixel)
+    const run = (thing, times) => {
+      g.bindVertexArray(thing.array)
+      const draw = () => {
+        g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT)
+        g.drawElements(g.TRIANGLES, thing.count, g.UNSIGNED_INT, 0)
+      }
+      for (let i = 0; i < 6; i++) draw()
+      wait()
+      const begin = performance.now()
+      for (let i = 0; i < times; i++) draw()
+      wait()
+      return (performance.now() - begin) / times
+    }
+    const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1]
+    try {
+      const ours = await load('/.work/bench/ours.positions.f32', '/.work/bench/ours.triangles.u32')
+      const raw = await load('/.work/raw/positions.f32', '/.work/raw/triangles.u32')
+      const times = { raw: [], ours: [] }
+      for (let round = 0; round < 7; round++)
+        for (const name of round % 2 ? ['raw', 'ours'] : ['ours', 'raw']) {
+          times[name].push(run(name === 'raw' ? raw : ours, name === 'raw' ? 20 : 120))
+          await new Promise((r) => setTimeout(r, 60))
+        }
+      window.result = {
+        gpu: g.getParameter(e.UNMASKED_RENDERER_WEBGL), width: W, height: H, error: g.getError(),
+        raw: { triangles: raw.count / 3, megabytes: +(raw.bytes / 1e6).toFixed(1), milliseconds: +middle(times.raw).toFixed(2), rounds: times.raw.map((v) => +v.toFixed(2)) },
+        ours: { triangles: ours.count / 3, megabytes: +(ours.bytes / 1e6).toFixed(1), milliseconds: +middle(times.ours).toFixed(2), rounds: times.ours.map((v) => +v.toFixed(2)) },
+      }
+    } catch (error) {
+      window.result = { failed: String(error) }
+    }
+    document.getElementById('log').textContent = JSON.stringify(window.result, null, 2)
+  </script>
+</body>

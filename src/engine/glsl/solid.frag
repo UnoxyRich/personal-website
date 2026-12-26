@@ -2,24 +2,25 @@
 #include <clay>
 uniform float uLines;
 in vec3 vAt;
-in vec3 vRest;
+centroid in vec3 vRest;
 in vec3 vNormal;
 in vec3 vBary;
 in vec2 vLight;
 out vec4 color;
 void main() {
-  if (uFlip > .5 && vAt.y < WATER) discard;
+  if (uFlip > .5 && vAt.y < uPlane) discard;
   vec3 n = normalize(vNormal);
+  float seen = seenFromSeat(vRest);
 #if defined(ROOM)
-  vec3 lit = fromRoom(vRest);
+  vec3 lit = uFlip > .5 ? original(fromRoom(vRest), vRest, seen) : fromRoom(vRest);
 #elif defined(WOOD)
-  vec3 lit = fromCanopy(vRest);
+  vec3 lit = original(fromCanopy(vRest), vRest, seen);
 #else
-  vec3 lit = fromHall(vRest);
+  vec3 lit = original(fromHall(vRest), vRest, seen);
 #endif
   float shown = 1.;
   if (uMask > 0.) {
-    shown = seenFrom(vRest);
+    shown = uAsk > 0. ? seenFromPlayer(vRest) : seen;
 #ifndef WOOD
     shown *= smoothstep(-.02, .06, dot(n, normalize(uWatcher - vRest)));
 #endif
@@ -34,5 +35,5 @@ void main() {
     grey = intoVoid(grey, vAt);
   }
   lit = mix(lit * uPaint, needed(grey, vAt), uAsk);
-  color = vec4(mix(grey, lit, shown), 1.);
+  color = vec4(toEvening(mix(grey, lit, shown), vRest), 1.);
 }
