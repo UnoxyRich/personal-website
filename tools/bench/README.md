@@ -49,6 +49,13 @@ node tools/bench/validation.mjs http://127.0.0.1:5174/ http://127.0.0.1:5173/ .w
 
 For each frame we compute the mean absolute error of the 8-bit RGB channels against a fresh Cycles render. For each adjacent pair we also compare the signed change in each channel against the change at the same pixel in Cycles. The second measurement is the mean absolute difference of those changes. There is no change score for the first frame. Both scores use decoded RGB values from lossless PNGs. Camera motion, misalignment, sampling noise, shading changes and occlusion all affect the second score. This check alone cannot establish whether viewers notice flicker.
 
+Rescore the same 48 triplets of lossless images at intervals of one, two, and three frames. All possible pairs at each spacing are included. Frame numbers in `spacing.json` start at 1 to match the player. The calculation checks every adjacent pair against `motion.json` before exporting. The observations overlap, so the counts describe this camera path alone.
+
+```sh
+node tools/bench/spacing.mjs .work/motion
+cp .work/motion/spacing.json public/data/
+```
+
 Create the motion previews with FFmpeg and libx264 after scoring.
 
 ```sh
@@ -68,6 +75,7 @@ Use the garden renderer from `2577ba8` at port 5173. The original scene file is 
 node tools/bench/boundary.mjs http://127.0.0.1:5173/ .work/boundary
 cp .work/boundary/boundary.json public/data/
 cp .work/boundary/fade-gain.png .work/boundary/fade-loss.png public/method/
+avifenc --jobs 4 --speed 6 --yuv 444 --qcolor 78 .work/boundary/cycles-012.png public/method/fade-locator.avif
 npm test
 ```
 
@@ -75,7 +83,7 @@ The 13 offsets in centimetres lie along the unit direction (2, 1, −2) / 3 in r
 
 At +8.1 cm, compare the original and earlier fade with extra glow disabled. Find the largest increase and decrease in mean absolute RGB error over all 80 × 80 windows against seed 17. Evaluate the same coordinates against seed 73. Coordinates refer to the top left of a window in the 1068 × 720 image. Each lossless preview places seed 17, the original fade, and the earlier fade in order. These deliberately selected regions illustrate local variation. They cannot estimate the prevalence or perceptual importance of defects.
 
-The separate `--capture-only` and `--score-only` modes support repeating analysis on the saved images. Only the score file and the two small previews ship with the site. Camera samples and seeds in this experiment are insufficient to assess performance, moving foliage or other scenes.
+The separate `--capture-only` and `--score-only` modes support repeating analysis on the saved images. Only the score file, the locator image and the two small previews ship with the site. Camera samples and seeds in this experiment are insufficient to assess performance, moving foliage or other scenes.
 
 ## Repeating timings
 

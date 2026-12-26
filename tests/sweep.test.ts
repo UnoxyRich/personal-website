@@ -108,3 +108,27 @@ test('the twelve higher transition errors are also the twelve shortest steps', (
   assert.equal(failed.length,12)
   assert.ok(Math.max(...failed)<Math.min(...passed))
 })
+
+test('every overlapping pair is represented once per spacing and adjacent scores agree with the film', () => {
+  const {rows}=JSON.parse(readFileSync('public/data/motion.json','utf8'))
+  const {reports,frameCount}=JSON.parse(readFileSync('public/data/spacing.json','utf8'))
+  assert.equal(frameCount,rows.length)
+  assert.equal(reports.length,3)
+  for(const [index,{gap,pairs,increases}] of reports.entries()){
+    assert.equal(gap,index+1)
+    assert.equal(pairs.length,frameCount-gap)
+    let worse=0
+    for(const [k,p] of pairs.entries()){
+      assert.equal(p.from,k+1)
+      assert.equal(p.to,k+gap+1)
+      assert.ok(Number.isFinite(p.original)&&Number.isFinite(p.revised))
+      if(p.revised>p.original)worse++
+      if(gap===1){
+        assert.equal(p.original,rows[p.to-1].changeBefore)
+        assert.equal(p.revised,rows[p.to-1].changeAfter)
+      }
+    }
+    assert.equal(increases,worse)
+    assert.equal(worse,[12,2,0][index])
+  }
+})
