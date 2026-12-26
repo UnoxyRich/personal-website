@@ -273,6 +273,12 @@ dl { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
 dt { font-size: 1.18rem; letter-spacing: -.02em; margin-block: .2rem .6rem; }
 dd { max-width: 42ch; }
 
+@media(min-width:52.001rem) {
+  .tracks article, .tracks .card-text { display: flex; flex-direction: column; }
+  .tracks .card-text { flex: 1; }
+  .tracks .card-text details { margin-top: auto; }
+  .tracks:not(:has([open])) { align-items: stretch; }
+}
 @media(max-width:64rem) {
   #sculpture figcaption { gap: .62rem; }
   #sculpture label { gap: .5rem; }

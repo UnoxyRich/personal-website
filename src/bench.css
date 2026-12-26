@@ -29,6 +29,7 @@ button, summary { cursor: pointer; }
 button { border: none; background: none; padding: 0; }
 button, .button { transition: background-color .22s, transform .22s var(--pop), box-shadow .22s; }
 button:active, .button:active { transform: scale(.965); }
+.skip:not(:focus) { clip-path: inset(50%); }
 .sr {
   position: absolute;
   overflow: hidden;

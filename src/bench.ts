@@ -15,16 +15,16 @@ function resize() {
 }
 menu.addEventListener('click', () => setOpen(nav.hidden === true))
 small.addEventListener('change', resize)
-document.addEventListener('keydown', event => {
+document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && small.matches && !nav.hidden) {
     setOpen(false)
     menu.focus()
   }
 })
-document.addEventListener('click', event => {
+document.addEventListener('click', (event) => {
   if (small.matches && !menu.contains(event.target as Node)) setOpen(false)
 })
-topBar.addEventListener('focusout', event => {
+topBar.addEventListener('focusout', (event) => {
   if (event.relatedTarget && !topBar.contains(event.relatedTarget as Node)) setOpen(false)
 })
 resize()
