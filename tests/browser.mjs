@@ -553,6 +553,35 @@ async function mobile() {
   await phone.close()
   console.log('Touch, camera gestures and seven responsive sizes passed')
 }
+async function trackpad() {
+  const page = await open({ viewport: { width: 1152, height: 720 } })
+  // A site embedded with a worker restriction still needs the same
+  // geometry. Reverse a horizontal trackpad turn before it settles.
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new DOMException('Workers disabled for test', 'SecurityError')
+      }
+    }
+  })
+  await page.reload()
+  await page.waitForSelector('body.ready')
+  await page.mouse.move(535, 410)
+  await page.mouse.wheel(68, 3)
+  await page.waitForFunction(
+    () => (scrollY * 8) / (document.documentElement.scrollHeight - innerHeight) > 0.32,
+  )
+  assert.ok((await sample(page)) < 1, 'Horizontal motion should enter grayscale with no worker')
+  await page.mouse.wheel(-72, 5)
+  await chapter(page, 0)
+  assert.ok((await sample(page)) > 15)
+  await page.mouse.wheel(85, 1)
+  await chapter(page, 1)
+  assert.ok((await sample(page)) > 10)
+  await page.close()
+  console.log('Horizontal trackpad, mid-turn reversal and the main-thread fallback passed')
+}
+
 async function delayed() {
   const page = await open({ viewport: { width: 1152, height: 720 } })
   let resume
@@ -688,10 +717,7 @@ async function workflow() {
   assert.ok(change(rotated, await pixels(page, box)) > 0.035)
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('a.method-data').click()])
   assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')), report)
-  const [timings] = await Promise.all([
-    page.waitForEvent('download'),
-    page.locator('.method-note a').click(),
-  ])
+  const [timings] = await Promise.all([page.waitForEvent('download'), page.locator('.method-note a').click()])
   assert.deepEqual(
     JSON.parse(readFileSync(await timings.path(), 'utf8')),
     JSON.parse(readFileSync('public/koyo/metal.json', 'utf8')),
@@ -762,7 +788,7 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?|drag to orbit/i,
   )
   const only = process.env.CHECK
-  for (const run of [desktop, recovery, morphs, mobile, delayed, adaptive, workflow, fallback])
+  for (const run of [desktop, recovery, morphs, mobile, trackpad, delayed, adaptive, workflow, fallback])
     if (!only || only.includes(run.name)) await run()
   assert.deepEqual(issues, [])
   console.log('Browser checks passed. All requests were local.')
