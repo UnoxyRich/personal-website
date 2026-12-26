@@ -90,7 +90,8 @@ export class Flight {
   prime(renderer: WebGLRenderer, p: number) {
     // One GPU upload per frame while the next shot is still outside
     // the active frustum. Never allocate every map on the first draw.
-    if (Math.abs(p - Math.round(p)) > 0.125) return
+    if (traceAt(p - Math.floor(p)) || !document.body.classList.contains('ready')) return
+    if (this.print.prime(renderer) || this.crossing.prime(renderer, this.print.surface)) return
 
     for (const [i, item] of this.views) {
       if (Math.abs(i - p) < 0.87) continue

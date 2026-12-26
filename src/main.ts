@@ -1,3 +1,4 @@
+import { traceAt } from './scene/arc.ts'
 import { finishAt, mix, ramp, openingFrame } from './timeline.ts'
 import { poses, rest } from './parts.ts'
 import { chapterAt, openingOffset, lastStop, loopEnd, nameOf, notes, route } from './tour.ts'
@@ -440,7 +441,7 @@ function wake() {
 function render(now: number) {
   cycle = 0
   if (!engine || suspended || document.hidden || overlay()) return
-  const delta = Math.min(0.06, (now - last) / 1000)
+  const delta = last ? Math.min(0.06, (now - last) / 1000) : 1 / 60
   last = now
   const follow = (source: number, end: number, speed: number) =>
     reduced || Math.abs(end - source) < 0.000035 ? end : end + (source - end) * Math.exp(-delta * speed)
@@ -560,7 +561,12 @@ function render(now: number) {
     return
   }
   if (!body.classList.contains('ready')) body.classList.add('ready')
-  if (!reduced) wake()
+  // The unpainted geometry is a pure function of the scroll position
+  // and pointer. Once stationary, leave the last frame on the canvas.
+  const still =
+    !inspecting && traceAt(p - Math.floor(p)) === 1 && tiltX === mouseX && tiltY === mouseY && !override
+  if (!reduced && !still) wake()
+  else last = 0
 }
 
 function showText() {

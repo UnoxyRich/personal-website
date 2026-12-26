@@ -141,7 +141,9 @@ function topology(faces: Float32Array, leaves: Float32Array, links: Float32Array
 test('Every turn keeps connected panels, branches and leaves on desktop and portrait', () => {
   for (const aspect of [1.6, 390 / 844])
     for (let i = 0; i < route.length; i++) {
-      const { faces, branches, links } = mesh(i, aspect)
+      const { faces, branches, links, center } = mesh(i, aspect)
+      assert.equal(center.length, 6)
+      assert.ok(center.every(Number.isFinite))
       topology(faces, branches, links)
       for (const data of [faces, branches]) {
         assert.equal(data.length % 20, 0)

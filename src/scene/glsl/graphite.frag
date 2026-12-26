@@ -46,17 +46,17 @@ void main(){
   dust/=uLow?6.:12.;
   float edge=pow(form.b,2.);
   float depth=1.-smoothstep(1.5,6.,z);
-  float ink=.021+.235*form.r+.078*edge;
+  float ink=.018+.293*form.r+.082*edge;
   // Light falls across the surfaces, leaving unlit planes in graphite.
   float zenith=length((uv-vec2(.414,.77))*vec2(1.52,1.08));
   float beam=exp(-6.8*zenith*zenith);
-  ink+=.041*beam+.184*beam*form.r;
-  ink+=blade*(.26*form.r-.057);
-  ink+=paper*(.126+.28*form.r);
-  ink+=pow(form.g,1.34)*(.371+.105*paper-.125*wood);
-  ink*=1.-.96*dust;
+  ink+=.023*beam+.21*beam*form.r;
+  ink+=blade*(.256*form.r-.052);
+  ink+=paper*(.125+.244*form.r);
+  ink+=pow(form.g,1.20)*(.372+.072*paper-.15*wood);
+  ink*=1.-.87*dust;
   ink+=(.172*light+.285*ridge+.13*pow(light,2.))*(1.-blade*(.47-.36*beam)-twig*.82);
-  float fog=.045+.046*uv.y+.2*beam;
+  float fog=.038+.05*uv.y+.164*beam;
   ink=mix(fog,ink,depth);
   ink*=1.-.48*smoothstep(.28,.72,length(uv-.5));
   #ifdef PIGMENT

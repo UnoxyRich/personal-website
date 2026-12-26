@@ -583,6 +583,66 @@ async function mobile() {
   await phone.close()
   console.log('Touch, camera gestures and seven responsive sizes passed')
 }
+async function scrub() {
+  const page = await open({ viewport: { width: 1140, height: 760 }, reducedMotion: 'no-preference' })
+  // Observe the exact GPU pose, not just the page offset. A CSS scroll
+  // bar can stay put while a separate animation completes the turn.
+  await page.evaluate(() => {
+    const gl = document.querySelector('#stage canvas').getContext('webgl2')
+    const submit = gl.drawElementsInstanced.bind(gl)
+    window.submissions = 0
+    gl.drawElementsInstanced = (...args) => {
+      const program = gl.getParameter(gl.CURRENT_PROGRAM)
+      const value = (name) => gl.getUniform(program, gl.getUniformLocation(program, name))
+      if (args[4] && gl.getUniformLocation(program, 'uTurn')) {
+        window.submissions++
+        window.pose = {
+          step: value('uStep'),
+          view: [...value('viewMatrix')],
+          a: [...value('uStart')],
+          b: [...value('uEnd')],
+          light: [...value('uLamp')],
+        }
+      }
+      return submit(...args)
+    }
+  })
+  const observe = () => page.evaluate(() => ({ n: window.submissions, p: window.pose }))
+  const distance = await span(page)
+  const target = Math.round(distance * 0.413)
+  await page.mouse.wheel(0, target)
+  await page.waitForFunction(() => window.pose?.step > 0)
+  await held(page, target, 550)
+  const initial = await observe()
+  await held(page, target, 1850)
+  assert.deepEqual(await observe(), initial, 'A settled scroll must park the renderer at precisely this pose')
+  await page.mouse.wheel(0, 1)
+  await held(page, target + 1, 100)
+  const single = await observe()
+  assert.ok(single.p.step > initial.p.step)
+  assert.notDeepEqual(single.p.view, initial.p.view)
+  await held(page, target + 1)
+  assert.deepEqual(await observe(), single, 'A one-pixel tick continued without input')
+  await page.mouse.wheel(0, -1)
+  await held(page, target, 100)
+  assert.deepEqual((await observe()).p, initial.p, 'Reversing one pixel must restore the original geometry')
+  await page.mouse.move(1000, 480)
+  await held(page, target, 1250)
+  const moved = await observe()
+  assert.equal(moved.p.step, initial.p.step, 'Pointer parallax must not advance the morph')
+  assert.notDeepEqual(moved.p.a, initial.p.a)
+  assert.notDeepEqual(moved.p.b, initial.p.b)
+  assert.notDeepEqual(moved.p.light, initial.p.light)
+  await held(page, target)
+  assert.deepEqual(await observe(), moved, 'Pointer input must settle back to idle')
+  await page.setViewportSize({ width: 780, height: 980 })
+  const resized = Math.round((target * (await span(page))) / distance)
+  await held(page, resized, 780)
+  assert.ok(Math.abs((await observe()).p.step - initial.p.step) < 0.003, 'A resize reset the fractional pose')
+  await page.close()
+  console.log('Normal motion holds the GPU pose, reverses one pixel, and resumes on pointer or scroll input')
+}
+
 async function trackpad() {
   const page = await open({ viewport: { width: 1152, height: 720 } })
   // A site embedded with a worker restriction still needs the same
@@ -825,7 +885,18 @@ try {
     /<(?:img|video|picture)|mailto:|personal website|portfolio|testimonials?|clients?|drag to orbit/i,
   )
   const only = process.env.CHECK
-  for (const run of [desktop, recovery, morphs, mobile, trackpad, delayed, adaptive, workflow, fallback])
+  for (const run of [
+    desktop,
+    recovery,
+    morphs,
+    mobile,
+    scrub,
+    trackpad,
+    delayed,
+    adaptive,
+    workflow,
+    fallback,
+  ])
     if (!only || only.includes(run.name)) await run()
   assert.deepEqual(issues, [])
   console.log('Browser checks passed. All requests were local.')

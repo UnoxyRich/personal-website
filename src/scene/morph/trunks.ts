@@ -225,8 +225,9 @@ function stems(scan: Scan, forest: boolean) {
     const u = (m[0] * x + m[4] * y + m[8] * z + m[12]) / d
     const v = (m[1] * x + m[5] * y + m[9] * z + m[13]) / d
     // The distant trees in Nightfall stop at the bank in the source
-    // file. Their feet are still part of the forest floor.
-    const rooted = v < -0.9 || (Math.abs(u) > 1 && v < -0.17) || (forest && limb.area > 0.039)
+    // file. Their feet are still part of the forest floor. A bough
+    // entering from beyond a side of the frame has an off-camera root.
+    const rooted = v < -0.9 || Math.abs(u) > 1.02 || (forest && limb.area > 0.039)
     list.push({ limb, shape, foot: 0.4 * u + 0.6 * limb.x, rooted })
   }
   if (list.length && !list.some((s) => s.rooted)) list[0].rooted = true

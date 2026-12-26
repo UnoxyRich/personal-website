@@ -15,6 +15,7 @@ export type Transport = {
   faces: Float32Array
   branches: Float32Array
   links: Float32Array
+  center: number[]
 }
 
 const trees = new Set([
@@ -87,6 +88,15 @@ export function pairMeshes(pair: Pair): Transport {
   const joints = trunks(pair, detail)
   const { branches, patches } = canopy(pair)
   const links = shoots(pair, branches, joints, patches, detail)
+  // The lamp is part of this same surface, so its centre can illuminate
+  // the surroundings during the turn without projecting a render.
+  const center = [0, 0, 0, 0, 0, 0]
+  for (let i = 0; i < lights.length; i += 20)
+    for (let j = 0; j < 3; j++) {
+      center[j] += lights[i + j]
+      center[j + 3] += lights[i + j + 10]
+    }
+  for (let j = 0; j < 6; j++) center[j] *= 20 / lights.length
   const buffers = [shell, lights, ...detail]
   const combined = new Float32Array(buffers.reduce((n, v) => n + v.length, 0))
   let offset = 0
@@ -94,5 +104,5 @@ export function pairMeshes(pair: Pair): Transport {
     combined.set(buffer, offset)
     offset += buffer.length
   }
-  return { faces: combined, branches, links }
+  return { faces: combined, branches, links, center }
 }

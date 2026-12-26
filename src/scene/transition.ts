@@ -67,6 +67,14 @@ export class Print {
       depthWrite: false,
     }),
   )
+  private nextProgram = 0
+  prime(renderer: WebGLRenderer) {
+    const program = [this.stationary, this.shape, this.flat][this.nextProgram]
+    if (!program) return false
+    this.nextProgram++
+    void renderer.compileAsync(program, this.screen)
+    return true
+  }
   size(w: number, h: number, low: boolean) {
     this.uniforms.uLow.value = low
     this.uniforms.uTexel.value.set(1 / w, 1 / h)
@@ -142,6 +150,19 @@ export class Crossing {
     }
     // Dispatch just one job at a time, so fast seeks can discard obsolete
     // requests before large typed arrays are copied to the worker.
+  }
+  prime(renderer: WebGLRenderer, target: WebGLRenderTarget) {
+    for (const { mesh } of this.jobs.values()) {
+      if (!mesh || !mesh.pending) continue
+      const before = renderer.getRenderTarget()
+      renderer.setRenderTarget(target)
+      try {
+        if (mesh.prime(renderer)) return true
+      } finally {
+        renderer.setRenderTarget(before)
+      }
+    }
+    return false
   }
   retry() {
     for (const [index, job] of this.jobs) if (job.failed) this.jobs.delete(index)

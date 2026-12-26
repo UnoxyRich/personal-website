@@ -10,6 +10,8 @@ import {
   PerspectiveCamera,
   ShaderMaterial,
   Vector2,
+  Vector3,
+  Vector4,
   type WebGLRenderer,
 } from 'three'
 import { maple, evergreen } from '../canopy.ts'
@@ -17,6 +19,10 @@ import { sweepAt, spanOf, fieldOfView } from '../arc.ts'
 import vertexShader from '../glsl/turn.vert?raw'
 import fragmentShader from '../glsl/turn.frag?raw'
 import type { Transport, Pose } from './pair.ts'
+
+// Light carried by the matched prop. The cup and parasol pick up only
+// bounce light, while the paper lanterns light their surroundings.
+const power = [1, 1, 0.43, 1, 1, 0.24, 0.12, 0.16, 0.7, 1]
 
 function batch(values: Float32Array, links?: Float32Array) {
   const g = new InstancedBufferGeometry()
@@ -90,13 +96,20 @@ export class EvolvingMesh {
     uStart: { value: new Matrix4() },
     uEnd: { value: new Matrix4() },
     uStep: { value: 0 },
+    uLamp: { value: new Vector4() },
     uTurn: { value: 0 },
     uGate: { value: new Vector2() },
     uRange: { value: new Vector2() },
   }
+  private upload: 'new' | 'compiling' | 'ready' | 'done' = 'new'
+  private readonly center: number[]
+  private origin = new Vector3()
+  private dest = new Vector3()
+  private point = new Vector4()
   private stone: Mesh<InstancedBufferGeometry, ShaderMaterial>
   private trees: Mesh<InstancedBufferGeometry, ShaderMaterial>
   constructor(data: Transport) {
+    this.center = data.center
     const add = (values: Float32Array, canopy: boolean) => {
       const model = new Mesh(
         batch(values, canopy ? data.links : undefined),
@@ -115,7 +128,49 @@ export class EvolvingMesh {
     this.stone = add(data.faces, false)
     this.trees = add(data.branches, true)
   }
+  get pending() {
+    return this.upload === 'new' || this.upload === 'ready'
+  }
+  // Compile without blocking the landing frame. Three binds the vertex
+  // buffers before it checks the instance count. With zero instances the
+  // next idle frame uploads the mesh without issuing a geometry draw.
+  prime(renderer: WebGLRenderer) {
+    if (this.upload === 'new') {
+      this.upload = 'compiling'
+      void renderer.compileAsync(this.world, this.lens).then(() => {
+        if (this.upload === 'compiling') this.upload = 'ready'
+      })
+      return true
+    }
+    if (this.upload !== 'ready') return false
+    const a = this.stone.geometry,
+      b = this.trees.geometry
+    const solids = a.instanceCount,
+      leaves = b.instanceCount
+    a.instanceCount = b.instanceCount = 0
+    try {
+      renderer.render(this.world, this.lens)
+      this.upload = 'done'
+    } finally {
+      a.instanceCount = solids
+      b.instanceCount = leaves
+    }
+    return true
+  }
+  // Match registerVertex in turn.vert to keep the light attached as
+  // the pointer moves the registered cameras.
+  private lamp(o: number, target: Vector3, chart: Matrix4, range: number, angle: number) {
+    const p = this.point.set(this.center[o], this.center[o + 1], this.center[o + 2], 1).applyMatrix4(chart)
+    const gate = this.uniforms.uGate.value
+    const x = (p.x * gate.x) / range,
+      y = (p.y * gate.y) / range,
+      z = -p.w / range
+    const c = Math.cos(angle),
+      s = Math.sin(angle)
+    target.set(x * c - z * s, y, x * s + z * c)
+  }
   draw(renderer: WebGLRenderer, a: Pose, b: Pose, aspect: number, q: number, step: number, low: boolean) {
+    this.upload = 'done'
     const lens = this.lens,
       u = this.uniforms
     const arc = fieldOfView(aspect),
@@ -135,12 +190,18 @@ export class EvolvingMesh {
     u.uRange.value.set(a.range, b.range)
     u.uGate.value.set(k, k / aspect)
     u.uStep.value = t
+    this.lamp(0, this.origin, u.uStart.value, a.range, 0)
+    this.lamp(3, this.dest, u.uEnd.value, b.range, angle)
+    lens.updateMatrixWorld()
+    const p = this.origin.lerp(this.dest, t).applyMatrix4(lens.matrixWorldInverse)
+    u.uLamp.value.set(p.x, p.y, p.z, power[step] + (power[step + 1] - power[step]) * t)
     const leaves = this.trees.geometry
     leaves.setIndex(low ? leaves.userData.low : leaves.userData.full)
 
     renderer.render(this.world, lens)
   }
   dispose() {
+    this.upload = 'done'
     for (const m of [this.stone, this.trees]) {
       m.geometry.dispose()
       m.material.dispose()
