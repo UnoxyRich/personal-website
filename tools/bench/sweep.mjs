@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { gardenURL } from '../garden-url.mjs'
 import { PNG } from 'pngjs'
 
 const [url, out] = process.argv.slice(2)
@@ -46,7 +47,7 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
-  await page.goto(url, {waitUntil: 'networkidle'})
+  await page.goto(await gardenURL(page, url), {waitUntil: 'networkidle'})
   await page.waitForFunction(() => window.ready && window.stage?.learned, null, {timeout: 60000})
   const details = await page.evaluate(() => {
     // Stop the story clock. Freeze the wind, water phase and grain. Every

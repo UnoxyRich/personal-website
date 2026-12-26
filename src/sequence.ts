@@ -78,7 +78,10 @@ function setup() {
     if (video.readyState === 0) video.preload = 'auto'
     if (!graphRequested) {
       graphRequested = true
-      traceFrames(frameCount)
+      traceFrames(frameCount, (frame) => {
+        seek.value = String(frame)
+        scrub()
+      })
         .then((draw) => {
           annotate = draw
           annotate?.(seek.valueAsNumber)

@@ -3,54 +3,74 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f6f7" />
-    <meta name="color-scheme" content="light" />
-    <title>UnoxyRich | Rendering tests</title>
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <title>Rendering tests | UnoxyRich</title>
     <meta
       name="description"
-      content="Compare a WebGL garden with nine Blender Cycles renders. Inspect the camera test, geometry timings, image quality and limitations."
+      content="Compare Blender and WebGL across a moving camera. Inspect rendering errors, GPU timings, and geometry imports in Blender, Unity, and Unreal Engine."
     />
-    <meta property="og:title" content="UnoxyRich | What changes when the camera moves?" />
-    <meta property="og:image" content="https://unoxyrich.ccwu.cc/share.jpg" />
+    <meta property="og:site_name" content="UnoxyRich" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Rendering tests | UnoxyRich" />
+    <meta
+      property="og:description"
+      content="Compare Blender and WebGL across a moving camera. Inspect rendering errors, GPU timings, and geometry imports in Blender, Unity, and Unreal Engine."
+    />
+    <link rel="canonical" href="https://unoxyrich.ccwu.cc/method.html" />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/method.html" />
-    <meta property="og:description" content="Nine matched views of one 3D garden, from a fixed seat to 40 cm away." />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/method.css" />
   </head>
   <body>
-    <a class="skip" href="#camera">Skip to the camera test</a>
+    <a class="skip" href="#main">Skip to content</a>
     <header>
-      <a class="brand" href="./" aria-label="UnoxyRich, home">
-        <svg viewBox="0 0 40 40" aria-hidden="true">
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
           <path
             d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
-          />
-        </svg>
-        <span>UnoxyRich</span>
-      </a>
-      <button hidden class="menu" aria-controls="menu" type="button" aria-expanded="false" aria-label="Open navigation">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18" /></svg>
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <button
+        class="menu"
+        hidden
+        aria-label="Open navigation"
+        aria-controls="menu"
+        aria-expanded="false"
+        type="button"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>
       </button>
       <nav id="menu" aria-label="Main">
-        <a href="./platform.html">The platform</a>
-        <a href="./method.html" aria-current="page">Rendering tests</a>
+        <a href="./">Overview</a>
+        <a href="./platform.html">Platform</a>
         <a href="./#research">Research</a>
-        <a class="demo" href="./#waste"
-          ><svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3.5 2.85Q3.5 1.5 4.75 2.2L14 7.3Q15.1 8 14 8.7L4.75 13.8Q3.5 14.5 3.5 13.15Z" /></svg
-          >Live demo</a
-        >
+        <a href="./method.html" aria-current="page">Rendering tests</a>
+        <a class="contact" href="mailto:contact@unoxyrich.ccwu.cc"
+          >Contact <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+        ></a>
       </nav>
     </header>
-    <main>
+    <main id="main">
       <section id="motion" class="wrap" aria-labelledby="camera-heading">
         <div class="section-heading">
-          <h1 id="camera-heading">Move the camera.</h1>
+          <h1 id="camera-heading">Rendering tests</h1>
           <p>
-            We cut the triangle count in a garden view by 96%. A small shift revealed a second window frame over the
-            trees. Compare the revised view with Blender.
+            Moving the camera just 10 cm revealed a duplicate window frame in the trees. Drag the divider to
+            compare the revised WebGL render with Blender.
           </p>
+        </div>
+        <div class="jump" role="navigation" aria-label="Rendering test sections">
+          <a href="#camera">Camera</a>
+          <a href="#validation">Validation</a>
+          <a href="#travel">Motion</a>
+          <a href="#geometry">Geometry</a>
+          <a href="#results">Timing</a>
+          <a href="#pixels">Detail</a>
+          <a href="#imports">Imports</a>
         </div>
         <figure id="camera" aria-label="Compare two renders of the same garden">
           <div class="frames">
@@ -70,27 +90,30 @@
               alt="The same garden rendered in WebGL, 10 cm right of center."
             />
           </div>
-          <figcaption>Blender Cycles and WebGL at the same camera position, 10 cm right of center.</figcaption>
+          <figcaption>
+            Blender Cycles and WebGL at the same camera position, 10 cm right of center.
+          </figcaption>
         </figure>
 
         <div class="annotation">
           <h2>A shift of just 10 cm</h2>
           <p>
-            Even after our fix, mean RGB error rose from <b>3.20</b> at the center to <b>4.48</b> out of 255, averaging
-            the views 10 cm left and right. A difference in pixel values doesn’t tell us what a player will notice.
+            Even after our fix, mean RGB error rose from <b>3.20</b> at the center to <b>4.48</b> out of 255,
+            averaging the views 10 cm left and right. A difference in pixel values doesn’t tell us what a
+            player will notice.
           </p>
         </div>
         <details>
           <summary>Test settings and all nine measurements</summary>
           <p>
-            We moved the camera sideways without rotating it. At each position we rendered a fresh 1068 × 720 Cycles
-            reference and captured the WebGL canvas at the same size. We kept the lens, light and geometry settings
-            fixed, froze the wind and disabled the dark overlay used behind the text.
+            We moved the camera sideways without rotating it. At each position we rendered a fresh 1068 × 720
+            Cycles reference and captured the WebGL canvas at the same size. We kept the lens, light and
+            geometry settings fixed, froze the wind and disabled the dark overlay used behind the text.
           </p>
           <p>
-            We measured the absolute difference across all red, green and blue channels before compressing the previews.
-            Lower error is better. A second Cycles render at the center with another random seed differed by 1.73
-            levels. The flat control always shows the center Cycles frame.
+            We measured the absolute difference across all red, green and blue channels before compressing the
+            previews. Lower error is better. A second Cycles render at the center with another random seed
+            differed by 1.73 levels. The flat control always shows the center Cycles frame.
           </p>
           <div id="measurements"></div>
           <p class="downloads">
@@ -100,33 +123,37 @@
         </details>
       </section>
 
-      <section class="experiment dark" id="validation" aria-labelledby="changes">
+      <section class="experiment" id="validation" aria-labelledby="changes">
         <div class="wrap">
           <div class="section-heading">
-            <h2 id="changes">Did the fix hold up?</h2>
+            <h2 id="changes">Testing the fix</h2>
             <p>
-              As the camera moved, our shader sometimes painted the window frame onto the leaves. We faded out that
-              correction with distance and skipped a glow effect where Blender had already supplied it.
+              As the camera moved, our shader sometimes painted the window frame onto the leaves. We faded out
+              that correction with distance and skipped a glow effect where Blender had already supplied it.
             </p>
           </div>
           <div class="findings">
             <div>
               <h3><span>7.5%</span> lower image error</h3>
               <p>
-                Across eight new camera positions, mean absolute RGB error fell from 5.38 to 4.98 out of 255. All eight
-                views improved against fresh Cycles renders.
+                Across eight new camera positions, mean absolute RGB error fell from 5.38 to 4.98 out of 255.
+                All eight views improved against fresh Cycles renders.
               </p>
               <figure class="errors" hidden>
                 <figcaption>Mean RGB error at each new position</figcaption>
-                <div class="bars" role="radiogroup" aria-label="Original and revised error by camera position"></div>
+                <div
+                  class="bars"
+                  role="radiogroup"
+                  aria-label="Original and revised error by camera position"
+                ></div>
                 <p class="key"><span>Original</span><span>Revised</span></p>
               </figure>
             </div>
             <div>
               <h3><span>9.3%</span> less time per draw</h3>
               <p>
-                In Chrome on an M4 Max, median time per draw fell from 1.49 to 1.35 ms. These runs used identical
-                geometry at 1068 × 720, with no other benchmark running.
+                In Chrome on an M4 Max, median time per draw fell from 1.49 to 1.35 ms. These runs used
+                identical geometry at 1068 × 720, with no other benchmark running.
               </p>
               <fieldset class="workload" hidden>
                 <legend>What else was running?</legend>
@@ -141,18 +168,18 @@
           <details>
             <summary>Timing method and raw results</summary>
             <p>
-              We alternated renderers for six runs of 16 batches per version. Each version drew 64 frames per batch
-              after warming up, then read one pixel to wait for the GPU. We divided each batch time by 64 and took the
-              median of 96 values per version. Percentages use the unrounded times.
+              We alternated renderers for six runs of 16 batches per version. Each version drew 64 frames per
+              batch after warming up, then read one pixel to wait for the GPU. We divided each batch time by
+              64 and took the median of 96 values per version. Percentages use the unrounded times.
             </p>
             <p>
-              This measures JavaScript, rendering and synchronization in one WebGL scene. A game also has to simulate
-              the world, handle input and present each frame.
+              This measures JavaScript, rendering and synchronization in one WebGL scene. A game also has to
+              simulate the world, handle input and present each frame.
             </p>
             <p>
-              In a separate run while Blender and other browser tests were using the GPU, the order reversed. The
-              original took 3.99 ms per draw and the revision took 4.56 ms. We kept that run separate because the other
-              work varied during the test.
+              In a separate run while Blender and other browser tests were using the GPU, the order reversed.
+              The original took 3.99 ms per draw and the revision took 4.56 ms. We kept that run separate
+              because the other work varied during the test.
             </p>
             <p class="downloads">
               <a class="link" href="./data/validation.json" download>All views and timings</a>
@@ -164,7 +191,7 @@
               <span class="thumb" aria-hidden="true"
                 ><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" /></svg
               ></span>
-              <span>Follow the camera through 48 frames</span>
+              <span>Compare 48 frames in motion</span>
             </summary>
             <div class="motion-body">
               <div class="player">
@@ -194,9 +221,17 @@
                 </div>
               </div>
               <div class="frame-data">
-                <h3>In motion</h3>
-                <p>We moved the camera along a curve for two seconds. Only the camera moves.</p>
+                <h3>What changes between frames?</h3>
+                <p>
+                  The camera follows a curve for two seconds. Switch between the error in each image and the
+                  error in how its pixels changed.
+                </p>
                 <div class="trace" hidden>
+                  <fieldset class="metric switch">
+                    <legend class="sr">Error measurement</legend>
+                    <label><input type="radio" name="metric" value="frame" checked />Per frame</label>
+                    <label><input type="radio" name="metric" value="step" />Between frames</label>
+                  </fieldset>
                   <p>Mean RGB error by frame</p>
                   <svg
                     class="chart"
@@ -215,21 +250,30 @@
                       <dd class="after"></dd>
                     </div>
                   </dl>
+                  <div class="delta-info" hidden>
+                    <output aria-live="off"></output>
+                    <button class="link" type="button">Show largest increase</button>
+                  </div>
                 </div>
                 <p class="movie-note">
-                  Pause on a frame and switch between renders. Watch the window edge, the lantern and the leaves behind
-                  it.
+                  Pause and switch renders at the same instant. Watch the window frame and the edges of the
+                  leaves.
                 </p>
               </div>
             </div>
             <p class="movie-results">
-              Across 48 frames, mean RGB error went from <b>5.14</b> to <b>4.75</b>. We also compared the change in each
-              pixel between consecutive frames with the change in Cycles. That error went from <b>3.84</b> to
-              <b>3.78</b>. Both scores use uncompressed frames.
+              The revision was closer to Blender in <b>all 48 frames</b>. Mean absolute RGB error fell from
+              <b>5.14</b> to <b>4.75</b> on a scale of 0 to 255.
             </p>
             <p>
-              These numbers include the effects of camera motion, misalignment and sampling noise. They cannot tell us
-              whether a viewer notices flicker.
+              For each pair of consecutive frames, we subtracted the earlier image from the later one. We
+              compared these pixel changes with the same changes in Blender. The average error fell from
+              <b>3.84</b> to <b>3.78</b>, but it rose in <b>12 of 47 transitions</b>.
+            </p>
+            <p>
+              We calculated both scores before compressing the video. Small differences can come from camera
+              motion, misalignment, or sampling noise. A visual review would tell us whether people notice
+              flicker.
             </p>
             <p class="downloads">
               <a class="link" href="./data/motion.json" download>Frame measurements</a>
@@ -239,12 +283,12 @@
         </div>
       </section>
 
-      <section class="wrap scene" aria-labelledby="scene">
+      <section class="wrap scene" id="geometry" aria-labelledby="scene">
         <div class="section-heading">
           <h2 id="scene">What the player sees</h2>
           <p>
-            The view through a window uses only a fraction of the scene. What can we leave out and still keep the water,
-            reflections and leaves in motion?
+            The view through a window uses only a fraction of the scene. What can we leave out and still keep
+            the water, reflections and leaves in motion?
           </p>
         </div>
         <figure>
@@ -255,30 +299,33 @@
             height="900"
             alt="The scene from outside. The part the player sees is in color. The room, roofs and trees they cannot see are gray."
           />
-          <figcaption>The scene from outside. Color marks what the player sees from the seat in the room.</figcaption>
+          <figcaption>
+            The scene from outside. Color marks what the player sees from the seat in the room.
+          </figcaption>
         </figure>
 
         <div class="columns">
           <p>
-            We built Kōyō 03 in Blender with 15,878,640 triangles, 3,160 objects and 48 lights. On the home page your
-            browser draws the geometry, the water, the reflections and the lanterns live.
+            We built Kōyō 03 in Blender with 15,878,640 triangles, 3,160 objects and 48 lights. In the
+            garden demo, your browser draws the geometry, water, reflections, and lanterns in real time.
           </p>
           <p>
-            We project the original Blender render from the player’s seat onto the lighter geometry. Four other renders
-            fill gaps behind objects and in the reflection. This saves lighting work, but the stored colors can land on
-            the wrong surfaces when the camera moves.
+            We project the original Blender render from the player’s seat onto the lighter geometry. Four
+            other renders fill gaps behind objects and in the reflection. This saves lighting work, but the
+            stored colors can land on the wrong surfaces when the camera moves.
           </p>
         </div>
       </section>
 
-      <section class="wrap results" aria-labelledby="results">
+      <section class="wrap results" id="performance" aria-labelledby="results">
         <h2 id="results">Where we saved time</h2>
         <div class="comparison">
           <div>
             <h3>Geometry in the main view</h3>
             <div class="row"><span>Source scene</span><b>15,878,640 triangles</b><i></i></div>
             <div class="row">
-              <span>Browser view</span><b>634,463 triangles</b><i style="--share: calc(634463 / 15878640)"></i>
+              <span>Browser view</span><b>634,463 triangles</b
+              ><i style="--share: calc(634463 / 15878640)"></i>
             </div>
             <p>A lighter mesh reduces geometry work. Shading, reflections and simulation still cost time.</p>
           </div>
@@ -288,42 +335,47 @@
             <div class="row">
               <span>Revised settings</span><b>204 seconds</b><i style="--share: calc(204 / 311)"></i>
             </div>
-            <p>We searched for faster Cycles settings on one frame, allowing for the noise in repeated renders.</p>
+            <p>
+              We searched for faster Cycles settings on one frame, allowing for the noise in repeated renders.
+            </p>
           </div>
         </div>
         <div class="report">
           <details>
             <summary>Visible triangles</summary>
             <p>
-              From the seat, <b>289,737 of 15,878,640</b> triangles cover at least one pixel at 1920 × 1294. That is
-              1.8%. At 3840 × 2589 the share is 3.4%. Across 30 head positions and mirrored views at that resolution,
-              1,855,872 unique triangles appear at least once, or 11.7%.
+              From the seat, <b>289,737 of 15,878,640</b> triangles cover at least one pixel at 1920 × 1294.
+              That is 1.8%. At 3840 × 2589 the share is 3.4%. Across 30 head positions and mirrored views at
+              that resolution, 1,855,872 unique triangles appear at least once, or 11.7%.
             </p>
           </details>
           <details>
             <summary>Fewer triangles</summary>
             <p>
-              An automatic loop ran 45,083 tests on 19,753 pieces. Each test drew a lighter version and counted the
-              pixels that changed. It kept 36,942 and threw out 8,141. At full detail our main view uses
-              <b>634,463 triangles</b>, 96% fewer than the source scene. This count excludes extra passes for effects
-              such as reflections.
+              An automatic loop ran 45,083 tests on 19,753 pieces. Each test drew a lighter version and
+              counted the pixels that changed. It kept 36,942 and threw out 8,141. At full detail our main
+              view uses
+              <b>634,463 triangles</b>, 96% fewer than the source scene. This count excludes extra passes for
+              effects such as reflections.
             </p>
           </details>
           <details>
             <summary>Geometry timing</summary>
             <p>
-              We drew both meshes with the same simple shader at 1920 × 1294. The median time per draw fell from 33.3 to
-              <b>2.4 ms</b> on an Apple A18 Pro and from 5.1 to 0.6 ms on an M4 Max. This isolates geometry cost. Real
-              engines already cull objects, and a complete frame includes shading, reflections and effects.
+              We drew both meshes with the same simple shader at 1920 × 1294. The median time per draw fell
+              from 33.3 to
+              <b>2.4 ms</b> on an Apple A18 Pro and from 5.1 to 0.6 ms on an M4 Max. This isolates geometry
+              cost. Real engines already cull objects, and a complete frame includes shading, reflections and
+              effects.
             </p>
           </details>
           <details>
             <summary>Render time</summary>
             <p>
-              The original frame takes 311 seconds in Blender Cycles on an M4 Max. A search over four settings brought
-              it to <b>204 seconds</b>. The new frame differs by 1.11 of 255 steps on average. Two renders with the
-              original settings already differ by 0.98, because of random noise. We accepted anything up to 15% above
-              that.
+              The original frame takes 311 seconds in Blender Cycles on an M4 Max. A search over four settings
+              brought it to <b>204 seconds</b>. The new frame differs by 1.11 of 255 steps on average. Two
+              renders with the original settings already differ by 0.98, because of random noise. We accepted
+              anything up to 15% above that.
             </p>
           </details>
         </div>
@@ -333,8 +385,8 @@
         <div class="section-heading">
           <h2 id="pixels">Look closer</h2>
           <p>
-            A small average error can hide a conspicuous edge. Here’s the same maple leaf in both renders, with the
-            differences amplified.
+            A small average error can hide a conspicuous edge. Here’s the same maple leaf in both renders,
+            with the differences amplified.
           </p>
         </div>
         <figure class="leaf">
@@ -369,17 +421,18 @@
           <details>
             <summary>Split-screen comparison</summary>
             <p>
-              At 2848 × 1920, with wind, ripples and grain frozen, the live view differs from the displayed Blender
-              image by <b>1.33 of 255</b> RGB levels on average (36.6 dB PSNR). This check shares a source image with
-              the renderer. The camera test above uses fresh references at a different resolution.
+              At 2848 × 1920, with wind, ripples and grain frozen, the live view differs from the displayed
+              Blender image by <b>1.33 of 255</b> RGB levels on average (36.6 dB PSNR). This check shares a
+              source image with the renderer. The camera test above uses fresh references at a different
+              resolution.
             </p>
           </details>
           <details>
             <summary>Rebuilt pixels</summary>
             <p>
-              Our network has 9,148 weights. We trained it on 1,100 views of this scene around the seat, then tested it
-              on 36 views from the seat itself. It scores <b>37.8 dB</b>. Bilinear interpolation scores 36.3 dB and
-              bicubic interpolation 36.4 dB.
+              Our network has 9,148 weights. We trained it on 1,100 views of this scene around the seat, then
+              tested it on 36 views from the seat itself. It scores <b>37.8 dB</b>. Bilinear interpolation
+              scores 36.3 dB and bicubic interpolation 36.4 dB.
             </p>
           </details>
         </div>
@@ -389,8 +442,8 @@
         <div class="section-heading">
           <h2 id="imports">One mesh, three tools</h2>
           <p>
-            We imported the same lighter lantern into each tool and read it back out. All three preserved the triangle
-            positions. This checks geometry only. We haven’t measured engine frame times.
+            We imported the same lighter lantern into each tool and read it back out. All three preserved the
+            triangle positions. This checks geometry only. We haven’t measured engine frame times.
           </p>
         </div>
         <ul class="engine-checks">
@@ -405,9 +458,13 @@
             ><b>9,864</b> triangles
           </li>
           <li>
-            <img class="mark unreal" width="136" height="118" src="./marks/unreal.svg" alt="Unreal Engine" /><span
-              >Unreal Engine 5.8.4</span
-            ><b>9,864</b> triangles
+            <img
+              class="mark unreal"
+              width="136"
+              height="118"
+              src="./marks/unreal.svg"
+              alt="Unreal Engine"
+            /><span>Unreal Engine 5.8.4</span><b>9,864</b> triangles
           </li>
         </ul>
         <div class="report">
@@ -418,8 +475,9 @@
                 <h3>Learning and search</h3>
                 <ul>
                   <li>
-                    A machine learning search chose the shape of the chain links. It tuned four numbers over 64
-                    attempts, each scored from 144 views. Its best score is 283. Simple reduction scores 449.
+                    We used a Gaussian process to choose which chain geometry to test next. We scored 64
+                    variations from 144 views each. The best scored 283, compared with 449 for simple mesh
+                    reduction. Lower scores mean a closer match to the original pixels.
                   </li>
                   <li>A neural network rebuilds the pixels we do not draw.</li>
                   <li>AI coding agents wrote the tools and ran the experiments under our direction.</li>
@@ -430,7 +488,8 @@
                 <ul>
                   <li>The visibility test is a plain renderer that notes which triangle each pixel shows.</li>
                   <li>
-                    An ordinary mesh simplifier proposes the lighter versions. The pixel test decides which ones stay.
+                    An ordinary mesh simplifier proposes the lighter versions. The pixel test decides which
+                    ones stay.
                   </li>
                   <li>Blender Cycles traces the light. A short script searched for the faster settings.</li>
                 </ul>
@@ -441,18 +500,18 @@
             <summary>What this test can’t tell us</summary>
             <ul>
               <li>
-                <b>One scene.</b> We used nine views for development and eight more to check the fix. We still need to
-                test other scenes.
+                <b>One scene.</b> We used nine views for development and eight more to check the fix. We still
+                need to test other scenes.
               </li>
               <li>
-                <b>The hillside is a picture.</b> That only works because it is 131 meters away and nobody can walk
-                there.
+                <b>The hillside is a picture.</b> That only works because it is 131 meters away and nobody can
+                walk there.
               </li>
               <li><b>The network knows one scene.</b> We have not tested it on another.</li>
               <li><b>The faster settings fit one frame.</b> Other scenes need their own search.</li>
               <li>
-                <b>Engine tests.</b> We imported one lantern into Unity and Unreal Engine. The full scene runs only in
-                WebGL.
+                <b>Engine tests.</b> We imported one lantern into Unity and Unreal Engine. The full scene runs
+                only in WebGL.
               </li>
             </ul>
           </details>
@@ -460,28 +519,40 @@
       </section>
 
       <section class="closer wrap" aria-labelledby="where">
-        <h2 id="where">Beyond the garden</h2>
-        <div>
-          <p>
-            UnoxyRich is in early development. We built nine Blender scenes with 467,255,694 triangles, 22,333 objects
-            and 442 lights in total. The garden is one WebGL test of our open-source plans for Blender, Unity and Unreal
-            Engine.
-          </p>
-          <div class="actions">
-            <a class="button" href="./platform.html"
-              >Explore the platform<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
-            ></a>
-            <a class="link" href="./#proof">Live comparison</a>
+        <div class="editorial">
+          <h2 id="where">Beyond the garden</h2>
+          <div class="essay">
+            <p class="lead">
+              UnoxyRich is in early development. We’ve built nine Blender scenes with 467,255,694 triangles in
+              total. The next research question is whether a model can predict which changes to test on a
+              scene it has never seen.
+            </p>
+            <div class="actions">
+              <a class="button" href="./platform.html"
+                >Explore the platform<svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+              ></a>
+              <a class="link" href="./garden.html#proof">Live comparison</a>
+            </div>
           </div>
         </div>
       </section>
     </main>
-
     <footer>
-      <a href="mailto:contact@unoxyrich.ccwu.cc">Contact us</a>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
       <a href="./data/results.json" download>Scene data</a>
-      <a href="./data/chain-search.json" download>All 64 chain attempts</a>
+      <a href="./data/chain-search.json" download>Chain tests</a>
+      <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
       <a href="./third-party.txt">Credits and licenses</a>
+      <a href="#main" class="top-link" aria-label="Back to top"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+      ></a>
     </footer>
     <script type="module" src="./src/bench.ts"></script>
     <script type="module" src="./src/camera.ts"></script>

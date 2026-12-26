@@ -246,7 +246,7 @@ The Blender, Unity and Unreal Engine marks identify the software discussed.
 UnoxyRich is independent of the Blender Foundation, Unity Technologies and
 Epic Games. Each mark belongs to its respective owner.
 
-SVG wordmarks from Devicon. White grounds and margins have been added.
+SVG wordmarks from Devicon. Set in white with solid black grounds and extra margins.
 https://github.com/devicons/devicon/blob/master/icons/blender/blender-original-wordmark.svg
 https://github.com/devicons/devicon/blob/master/icons/unity/unity-original-wordmark.svg
 https://github.com/devicons/devicon/blob/master/icons/unrealengine/unrealengine-original-wordmark.svg

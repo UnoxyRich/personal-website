@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#04070d" />
+    <meta name="color-scheme" content="dark" />
+    <title>UnoxyRich | Kōyō 03 live rendering demo</title>
+    <meta
+      name="description"
+      content="Move through our interactive garden to see what we changed in the geometry, lighting and reconstruction of a Blender scene for WebGL."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="UnoxyRich | Kōyō 03" />
+    <link rel="canonical" href="https://unoxyrich.ccwu.cc/garden.html" />
+    <meta property="og:url" content="https://unoxyrich.ccwu.cc/garden.html" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#research">Skip to our research</a>
+    <div id="stage" aria-hidden="true"></div>
+    <div id="labels" aria-hidden="true"></div>
+
+    <header>
+      <a class="brand" href="./" aria-label="UnoxyRich, home">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          />
+        </svg>
+        <span>UnoxyRich</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="./platform.html">Platform</a>
+        <a href="#waste">Scene</a>
+        <a href="#proof">Results</a>
+        <a href="#play">Our goal</a>
+        <a href="#research">Research</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="top" class="chapter" tabindex="-1">
+        <h1>UnoxyRich live demo, Kōyō 03</h1>
+        <div class="words centre">
+          <p class="lead">
+            Kōyō 03 is a live rendering study. Scroll through the garden to see what changes as we reduce the
+            work behind each frame.
+          </p>
+          <p class="actions">
+            <a class="button" href="#waste">Enter the garden</a>
+            <a class="link" href="./">About UnoxyRich</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="waste" class="chapter" tabindex="-1">
+        <div class="words low">
+          <h2>98 of every 100 triangles are out of sight</h2>
+          <p>
+            This garden is one of our rendering tests. From this seat, just 1.8% of its 15.9 million triangles
+            cover a pixel at 1920 × 1294. Shift the camera and more appear.
+          </p>
+        </div>
+      </section>
+
+      <section id="hidden" class="chapter" tabindex="-1">
+        <div class="words low">
+          <h2>One picture for a distant hillside</h2>
+          <p>
+            The hillside holds two thirds of the triangles. From 131 meters away, the player sees only a soft
+            outline through the leaves. We replace its trees with a single image.
+          </p>
+        </div>
+      </section>
+
+      <section id="shape" class="chapter" tabindex="-1">
+        <div class="words middle">
+          <h2>Keep the shape of the lantern</h2>
+          <p>
+            We cut this lantern from 40,928 triangles to 9,864. Its silhouette still overlaps the original by
+            99.58% on average across 72 angles.
+          </p>
+          <p>Blender, Unity and Unreal Engine all preserved the new mesh on import.</p>
+          <p class="aside">Drag the lantern to turn it.</p>
+        </div>
+      </section>
+
+      <section id="tests" class="chapter" tabindex="-1">
+        <div class="words high">
+          <h2>Searching for a better shape</h2>
+          <p>
+            We tested 64 shapes for a single chain link. A model used the pixel errors from 144 views to
+            choose what to try next. The lower the score, the closer the match.
+          </p>
+        </div>
+      </section>
+
+      <section id="light" class="chapter" tabindex="-1">
+        <div class="words low">
+          <h2>Trace the light once</h2>
+          <p>
+            Blender took 5 minutes 11 seconds to render one frame with 48 lights. Tuning the settings cut that
+            to 3 minutes 24 seconds. The browser reuses saved lighting as you move.
+          </p>
+        </div>
+      </section>
+
+      <section id="pixels" class="chapter" tabindex="-1">
+        <div class="words low">
+          <h2>Draw one pixel in four</h2>
+          <p>
+            A neural network trained on this garden fills in the other pixels on your graphics card. Watch the
+            edges of the maple leaf as the missing pixels return.
+          </p>
+        </div>
+      </section>
+
+      <section id="proof" class="chapter" tabindex="-1">
+        <div class="words low">
+          <h2>96% fewer triangles from this seat</h2>
+          <p>
+            <span class="interactive">Drag to compare.</span> The browser draws a lighter scene using the
+            original Blender render for color and light.
+            <a class="link" href="./method.html#motion">See the camera test</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="research" class="chapter" tabindex="-1">
+        <div class="words side">
+          <h2>Where does the time go?</h2>
+          <p>
+            Precomputing the lighting can make a game run faster. Change the sun’s angle and the artist may
+            have to wait for another bake. We want to measure both costs.
+          </p>
+          <ul>
+            <li><b>In the editor.</b> How soon can the artist see the result of an edit?</li>
+            <li><b>In the renderer.</b> Which meshes, materials and lights take the most time?</li>
+            <li><b>In the game.</b> Do the slowest frames improve as the player moves?</li>
+          </ul>
+          <p>Our research connects these questions across Blender, Unity and Unreal Engine.</p>
+          <p class="actions">
+            <a class="button" href="./platform.html#evaluation">How we test</a>
+            <a class="link" href="./method.html">Rendering results</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="play" class="chapter" tabindex="-1">
+        <div class="words centre">
+          <h2>Shorter renders. Smoother games.</h2>
+          <p class="lead">
+            We want artists to spend less time waiting and more people to play on the hardware they own. Our
+            goal is to release our tools as open source, free for every studio to use.
+          </p>
+          <p class="status">
+            UnoxyRich is in early development.
+            <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+          </p>
+        </div>
+        <footer>
+          <span
+            >All <span id="sky">668</span> lanterns use fewer triangles than eight original lanterns.</span
+          >
+          <a href="./method.html">How we measured</a>
+          <a href="mailto:contact@unoxyrich.ccwu.cc">Contact us</a>
+          <a href="./third-party.txt">Open source we use</a>
+        </footer>
+      </section>
+    </main>
+
+    <div id="compare" hidden>
+      <div
+        class="line"
+        role="slider"
+        tabindex="0"
+        aria-label="Compare the original render with our live version"
+        aria-valuemin="2"
+        aria-valuemax="98"
+        aria-valuenow="50"
+      ></div>
+      <p class="was"><b>Blender still</b><span>15,878,640 triangles</span><span>Offline lighting</span></p>
+      <p class="now"><b>Live in WebGL</b><span id="ours">634,463 triangles</span><span id="pace"></span></p>
+    </div>
+    <output id="meter" aria-hidden="true"><b>15,878,640</b><span>triangles to draw</span></output>
+    <div id="curtain" role="status"><span>Loading the scene</span></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

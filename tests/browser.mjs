@@ -8,6 +8,7 @@ import { preview } from 'vite'
 const engine = process.env.BROWSER ?? 'chrome'
 const server = process.env.SITE ? null : await preview({ preview: { port: 5290, strictPort: true }, logLevel: 'error' })
 const url = process.env.SITE ?? 'http://localhost:5290/'
+const garden = url + 'garden.html'
 const browser =
   engine === 'webkit' ? await webkit.launch() : engine === 'firefox' ? await firefox.launch() : await chromium.launch({
     executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -22,14 +23,16 @@ async function check(name, run, options = {}) {
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
   try {
     await run(page, problems)
-    results.push([true, name])
+    console.log('✔', name)
+    results.push(true)
   } catch (error) {
-    results.push([false, `${name}\n    ${String(error.message).split('\n').slice(0, 4).join('\n    ')}`])
+    console.log('✖', name, '\n   ', String(error.message).split('\n').slice(0, 5).join('\n    '))
+    results.push(false)
   }
   await context.close()
 }
 const open = async (page, hash = '') => {
-  await page.goto(url + hash)
+  await page.goto(garden + hash)
   await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 60000 })
 }
 const shot = async (page, clip) => PNG.sync.read(await page.screenshot({ clip }))
@@ -154,17 +157,17 @@ const readable = async (page) => {
 }
 await check('without 3D support the page is still readable', async (page) => {
   await page.addInitScript(() => delete window.WebGL2RenderingContext)
-  await page.goto(url)
+  await page.goto(garden)
   await readable(page)
 })
 await check('a failed download leaves a readable page', async (page) => {
   await page.route('**/set.bin', (route) => route.fulfill({ status: 500 }))
-  await page.goto(url)
+  await page.goto(garden)
   await page.waitForFunction(() => !document.documentElement.classList.contains('live'), null, { timeout: 20000 })
   await readable(page)
 })
 await check('without scripts the page is still readable', async (page) => {
-  await page.goto(url)
+  await page.goto(garden)
   await page.getByRole('heading', { name: /98 of every 100/ }).waitFor()
 }, { javaScriptEnabled: false })
 
@@ -172,7 +175,7 @@ await check('a failed network download after startup restores the static page', 
   await page.route('**/pixels.json', route => route.fulfill({ status: 503 }))
   await Promise.all([
     page.waitForResponse(r => r.url().endsWith('/pixels.json') && r.status() === 503),
-    page.goto(url),
+    page.goto(garden),
   ])
   await page.waitForFunction(() => !document.documentElement.classList.contains('live'))
   await readable(page)
@@ -275,74 +278,103 @@ for (const failed of [true, false])
     assert.ok(await page.locator('#validation h2').isVisible())
   }, { javaScriptEnabled: failed, viewport: { width: 360, height: 640 } })
 
-for (const width of [1440, 390, 320])
+for (const width of [1440, 390, 320]) {
+  const options = { viewport: { width, height: width < 450 ? 844 : 900 }, reducedMotion: 'reduce' }
+  await check('company overview and wireframe valley at ' + width, async (page, problems) => {
+    const heavy = []
+    page.on('request', req => { if (/set\.bin|pixels\.json|\.mp4/.test(req.url())) heavy.push(req.url()) })
+    await page.goto(url)
+    await page.waitForSelector('#landscape.live')
+    const lead = await page.locator('.hero .lead').innerText()
+    for (const engine of ['Blender', 'Unity', 'Unreal Engine']) assert.ok(lead.includes(engine))
+    assert.equal(await page.locator('.tool-row img').count(), 3)
+    const screen = page.locator('#landscape canvas')
+    assert.ok((await screen.boundingBox()).width >= width - 1)
+    for (const [action, view] of [['Next', 'Summit'], ['Next','River bend'], ['Next','Alpine valley'],['Previous','River bend']]) {
+      await page.getByRole('button', {name:action + ' view'}).click()
+      assert.equal(await page.locator('.views output').textContent(),view)
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.getByRole('link',{name:'Our research',exact:true}).click()
+    assert.match(page.url(),/#research$/)
+    assert.deepEqual(heavy,[])
+    assert.deepEqual(problems, [])
+  }, options)
+
   await check('the platform explains all integrations at ' + width, async (page, problems) => {
     await page.goto(url + 'platform.html')
-    const line = page.getByRole('slider')
-    await line.waitFor()
-    const bounds = await page.locator('#sculpture canvas').boundingBox()
+    await page.waitForSelector('#maple.live')
+    const bounds = await page.locator('#maple canvas').boundingBox()
     assert.ok(bounds.width > 250 && bounds.height > 180)
-    await line.press('Home')
-    await page.waitForFunction(() => document.querySelector('#sculpture input').getAttribute('aria-valuetext') === '0% shaded')
-    const canvas = page.locator('#sculpture canvas')
-    const wire = PNG.sync.read(await canvas.screenshot())
-    await line.press('End')
-    await page.waitForFunction(() => document.querySelector('#sculpture input').getAttribute('aria-valuetext') === '100% shaded')
-    assert.ok(gap(wire, PNG.sync.read(await canvas.screenshot())) > 8)
-    await page.getByRole('link', { name: 'Explore the plan' }).click()
-    assert.match(page.url(), /#integrations$/)
-    assert.deepEqual(await page.locator('article h3').allTextContents(), ['Blender', 'Unity', 'Unreal Engine'])
-    await page.getByRole('link', { name: 'How we test' }).click()
-    assert.match(page.url(), /#evaluation$/)
-    assert.equal(await page.locator('#criteria dd').count(), 2)
+    assert.equal(await page.locator('.tracks article').count(),3)
+    await page.getByRole('link',{name:'Planned integrations'}).click()
+    assert.match(page.url(),/#integrations$/)
+    await page.getByRole('link',{name:'How we test'}).click()
+    assert.match(page.url(),/#evaluation$/)
+    assert.ok(await page.getByRole('heading', {name:'What we measure'}).isVisible())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    const links = await page.evaluate(() => [...document.querySelectorAll('a[href^="./"]')].map(a => a.href.split('#')[0]))
-    for (const link of new Set(links)) assert.ok((await page.request.get(link)).ok(), link)
     assert.deepEqual(problems, [])
-  }, { viewport: { width, height: 844 }, reducedMotion: 'reduce' })
+  }, options)
+}
 
-await check('the company vision and platform still work without JavaScript', async page => {
-  await page.goto(url)
-  await page.locator('#top .button').click()
-  await page.waitForURL('**/platform.html')
-  assert.ok(await page.locator('#sculpture .fallback').isVisible())
-  assert.ok(await page.getByRole('slider').isHidden())
-  await page.getByRole('link', { name: 'How we test' }).click()
-  assert.match(page.url(), /#evaluation$/)
-  assert.ok(await page.getByRole('heading', { name: 'What we measure' }).isVisible())
-}, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
-
-await check(
-  'the lens can be assembled, rotated and restored without continuous motion',
-  async (page, problems) => {
-    await page.goto(url + 'platform.html')
-    const surface = page.locator('#sculpture canvas')
-    const key = page.getByRole('button', { name: 'Assemble lens' })
-    await key.waitFor()
-    const shot = async () => PNG.sync.read(await surface.screenshot())
-    const initial = await shot()
-    await key.click()
-    await page.getByRole('button', { name: 'Explode lens' }).waitFor()
-    const joined = await shot()
-    assert.ok(gap(initial, joined) > 10)
-    await surface.press('ArrowRight')
-    assert.ok(gap(joined, await shot()) > 2)
-    await page.getByRole('button', { name: 'Reset lens' }).click()
-    await key.waitFor()
-    assert.ok(gap(initial, await shot()) < 1)
-    const loupe = page.getByRole('checkbox', { name: 'Magnify the lens rim' })
-    await page.getByRole('radio', { name: /Coarse/ }).check()
-    await loupe.check()
-    const coarse = page.locator('img[src$="sample-12.webp"]')
-    assert.ok(await coarse.isVisible())
-    assert.ok(await coarse.evaluate((i) => getComputedStyle(i).transform !== 'none'))
-    await page.getByRole('radio', { name: /Reduced/ }).check()
-    assert.ok(await coarse.isHidden())
-    assert.ok(await page.locator('img[src$="sample-36.webp"]').isVisible())
+for (const disabled of ['scripts','WebGL']) {
+  await check('complete pages and static landscapes without ' + disabled, async (page, problems) => {
+    if(disabled === 'WebGL') await page.addInitScript(() => delete window.WebGL2RenderingContext)
+    await page.goto(url)
+    for (const id of ['landscape','maple']) {
+      const root = page.locator('#'+id)
+      await root.locator('.fallback').waitFor()
+      await root.locator('.fallback').evaluate(img=>img.decode())
+      assert.ok(await root.locator('figcaption').isHidden())
+      if (disabled === 'WebGL') await page.getByRole('button', {name:'Open navigation'}).click()
+      assert.ok(await page.locator('nav a').first().isVisible())
+      if (disabled === 'WebGL') await page.keyboard.press('Escape')
+      if(id === 'landscape') await page.getByRole('link',{name:'Explore the platform'}).click()
+    }
+    assert.ok(await page.getByRole('heading',{name:'What we measure'}).isVisible())
     assert.deepEqual(problems, [])
-  },
-  { reducedMotion: 'reduce', viewport: { width: 1190, height: 860 } },
-)
+  }, {javaScriptEnabled:disabled !== 'scripts',viewport:{width:390,height:844}})
+}
+
+await check('legacy links point to the right research and interactive comparison', async page=>{
+  await page.goto(url+'#labs')
+  await page.waitForURL('**/#research')
+  assert.ok(await page.locator('#research').isVisible())
+  await page.goto(url+'#proof')
+  await page.waitForURL('**/garden.html#proof')
+  await page.waitForSelector('#proof.on')
+})
+
+await check('wireframe controls change actual geometry, orbit and return to the original view', async (page, problems) => {
+  await page.goto(url+'platform.html')
+  await page.waitForSelector('#maple.live')
+  const surface = page.locator('#maple canvas')
+  // Clip the focus outline, which only appears during keyboard navigation.
+  const image = async() => {
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const { x,y,width,height } = await surface.boundingBox()
+    return shot(page,{x:x+5,y:y+5,width:width-10,height:height-10})
+  }
+  await page.evaluate(()=>document.fonts.ready)
+  const start = await image()
+  await surface.press('ArrowRight')
+  assert.ok(gap(start,await image()) > 1, 'orbit should change the mesh')
+  await surface.press('Home')
+  assert.ok(gap(start,await image()) < .3)
+  const total = page.locator('#maple output')
+  for (const [detail, all, bare] of [['Coarse','15,276','9,036'],['Reduced','46,972','19,516'],['Full','127,194','44,826']]) {
+    await page.getByRole('radio',{name:detail}).check()
+    assert.equal(await total.innerText(),all + ' triangles')
+    await page.locator('.leaves').click()
+    assert.equal(await total.innerText(),bare + ' triangles')
+    await page.locator('.leaves').click()
+  }
+  await page.locator('.closer-view').click()
+  assert.ok(gap(start,await image()) > 1)
+  await page.locator('.reset').click()
+  assert.ok(gap(start,await image()) < .3)
+  assert.deepEqual(problems, [])
+},{reducedMotion:'reduce',viewport:{width:1190,height:860}})
 
 await check(
   'mobile menu, solid software marks and expandable integration notes',
@@ -371,7 +403,8 @@ await check(
           return (
             getComputedStyle(i).opacity === '1' &&
             data.every((x, n) => n % 4 !== 3 || x === 255) &&
-            data.some((x, n) => n % 4 === 0 && x < 120)
+            data.some((x, n) => n % 4 === 0 && x < 120) &&
+            data.some((x, n) => n % 4 === 0 && x > 220)
           )
         }),
       )
@@ -410,7 +443,7 @@ await check('the three views share a playhead and the camera clip can be scrubbe
   assert.match(await clip.getAttribute('aria-label'), /Original WebGL/)
   await seek.press('Home')
   await page.waitForFunction(() => document.querySelector('video').currentTime < 0.05)
-  const play = test.getByRole('button')
+  const play = test.locator('.playback button')
   await play.click()
   await page.waitForFunction(() => document.querySelector('video').currentTime > 0.1)
   await test.locator('summary').click()
@@ -508,8 +541,24 @@ await check(
       }, index)
       const r = data.rows[index]
       assert.deepEqual(await movie.locator('.trace dd').allTextContents(), [r.before.toFixed(2), r.after.toFixed(2)])
-      assert.equal(await movie.locator('output').textContent(), index + 1 + ' / 48')
+      assert.equal(await movie.locator('.playback output').textContent(), index + 1 + ' / 48')
     }
+    await track.press('Home')
+    await movie.getByRole('radio',{name:'Between frames'}).check()
+    const deltas = data.rows.slice(1).map(p=>p.changeAfter-p.changeBefore)
+    assert.equal(await movie.locator('rect.rise').count(), deltas.filter(v=>v>0).length)
+    assert.equal(await movie.locator('rect.drop').count(), deltas.filter(v=>v<0).length)
+    assert.equal(await movie.locator('.delta-info output').textContent(),'No previous frame')
+    await movie.getByRole('button',{name:'Show largest increase'}).click()
+    const last = deltas.indexOf(Math.max(...deltas))+1
+    const r = data.rows[last]
+    assert.equal(await track.inputValue(),String(last+1))
+    assert.deepEqual(await movie.locator('.trace dd').allTextContents(),[r.changeBefore.toFixed(4),r.changeAfter.toFixed(4)])
+    assert.match(await movie.locator('.delta-info output').textContent(), /47 → 48 +\+0\.0279$/)
+    await movie.getByRole('radio',{name:'Per frame'}).check()
+    assert.ok(await movie.locator('.delta-info').isHidden())
+    assert.equal(await track.inputValue(),String(last+1))
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.deepEqual(problems, [])
   },
   { viewport: { width: 390, height: 844 } },
@@ -528,7 +577,6 @@ await check('missing secondary data keeps the report and player usable', async (
   assert.ok(await page.locator('#travel video').isVisible())
 })
 
-for (const [ok, name] of results) console.log(ok ? '✔' : '✖', name)
 await browser.close()
 await server?.close()
-process.exit(results.every(([ok]) => ok) ? 0 : 1)
+process.exit(results.every(Boolean) ? 0 : 1)

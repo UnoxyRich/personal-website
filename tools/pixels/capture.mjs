@@ -7,6 +7,7 @@
 // Training views move the camera away from the seat. Test views sit exactly in it,
 // so the page never shows the network a picture it was trained on.
 import { chromium } from 'playwright-core'
+import { gardenURL } from '../garden-url.mjs'
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
 
 const [url, out, count = '720'] = process.argv.slice(2)
@@ -18,7 +19,7 @@ const browser = await chromium.launch({
 })
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
 page.on('pageerror', (e) => console.log('page error', e.message))
-await page.goto(url)
+await page.goto(await gardenURL(page, url))
 await page.waitForFunction(() => window.ready, null, { timeout: 90000 })
 await page.evaluate((size) => {
   const { stage, look, debug } = window

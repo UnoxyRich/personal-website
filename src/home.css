@@ -1,0 +1,100 @@
+@import './bench.css';
+@import './viewer.css';
+
+.hero {
+  display:grid; isolation:isolate;
+  position:relative; align-items:center;
+  width:min(100%,130rem); margin:auto;
+  min-height:clamp(32rem,min(51vw,calc(100svh - 13.75rem)),60rem);
+}
+.hero .main-copy {
+  grid-area:1/1;
+  z-index:1;
+  pointer-events:none;
+  padding-block:4.35rem 7.25rem;
+}
+.hero .main-copy>* {pointer-events:auto;width:fit-content;}
+.hero .main-copy .lead {max-width:min(39vw,42ch);}
+.hero .main-copy h1 {font-size:clamp(3.7rem,6.33vw,6.75rem); }
+#landscape {
+  grid-area:1/1;
+  position:absolute; inset:0;
+}
+#landscape .viewport{height:100%;}
+#landscape .viewport::after {
+  content:'';
+  position:absolute; inset:0;
+  pointer-events:none;
+  background:linear-gradient(90deg,#000 15%,#000f 22%,#000e 36%,#000b 43%,transparent 58%),
+             linear-gradient(0deg,#000 0%,#0009 6%, transparent 19%);
+}
+#landscape .viewport:has(canvas:focus-visible)::after {box-shadow:inset 0 0 0 2px #eea380;}
+#landscape img {object-fit:cover;object-position:70% center;}
+#landscape figcaption {
+  position:absolute; bottom:1.5rem; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; justify-content:space-between; pointer-events:none;
+  width:min(100%,var(--wide)); padding-inline:var(--pad);
+}
+.views{ display:flex;align-items:center;gap:.57rem; pointer-events:auto; }
+.views output{padding-right:.76rem;font-size:.97rem;letter-spacing:-.008em;text-shadow:0 1px 5px #000;}
+.tool-row {
+  border-block:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+  padding:1.65rem clamp(0rem,5.2vw,7rem) 1.65rem 0;
+}
+.tool-row h2 { font-size:clamp(1.05rem,1.27vw,1.3rem); font-weight:450; letter-spacing:-.012em; color:var(--copy); }
+.tool-row a { display:block; padding-inline:.3rem;transition:transform .25s var(--pop); }
+.tool-row a:hover {transform:translateY(-3px);}
+.tool-row .mark{width:9rem; max-width:100%;}
+.tool-row .unity{width:7.1rem;}
+.tool-row .unreal{width:4.56rem;}
+.research h2 { max-width:13ch; }
+.pairing {display:grid; grid-template-columns:1.13fr .87fr;align-items:center;gap:7.5%;}
+.study h2 {max-width:14ch;margin-bottom:1.5rem;}
+.garden-film {position:relative;overflow:hidden; display:block;}
+.garden-film img {width:100%;height:auto;display:block;transition:transform 1.1s var(--pop);}
+.garden-film:hover img {transform:scale(1.048);}
+.garden-film span {
+  position:absolute; inset:auto auto 1.35rem 1.35rem;
+  padding:.65rem 1rem; border-radius:2rem;
+  background:#000b;backdrop-filter:blur(16px);
+  font-size:.96rem;font-weight:500;display:flex;align-items:center;gap:.38rem;
+}
+.garden-film span svg {width:.89rem;}
+@media(min-width:130rem){
+  #landscape .viewport::after { background:linear-gradient(90deg,#000 0%,#000d 34%,transparent 59%,transparent 91%,#000),linear-gradient(0deg,#000,transparent 15%); }
+}
+@media(max-width:75rem){
+  .hero{min-height:clamp(34.8rem,59vw,42rem);}
+  .hero .main-copy .lead{max-width:41.5vw;}
+  .hero .main-copy h1{font-size:6.43vw;}
+  .pairing{grid-template-columns:1fr 1fr; gap:5%;}
+  .garden-film img { aspect-ratio:1.1;object-fit:cover; }
+}
+@media(max-width:50rem){
+  .hero {display:block; min-height:0;}
+  .hero .main-copy {position:relative;padding-block:clamp(2.5rem,6.5vw,4rem) .86rem;}
+  .hero .main-copy h1 {font-size:clamp(2.4rem,12.12vw,5rem);}
+  .hero .main-copy .lead {max-width:47ch;}
+  #landscape {position:relative;}
+  #landscape .viewport {height:clamp(16rem,78vw,29rem);}
+  #landscape .viewport::after {background:linear-gradient(0deg,#000,transparent 15%);}
+  #landscape figcaption { position:relative;inset:auto;transform:none; margin-block:.16rem 1.5rem; }
+  .views {gap:.34rem;}
+  .views output {font-size:.9rem;padding-right:.38rem;}
+  .tool-row {display:grid; grid-template-columns:repeat(3,auto); row-gap:1.16rem; padding:1.75rem 0;}
+  .tool-row h2{grid-column:1/-1; font-size:1rem;}
+  .tool-row a{padding-inline:0;}
+  .tool-row .mark {width:clamp(6.6rem,22vw,8rem);}
+  .tool-row .mark.unity {width:clamp(4.9rem,17vw,6.5rem);}
+  .tool-row .mark.unreal {width:clamp(3.4rem,10.6vw,4rem);}
+  .pairing{grid-template-columns:1fr;gap:2.1rem;}
+  .garden-film img {aspect-ratio:1.51;}
+  .garden-film span{inset:auto auto .9rem .9rem;}
+  .study h2 {max-width:17ch;}
+}
+@media(max-width:21.5rem){
+  .hero .button svg {display:none;}
+  .hero .actions{gap:.86rem}
+}
+@media(max-width:23.4rem){#landscape .drag{display:none}#landscape figcaption{justify-content:flex-end;}}

@@ -1,5 +1,7 @@
 # A nine-position camera test
 
+Pass a site root URL to these scripts. They load `garden.html` for the current site and the root document for older revisions. You can also point directly to a page. This keeps the company homepage out of the timing runs.
+
 The reference scene is the original Kōyō 03 Blender file. It is separate from the web assets. The test never saves the scene. Run from the project root on a Mac with Chrome, Blender with Metal support, Node, the project dependencies and the libavif command line tools.
 
 Start the development server with `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Run these commands in another terminal, replacing the scene path with your own.

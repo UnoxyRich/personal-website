@@ -2,9 +2,7 @@
 
 UnoxyRich is building an open-source AI platform for more efficient 3D creation, simulation, offline rendering and real-time graphics. The plan spans Blender add-ons, Unity packages, Unreal Engine plugins and source-level changes where possible. We want artists and players to do more on the hardware they own. The platform is in early development. Reach us at contact@unoxyrich.ccwu.cc.
 
-The platform page (`platform.html`) describes planned integrations and how we propose to evaluate them. Measured results belong on `method.html`.
-
-This repository holds the website and every tool behind its numbers. The page is one continuous shot through Kōyō 03, a scene we made in Blender, drawn live in the browser with WebGL 2.
+The homepage (`index.html`) introduces the research question. Can a model find the first verified improvement faster than scripted search with the same GPU budget? The [platform](platform.html) describes the proposed integrations and evaluation. The [rendering tests](method.html) report measurements on our garden scene. The [live demo](garden.html) runs that scene in WebGL 2.
 
 ## Run it
 
@@ -21,7 +19,13 @@ npm run dev
 | `npm test` | Checks the camera path, the scroll feel, the files and every number the pages quote |
 | `npm run test:browser` | Checks the built site in Chrome on six screen sizes |
 
-## How the page works
+## Wireframe landscapes
+
+- `src/terrain/` generates a mountain valley and a maple from seeded geometry. A worker builds the valley. Both viewers draw edges in a fragment shader and stop drawing while idle. Drag or use the arrow keys to orbit and Home to reset. On the platform page you can also switch geometry levels and hide foliage.
+- `tools/terrain.mjs` renders the posters and close-ups from the same geometry. They keep the pages readable with scripting or WebGL disabled. Run `node tools/terrain.mjs http://127.0.0.1:5173/ public/terrain` against Vite. Run `node tools/share.mjs http://127.0.0.1:5173/ public` to refresh both link previews. The scripts use Chrome and support a `CHROME` executable path.
+- `src/frame-graph.ts` plots the measured error for each video frame or the change in error between successive frames. Positive bars indicate that the revision reproduced a particular transition less accurately. The graph and movie share a seek control.
+
+## How the garden works
 
 - `src/story.ts` turns the scroll position into one number. It decides the camera, the lights and everything else you see.
 - `src/engine/` draws the scene. The original render is projected onto the geometry from the player's seat. Four more renders fill in what it cannot show. Water, reflections, lanterns and the network run live.
@@ -48,6 +52,6 @@ Each file starts with the command that runs it. The Blender steps open the scene
 
 ## The numbers
 
-The page **How we measured** (`method.html`) explains what we tested, how we used AI and where the prototype fails. `public/data/results.json` holds the original scene and mesh measurements. `sweep-baseline.json` and `sweep.json` cover the original and revised renderer at nine camera positions. `validation.json` contains eight additional positions and all six runs of timing batches. `validation-busy.json` records a separate run with competing work on the GPU. `motion.json` follows an independent camera path for 48 frames. See [the reproduction steps](tools/bench/README.md) for details. Run `npm test` to check the calculations and the numbers shown on the site.
+The page **Rendering tests** (`method.html`) explains what we tested, how we used AI and where the prototype fails. `public/data/results.json` holds the original scene and mesh measurements. `sweep-baseline.json` and `sweep.json` cover the original and revised renderer at nine camera positions. `validation.json` contains eight additional positions and all six runs of timing batches. `validation-busy.json` records a separate run with competing work on the GPU. `motion.json` follows an independent camera path for 48 frames. See [the reproduction steps](tools/bench/README.md) for details. Run `npm test` to check the calculations and the numbers shown on the site.
 
 The lighter lantern was imported into Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1 and read back out. All three keep its 9,864 triangles. The full scene does not run inside a game engine yet.

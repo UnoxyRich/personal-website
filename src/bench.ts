@@ -2,7 +2,7 @@
 const topBar = document.querySelector('header')!
 const menu = topBar.querySelector<HTMLButtonElement>('.menu')!
 const nav = topBar.querySelector('nav')!
-const small = matchMedia('(max-width: 47rem)')
+const small = matchMedia('(max-width: 50rem)')
 
 function setOpen(open: boolean) {
   menu.setAttribute('aria-expanded', String(open))

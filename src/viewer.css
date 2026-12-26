@@ -1,0 +1,23 @@
+.viewer {
+  position:relative;
+  background:#000;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.viewport { position:relative; isolation:isolate; }
+.viewport canvas,.viewport img,.viewport picture {
+  position:absolute;
+  inset:0; height:100%; width:100%; display:block;
+}
+.viewport canvas { touch-action:pan-y pinch-zoom; cursor:grab; visibility:hidden; }
+.viewport canvas:active {cursor:grabbing;}
+.viewport img {object-fit:contain;}
+.viewer.live canvas { visibility:visible; }
+.viewport canvas:focus-visible { outline-offset:-3px; }
+.drag { display:flex; align-items:center; gap:.52rem; color:#d1d1d1; font-weight:420; font-size:.92rem; }
+.drag svg { width:1.3rem; height:1.3rem; stroke-width:1.42; }
+.viewer figcaption { position:relative; z-index:2; }
+@media(max-width:50rem){
+  .drag {font-size:.85rem;}
+  .viewer .round{width:2.72rem;height:2.72rem;}
+}

@@ -3,184 +3,230 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#04070d" />
+    <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
-    <title>UnoxyRich | AI optimization for 3D creation and rendering</title>
+    <title>UnoxyRich | 3D optimization research</title>
     <meta
       name="description"
-      content="We’re building an open-source AI platform to speed up modeling, simulation and rendering in Blender, Unity and Unreal Engine."
+      content="Open-source 3D optimization for Blender, Unity, and Unreal Engine. UnoxyRich is building tools that connect artists’ edits to rendering and simulation costs."
     />
-    <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
-    <meta property="og:title" content="UnoxyRich | AI optimization for 3D creation and rendering" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="UnoxyRich | 3D optimization research" />
     <meta
       property="og:description"
-      content="Faster viewports, shorter renders and smoother games on the hardware artists and players already own."
+      content="Open-source 3D optimization for Blender, Unity, and Unreal Engine. UnoxyRich is building tools that connect artists’ edits to rendering and simulation costs."
     />
+    <link rel="canonical" href="https://unoxyrich.ccwu.cc/" />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/" />
-    <meta property="og:image" content="https://unoxyrich.ccwu.cc/platform.jpg" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/summit.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/home.css" />
+    <script>
+      // Preserve the links to chapters of the original interactive garden.
+      function readChapter() {
+        if (location.hash === '#labs') location.replace('#research')
+        if (/^#(waste|hidden|shape|tests|light|pixels|proof|play)$/.test(location.hash))
+          location.replace('./garden.html' + location.search + location.hash)
+      }
+      readChapter()
+      addEventListener('hashchange', readChapter)
+    </script>
   </head>
   <body>
-    <a class="skip" href="#research">Skip to our research</a>
-    <div id="stage" aria-hidden="true"></div>
-    <div id="labels" aria-hidden="true"></div>
-
+    <a class="skip" href="#main">Skip to content</a>
     <header>
-      <a class="brand" href="#top" aria-label="UnoxyRich, back to the top">
-        <svg viewBox="0 0 40 40" aria-hidden="true">
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
           <path
             d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
-          />
-        </svg>
-        <span>UnoxyRich</span>
-      </a>
-      <nav aria-label="Main">
-        <a href="./platform.html">The platform</a>
-        <a href="#waste">Live demo</a>
-        <a href="#proof">Results</a>
-        <a href="#play">Our goal</a>
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <button
+        class="menu"
+        hidden
+        aria-label="Open navigation"
+        aria-controls="menu"
+        aria-expanded="false"
+        type="button"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>
+      </button>
+      <nav id="menu" aria-label="Main">
+        <a href="./" aria-current="page">Overview</a>
+        <a href="./platform.html">Platform</a>
         <a href="#research">Research</a>
+        <a href="./method.html">Rendering tests</a>
+        <a class="contact" href="mailto:contact@unoxyrich.ccwu.cc"
+          >Contact <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+        ></a>
       </nav>
     </header>
-
-    <main>
-      <section id="top" class="chapter" tabindex="-1">
-        <h1>UnoxyRich</h1>
-        <div class="words centre">
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="title">
+        <div class="wrap main-copy">
+          <h1 id="title">Making complex<br />3D run faster</h1>
           <p class="lead">
-            We’re building an open-source AI platform for faster 3D work in Blender, Unity and Unreal Engine.
+            UnoxyRich is building open-source AI tools to speed up modeling, simulation, and rendering in
+            Blender, Unity, and Unreal Engine.
           </p>
-          <p class="actions">
-            <a class="button" href="./platform.html">Explore the platform</a>
-            <a class="link" href="#waste">Live demo</a>
-          </p>
+          <div class="actions">
+            <a class="button" href="./platform.html"
+              >Explore the platform
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></a>
+            <a class="link" href="#research">Our research</a>
+          </div>
+        </div>
+        <figure id="landscape" class="viewer" aria-label="Interactive alpine landscape">
+          <div class="viewport">
+            <picture>
+              <source media="(max-width: 50rem)" srcset="./terrain/river.webp" />
+              <img
+                class="fallback"
+                src="./terrain/valley.webp"
+                width="2184"
+                height="1092"
+                fetchpriority="high"
+                alt="An alpine valley made of fine wire triangles. An amber river winds through pines under a sunlit ridge."
+              />
+            </picture>
+            <canvas
+              role="img"
+              aria-hidden="true"
+              aria-label="Alpine landscape in wireframe. Drag or use the arrow keys to change the angle. Home restores the current view."
+            ></canvas>
+          </div>
+          <figcaption hidden>
+            <span class="drag"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6.2 7.9C3.7 8.7 2 10.2 2 12c0 2.8 4.5 5 10 5s10-2.2 10-5c0-1.8-1.7-3.3-4.2-4.1M8 13.8 11.6 17 8 20.2M10 9l2-5 2 5"
+                />
+              </svg>
+              Drag to explore</span
+            >
+            <div class="views">
+              <output aria-live="polite">Alpine valley</output>
+              <button type="button" class="round back" aria-label="Previous view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+              </button>
+              <button type="button" class="round forward" aria-label="Next view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+              </button>
+            </div>
+          </figcaption>
+        </figure>
+      </section>
+      <div class="wrap">
+        <section aria-labelledby="built" class="tool-row">
+          <h2 id="built">In development for</h2>
+          <a href="./platform.html#blender" aria-label="Plans for Blender"
+            ><img class="mark blender" width="140" height="48" src="./marks/blender.svg" alt="Blender" /></a
+          ><a href="./platform.html#unity" aria-label="Plans for Unity"
+            ><img class="mark unity" width="140" height="58" src="./marks/unity.svg" alt="Unity" /></a
+          ><a href="./platform.html#unreal" aria-label="Plans for Unreal Engine"
+            ><img class="mark unreal" width="136" height="118" src="./marks/unreal.svg" alt="Unreal Engine"
+          /></a>
+        </section>
+        <section class="research division" id="research" aria-labelledby="work">
+          <div class="editorial">
+            <div>
+              <h2 id="work">Which render should we run next?</h2>
+            </div>
+            <div class="essay">
+              <p class="lead">
+                A lighting bake can save milliseconds in a game and add hours to an artist’s next edit. We
+                want to find the change that saves time across the whole project.
+              </p>
+              <p>
+                When a forest slows down in the wind, the cost could come from moving the leaves or redrawing
+                their shadows. Which short test would tell us where to look?
+              </p>
+              <p>
+                A GPU trace can tell us which pass took longer. It won’t tell us which edit caused it or where
+                a fix might break. We want to test whether a model can follow that trail through engine code,
+                then pick the camera move most likely to reveal a flaw.
+              </p>
+              <a class="link" href="./platform.html#evaluation"
+                >How we plan to test this
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+              ></a>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="study wrap" aria-labelledby="study-title">
+        <div class="pairing">
+          <a class="garden-film" href="./garden.html" aria-label="Live demo of the interactive garden">
+            <img
+              src="./method/camera/cycles-10.avif"
+              width="1068"
+              height="720"
+              loading="lazy"
+              alt="A hanging lantern beside the red maples in our night garden."
+            />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M6.5 4.8a.95.95 0 0 1 1.45-.8l11.4 7.2a.94.94 0 0 1 0 1.6L7.95 20a.95.95 0 0 1-1.45-.8z"
+                />
+              </svg>
+              Live demo</span
+            >
+          </a>
+          <div class="essay">
+            <h2 id="study-title">What a still frame misses</h2>
+            <p>
+              In a moving camera test, our revised renderer matched Blender more closely in all 48 frames. But
+              in 12 of the 47 steps between frames, it was less accurate at reproducing how the pixels
+              changed.
+            </p>
+            <p>
+              Those differences are small. To understand whether anyone can see them, we need to look at the
+              sequence in motion.
+            </p>
+            <a class="link" href="./method.html#travel"
+              >Inspect the 48 frames
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></a>
+          </div>
         </div>
       </section>
-
-      <section id="waste" class="chapter" tabindex="-1">
-        <div class="words low">
-          <h2>98 of every 100 triangles are out of sight</h2>
-          <p>
-            This garden is one of our rendering tests. From this seat, just 1.8% of its 15.9 million triangles
-            cover a pixel at 1920 × 1294. Shift the camera and more appear.
-          </p>
+      <section class="closer wrap" aria-labelledby="talk">
+        <div class="editorial">
+          <h2 id="talk">What slows your team down?</h2>
+          <div class="essay">
+            <p class="lead">
+              The platform is in early development. We’d like to hear from artists and engineers about the
+              edits, renders, and frames that take too long.
+            </p>
+            <a class="button" href="mailto:contact@unoxyrich.ccwu.cc"
+              >Get in touch <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+            ></a>
+          </div>
         </div>
-      </section>
-
-      <section id="hidden" class="chapter" tabindex="-1">
-        <div class="words low">
-          <h2>One picture for a distant hillside</h2>
-          <p>
-            The hillside holds two thirds of the triangles. From 131 meters away, the player sees only a soft outline
-            through the leaves. We replace its trees with a single image.
-          </p>
-        </div>
-      </section>
-
-      <section id="shape" class="chapter" tabindex="-1">
-        <div class="words middle">
-          <h2>Keep the shape of the lantern</h2>
-          <p>
-            We cut this lantern from 40,928 triangles to 9,864. Its silhouette still overlaps the original by 99.58%
-            on average across 72 angles.
-          </p>
-          <p>Blender, Unity and Unreal Engine all preserved the new mesh on import.</p>
-          <p class="aside">Drag the lantern to turn it.</p>
-        </div>
-      </section>
-
-      <section id="tests" class="chapter" tabindex="-1">
-        <div class="words high">
-          <h2>AI proposes, the renderer decides</h2>
-          <p>
-            We tested 64 shapes for a single chain link. A model used the pixel errors from 144 views to choose what
-            to try next. The lower the score, the closer the match.
-          </p>
-        </div>
-      </section>
-
-      <section id="light" class="chapter" tabindex="-1">
-        <div class="words low">
-          <h2>Trace the light once</h2>
-          <p>
-            Blender took 5 minutes 11 seconds to render one frame with 48 lights. Tuning the settings cut that to
-            3 minutes 24 seconds. The browser reuses saved lighting as you move.
-          </p>
-        </div>
-      </section>
-
-      <section id="pixels" class="chapter" tabindex="-1">
-        <div class="words low">
-          <h2>Draw one pixel in four</h2>
-          <p>
-            A neural network trained on this garden fills in the other pixels on your graphics card. Watch the edges
-            of the maple leaf as the missing pixels return.
-          </p>
-        </div>
-      </section>
-
-      <section id="proof" class="chapter" tabindex="-1">
-        <div class="words low">
-          <h2>96% fewer triangles from this seat</h2>
-          <p>
-            <span class="interactive">Drag to compare.</span> The browser draws a lighter scene using the original
-            Blender render for color and light. <a class="link" href="./method.html#motion">See the camera test</a>
-          </p>
-        </div>
-      </section>
-
-      <section id="research" class="chapter" tabindex="-1">
-        <div class="words side">
-          <h2>Where does the time go?</h2>
-          <p>
-            Precomputing the lighting can make a game run faster. Change the sun’s angle and the artist may
-            have to wait for another bake. We want to measure both costs.
-          </p>
-          <ul>
-            <li><b>In the editor.</b> How soon can the artist see the result of an edit?</li>
-            <li><b>In the renderer.</b> Which meshes, materials and lights take the most time?</li>
-            <li><b>In the game.</b> Do the slowest frames improve as the player moves?</li>
-          </ul>
-          <p>
-            Our research connects these questions across Blender, Unity and Unreal Engine.
-          </p>
-          <p class="actions">
-            <a class="button" href="./platform.html#evaluation">How we test</a>
-            <a class="link" href="./method.html">Rendering results</a>
-          </p>
-        </div>
-      </section>
-
-      <section id="play" class="chapter" tabindex="-1">
-        <div class="words centre">
-          <h2>Shorter renders. Smoother games.</h2>
-          <p class="lead">
-            We want artists to spend less time waiting and more people to play on the hardware they own.
-            Our goal is to release our tools as open source, free for every studio to use.
-          </p>
-          <p class="status">
-            UnoxyRich is in early development. <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
-          </p>
-        </div>
-        <footer>
-          <span>All <span id="sky">668</span> lanterns use fewer triangles than eight original lanterns.</span>
-          <a href="./method.html">How we measured</a>
-          <a href="mailto:contact@unoxyrich.ccwu.cc">Contact us</a>
-          <a href="./third-party.txt">Open source we use</a>
-        </footer>
       </section>
     </main>
-
-    <div id="compare" hidden>
-      <div class="line" role="slider" tabindex="0" aria-label="Compare the original render with our live version" aria-valuemin="2" aria-valuemax="98" aria-valuenow="50"></div>
-      <p class="was"><b>Blender still</b><span>15,878,640 triangles</span><span>Offline lighting</span></p>
-      <p class="now"><b>Live in WebGL</b><span id="ours">634,463 triangles</span><span id="pace"></span></p>
-    </div>
-    <output id="meter" aria-hidden="true"><b>15,878,640</b><span>triangles to draw</span></output>
-    <div id="curtain" role="status"><span>Loading the scene</span></div>
-    <script type="module" src="./src/main.ts"></script>
+    <footer>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <a href="./garden.html">Live demo</a>
+      <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+      <a href="./third-party.txt">Credits and licenses</a>
+      <a href="#main" class="top-link" aria-label="Back to top"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+      ></a>
+    </footer>
+    <script type="module" src="./src/bench.ts"></script>
+    <script type="module" src="./src/terrain/valley.ts"></script>
   </body>
 </html>

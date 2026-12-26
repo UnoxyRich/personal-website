@@ -3,171 +3,351 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f6f7" />
-    <meta name="color-scheme" content="light" />
-    <title>UnoxyRich | The 3D optimization platform</title>
-    <meta name="description" content="Our plan for an open-source AI platform that speeds up modeling, simulation, offline rendering and real-time graphics across Blender, Unity and Unreal Engine." />
-    <meta property="og:title" content="UnoxyRich | Faster 3D from source to screen" />
-    <meta property="og:description" content="How we plan to connect Blender add-ons, Unity packages and Unreal Engine plugins to one optimization system." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <title>Platform | UnoxyRich</title>
+    <meta
+      name="description"
+      content="Explore the UnoxyRich platform for optimizing 3D assets and rendering code. Compare wireframe geometry and see our plans for Blender, Unity, and Unreal Engine."
+    />
+    <meta property="og:site_name" content="UnoxyRich" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Platform | UnoxyRich" />
+    <meta
+      property="og:description"
+      content="Explore the UnoxyRich platform for optimizing 3D assets and rendering code. Compare wireframe geometry and see our plans for Blender, Unity, and Unreal Engine."
+    />
+    <link rel="canonical" href="https://unoxyrich.ccwu.cc/platform.html" />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/platform.html" />
     <meta property="og:image" content="https://unoxyrich.ccwu.cc/platform.jpg" />
-    <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/platform.css" />
   </head>
   <body>
-    <a class="skip" href="#integrations">Skip to planned integrations</a>
+    <a class="skip" href="#main">Skip to content</a>
     <header>
-      <a class="brand" href="./" aria-label="UnoxyRich, home">
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"/>
-        </svg>
-        <span>UnoxyRich</span>
-      </a>
-      <button hidden class="menu" aria-controls="menu" type="button" aria-expanded="false" aria-label="Open navigation">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <button
+        class="menu"
+        hidden
+        aria-label="Open navigation"
+        aria-controls="menu"
+        aria-expanded="false"
+        type="button"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>
       </button>
       <nav id="menu" aria-label="Main">
-        <a href="./platform.html" aria-current="page">The platform</a>
+        <a href="./">Overview</a>
+        <a href="./platform.html" aria-current="page">Platform</a>
+        <a href="./#research">Research</a>
         <a href="./method.html">Rendering tests</a>
-        <a href="#evaluation">Research</a>
-        <a class="demo" href="./#waste"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.85Q3.5 1.5 4.75 2.2L14 7.3Q15.1 8 14 8.7L4.75 13.8Q3.5 14.5 3.5 13.15Z"/></svg>Live demo</a>
+        <a class="contact" href="mailto:contact@unoxyrich.ccwu.cc"
+          >Contact <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+        ></a>
       </nav>
     </header>
-    <main>
-      <section class="opening wrap" aria-labelledby="title">
-        <div class="words">
-          <h1 id="title">Faster 3D at<br/> every stage.</h1>
-          <p class="lead">We’re building open-source AI tools to speed up modeling, simulation and rendering in Blender, Unity and Unreal Engine.</p>
+    <main id="main">
+      <section id="top" class="opening wrap" aria-labelledby="title">
+        <div class="main-copy">
+          <h1 id="title">Where should<br />we optimize?</h1>
+          <p class="lead">
+            A slow frame can start in a source asset, an import setting, or a shader. We’re building an
+            open-source platform to trace that cost across Blender, Unity, and Unreal Engine.
+          </p>
           <div class="actions">
-            <a class="button" href="#integrations">Explore the plan<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+            <a class="button" href="#integrations"
+              >Planned integrations
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7" /></svg
+            ></a>
             <a class="link" href="#evaluation">How we test</a>
           </div>
         </div>
-        <figure id="sculpture" aria-label="Explore a 3D camera lens">
-          <div class="stage">
-            <img class="fallback" src="./optics/assembly.webp" width="1470" height="1134" alt="An exploded view of our 3D camera lens, from the front ring to the iris and housing." />
-            <canvas role="img" aria-label="Camera lens. Drag or use the arrow keys to rotate. Home resets the view."></canvas>
-            <span class="rotate" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10c-2 1-3 2-3 4 0 2 4 4 10 4s10-2 10-4c0-2-2-3-4-4M8 14l4 4-4 4M9 9l3-5 3 5"/></svg>Drag to rotate</span>
+        <figure
+          class="viewer"
+          id="maple"
+          aria-label="Compare the geometry of a maple at three levels of detail"
+        >
+          <div class="viewport">
+            <img
+              class="fallback"
+              src="./terrain/maple.webp"
+              width="1460"
+              height="1200"
+              fetchpriority="high"
+              alt="An intricate wireframe maple with copper leaves, twisting branches, and exposed roots on an outcrop of rock."
+            />
+            <canvas
+              role="img"
+              aria-hidden="true"
+              aria-label="Wireframe maple. Drag or use the arrow keys to rotate the tree. Home resets the view."
+            ></canvas>
           </div>
           <figcaption hidden>
-            <button type="button" class="assembly">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="together" d="m2 7 5 5-5 5m20-10-5 5 5 5M12 4v16"/><path class="apart" d="m7 7-5 5 5 5m10-10 5 5-5 5M12 4v16"/></svg>
-              <span>Assemble</span>
-            </button>
-            <label><span>Mesh</span><input type="range" min="0" max="100" value="100" aria-label="Amount of shading on the lens"/><span>Shaded</span></label>
-            <button type="button" class="reset" aria-label="Reset lens" title="Reset lens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button>
+            <div class="touch">
+              <span class="drag"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M6.2 7.9C3.7 8.7 2 10.2 2 12c0 2.8 4.5 5 10 5s10-2.2 10-5c0-1.8-1.7-3.3-4.2-4.1M8 13.8 11.6 17 8 20.2M10 9l2-5 2 5"
+                  />
+                </svg>
+                Drag to rotate</span
+              >
+              <button
+                class="round leaves"
+                title="Toggle leaves"
+                type="button"
+                aria-label="Show leaves"
+                aria-pressed="true"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M19.8 3.3C15.5 6 10.6 3.6 6.2 8.1c-3.1 3.3-2 8 .2 9.6s6.7 2.9 10.2-.7c3.6-3.6 3.8-9.3 3.2-13.7ZM3 21.3 14.8 9.4"
+                  />
+                </svg>
+              </button>
+              <button
+                class="round closer-view"
+                title="Zoom"
+                type="button"
+                aria-label="Zoom in"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10" cy="10" r="6.85" />
+                  <path d="m15 15 6 6M7 10h6" />
+                  <path class="plus" d="M10 7v6" />
+                </svg>
+              </button>
+              <button class="round reset" title="Reset" type="button" aria-label="Reset tree">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4.3 10.2A8 8 0 1 1 6 17M4 4v6.1h6.1" />
+                </svg>
+              </button>
+            </div>
+            <div class="lod">
+              <fieldset>
+                <legend class="sr">Mesh detail</legend>
+                <label><input type="radio" name="detail" value="2" checked />Full</label>
+                <label><input type="radio" name="detail" value="1" />Reduced</label>
+                <label><input type="radio" name="detail" value="0" />Coarse</label>
+              </fieldset>
+              <output aria-live="polite">127,194 triangles</output>
+            </div>
           </figcaption>
         </figure>
       </section>
-
       <section class="integrations wrap" id="integrations" aria-labelledby="tools">
         <div class="section-heading">
           <h2 id="tools">Planned integrations</h2>
-          <p>One asset can slow down an edit, a render or a game. Here’s where we’d look in each tool.</p>
+          <p>
+            Fewer triangles can still mean a slower frame. Each tool gives us a different way to test why.
+          </p>
         </div>
         <div class="tracks">
-          <article>
+          <article id="blender">
             <div class="plate">
-              <h3><span class="sr">Blender</span><img class="mark blender" width="140" height="48" src="./marks/blender.svg" alt="" /></h3>
-              <img loading="lazy" class="study" width="880" height="492" src="./optics/iris.webp" alt="A lens iris with nine curved blades, partly shown as a wire mesh."/>
+              <h3>
+                <img class="mark blender" width="140" height="48" src="./marks/blender.svg" alt="Blender" />
+              </h3>
+              <img
+                loading="lazy"
+                class="study"
+                width="1080"
+                height="720"
+                src="./terrain/leaves.webp"
+                alt="A branch and the folded wire triangles of individual leaves."
+              />
             </div>
-            <div class="card-text">
-              <h4>Faster previews</h4>
-              <p>Find the modifier, material or simulation that keeps an artist waiting after an edit.</p>
-              <details>
-                <summary>Blender add-ons</summary>
-                <p>Time the next viewport update. Try a lighter preview in a copy, then check the final Cycles render against the original. For deeper changes, we plan to work on renderer forks.</p>
-              </details>
-            </div>
+            <h4>Blender add-ons</h4>
+            <p>
+              Trace the time between an edit and the next preview. Separate the cost of evaluating modifiers
+              and simulation from the time Cycles spends on lighting.
+            </p>
+            <details>
+              <summary>A test we’d run</summary>
+              <p>
+                Compare sample settings on the noisiest leaves, then render a moving camera path. Check
+                whether a faster still produces distracting noise in motion.
+              </p>
+              <a
+                class="link"
+                href="https://docs.blender.org/manual/en/latest/render/cycles/render_settings/sampling.html"
+                >Cycles sampling
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </details>
           </article>
-          <article>
+          <article id="unity">
             <div class="plate">
-              <h3><span class="sr">Unity</span><img class="mark unity" width="140" height="58" src="./marks/unity.svg" alt="" /></h3>
-              <img loading="lazy" class="study" width="880" height="492" src="./optics/mesh.webp" alt="Two focus rings showing the underlying mesh and shaded surfaces."/>
+              <h3><img class="mark unity" width="140" height="58" src="./marks/unity.svg" alt="Unity" /></h3>
+              <img
+                loading="lazy"
+                class="study"
+                width="1080"
+                height="720"
+                src="./terrain/branches.webp"
+                alt="Topology of the branches with the leaves removed."
+              />
             </div>
-            <div class="card-text">
-              <h4>Lighter assets</h4>
-              <p>Connect a slow frame to the imported mesh, texture or shader variant behind it.</p>
-              <details>
-                <summary>Unity packages</summary>
-                <p>Test import settings and levels of detail on the target device. Look for sudden changes in shape or texture as the camera approaches an object.</p>
-              </details>
-            </div>
+            <h4>Unity packages</h4>
+            <p>
+              Follow an asset through import and into a running build. When Unity cross-fades between levels
+              of detail, it can draw both meshes at once.
+            </p>
+            <details>
+              <summary>A test we’d run</summary>
+              <p>
+                Replay the same camera move with different transition widths. Watch for a GPU spike when the
+                two meshes overlap and a visible jump when the transition is too short.
+              </p>
+              <a
+                class="link"
+                href="https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/simplifying-distant-meshes-with-level-of-detail-lod/class-lodgroup"
+                >Unity LOD transitions
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </details>
           </article>
-          <article>
+          <article id="unreal">
             <div class="plate">
-              <h3><span class="sr">Unreal Engine</span><img class="mark unreal" width="136" height="118" src="./marks/unreal.svg" alt="" /></h3>
-              <img loading="lazy" class="study" width="880" height="492" src="./optics/coating.webp" alt="Two coated glass elements reflecting the studio lights."/>
+              <h3>
+                <img
+                  class="mark unreal"
+                  width="136"
+                  height="118"
+                  src="./marks/unreal.svg"
+                  alt="Unreal Engine"
+                />
+              </h3>
+              <img
+                loading="lazy"
+                class="study"
+                width="1080"
+                height="720"
+                src="./terrain/banks.webp"
+                alt="A view between pines along the riverbank."
+              />
             </div>
-            <div class="card-text">
-              <h4>Steadier frame times</h4>
-              <p>Trace a spike in GPU time to a lighting pass, material or engine function.</p>
-              <details>
-                <summary>Unreal Engine plugins</summary>
-                <p>Build a patch, replay the same sequence and inspect shadows and reflections in motion. Engine source forks would let us test changes beyond the plugin interface.</p>
-              </details>
-            </div>
+            <h4>Unreal Engine plugins</h4>
+            <p>
+              Link a costly GPU pass to the material or engine code behind it. Wind that deforms foliage can
+              force the engine to redraw cached shadows.
+            </p>
+            <details>
+              <summary>A test we’d run</summary>
+              <p>
+                Hold the camera still and switch the wind off. If shadow work drops, test a cheaper way to
+                animate distant trees and inspect the shadows at sunset.
+              </p>
+              <a
+                class="link"
+                href="https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine"
+                >Virtual shadow maps
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </details>
           </article>
         </div>
-        <p class="footnote">The platform is in early development. No plugin release is available yet.</p>
+        <p class="status">
+          The platform is in early development. We plan to use source forks where a change needs deeper access
+          to a renderer or engine. No plugin release is available yet.
+        </p>
       </section>
-
-      <section id="evaluation" class="dark" aria-labelledby="research">
-        <div class="wrap">
-          <div class="section-heading">
-            <h2 id="research">How we check an optimization</h2>
-            <p>We want an AI agent to trace a slowdown, patch a copy of the project and find the camera move or lighting change that exposes a flaw in its own fix.</p>
+      <section class="wrap division" id="evaluation" aria-labelledby="research">
+        <div class="editorial">
+          <h2 id="research">Can a model find a flaw in its own fix?</h2>
+          <div class="essay">
+            <p class="lead">
+              A simpler mesh might match the artist’s reference and cast a jagged shadow as the sun moves. The
+              revealing test could be a change in lighting that nobody thought to try.
+            </p>
+            <p>
+              We need advanced models that can read an engine’s source code, interpret a GPU trace, and
+              examine a sequence of frames together. The hard part is deciding which explanation to test and
+              what evidence would rule it out.
+            </p>
+            <p>
+              We want the model to patch a copy of the project, look for a camera path or edit that breaks the
+              result, and return a short replay an engineer can inspect.
+            </p>
           </div>
-          <div class="sample">
-            <div class="sample-control">
-              <h3>Where does the circle break?</h3>
-              <p>Change the mesh density and watch the outer rim. We kept the camera, materials and lighting fixed.</p>
-              <fieldset>
-                <legend>Mesh detail</legend>
-                <label><input type="radio" name="detail" value="120" checked/>Full <span>103,128</span></label>
-                <label><input type="radio" name="detail" value="36"/>Reduced <span>33,912</span></label>
-                <label><input type="radio" name="detail" value="12"/>Coarse <span>14,136</span></label>
-              </fieldset>
-              <p class="measure">Triangles drawn in each view. Frame time also depends on shading and hardware.</p>
-            </div>
-            <div class="sample-image">
-              <img loading="lazy" src="./optics/sample-120.webp" width="1400" height="1050" alt="Full detail. A smooth circular rim."/>
-              <img loading="lazy" src="./optics/sample-36.webp" width="1400" height="1050" alt="Reduced detail. Short straight edges show around the rim."/>
-              <img loading="lazy" src="./optics/sample-12.webp" width="1400" height="1050" alt="Coarse detail. The rim has visible corners and the lettering shifts."/>
-              <label class="magnify"><input type="checkbox" aria-label="Magnify the lens rim"/>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
-              </label>
-            </div>
-          </div>
-          <div id="criteria">
-            <h3>What we measure</h3>
+        </div>
+        <div class="editorial protocol" id="criteria">
+          <h3>What we measure</h3>
+          <div class="essay">
+            <p>
+              We plan to start with projects tuned by experts and compare model-guided experiments with a
+              scripted search. Each gets the same hardware, time limit, and GPU budget.
+            </p>
             <dl>
-              <div><dt>Interactive work</dt><dd>Time from an edit to the next preview, slow frames during playback and peak memory on the target device.</dd></div>
-              <div><dt>Offline rendering</dt><dd>Time to prepare, bake and render a sequence, including the cost of doing it again after an edit.</dd></div>
+              <div>
+                <dt>Research time</dt>
+                <dd>
+                  How long until the first change passes every check? Count failed builds, imports, and
+                  reference renders too.
+                </dd>
+              </div>
+              <div>
+                <dt>Rendering cost</dt>
+                <dd>
+                  Compare 95th-percentile GPU frame time in Unity and Unreal Engine, and total offline render
+                  time in Blender. Keep resolution and hardware fixed.
+                </dd>
+              </div>
+              <div>
+                <dt>Visual quality</dt>
+                <dd>
+                  Reserve camera paths and lighting changes for a separate test. Reject changes that exceed
+                  memory limits, break a simulation, or fail blind visual review.
+                </dd>
+              </div>
             </dl>
+            <a class="link" href="./method.html"
+              >See current tests
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></a>
           </div>
         </div>
       </section>
-
-      <section class="closer wrap" aria-labelledby="open">
-        <h2 id="open">What slows your work down?</h2>
-        <div>
-          <p>We want artists to spend more time creating on the hardware they own. We plan to release the tools and test methods for free. Tell us which task takes the most time.</p>
-          <div class="actions">
-            <a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Contact us<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-            <a class="link" href="./method.html">See current tests</a>
+      <section class="wrap closer" aria-labelledby="open">
+        <div class="editorial">
+          <h2 id="open">Where do you lose time?</h2>
+          <div class="essay">
+            <p class="lead">
+              Tell us about a scene you can’t iterate on quickly enough, or a slow frame your team has
+              struggled to explain.
+            </p>
+            <a class="button" href="mailto:contact@unoxyrich.ccwu.cc"
+              >Contact us <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+            ></a>
           </div>
         </div>
       </section>
     </main>
     <footer>
-      <a href="./">UnoxyRich</a>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <a href="./garden.html">Live demo</a>
       <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
       <a href="./third-party.txt">Credits and licenses</a>
+      <a href="#main" class="top-link" aria-label="Back to top"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+      ></a>
     </footer>
     <script type="module" src="./src/bench.ts"></script>
-    <script type="module" src="./src/sculpture.ts"></script>
+    <script type="module" src="./src/terrain/tree.ts"></script>
   </body>
 </html>

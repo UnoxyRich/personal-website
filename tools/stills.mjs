@@ -4,6 +4,7 @@
 //   npm run dev -- --port 5273
 //   node tools/stills.mjs http://127.0.0.1:5273/ <output dir>
 import { chromium } from 'playwright-core'
+import { gardenURL } from './garden-url.mjs'
 import { mkdirSync } from 'node:fs'
 
 const [url, out] = process.argv.slice(2)
@@ -14,7 +15,7 @@ const browser = await chromium.launch({
 })
 async function shoot(name, width, height, density, set) {
   const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: name === 'seat' ? 'reduce' : 'no-preference' })).newPage()
-  await page.goto(url)
+  await page.goto(await gardenURL(page, url))
   await page.waitForFunction(() => window.ready && stage.learned, null, { timeout: 90000 })
   await page.addStyleTag({ content: 'header,.words,#labels,#meter,#compare,#curtain{display:none!important}' })
   await page.waitForTimeout(1200)

@@ -2,6 +2,7 @@
 // node tools/bench/validation.mjs <baseline-url> <candidate-url> <validation-dir>
 // Generate the validation directory first with reference.py in validation or motion mode.
 import { chromium } from 'playwright-core'
+import { gardenURL } from '../garden-url.mjs'
 import { PNG } from 'pngjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,7 +24,7 @@ const browser = await chromium.launch({
 })
 async function prepare(url) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(await gardenURL(page, url), { waitUntil: 'networkidle' })
   await page.waitForFunction(() => window.ready && window.stage?.learned, null, { timeout: 60000 })
   const settings = await page.evaluate(poses => {
     debug.hold = true
