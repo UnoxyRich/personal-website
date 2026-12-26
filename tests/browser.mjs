@@ -312,62 +312,76 @@ await check('the company vision and platform still work without JavaScript', asy
   assert.ok(await page.getByRole('heading', { name: 'What we measure' }).isVisible())
 }, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
 
+await check(
+  'the lens can be assembled, rotated and restored without continuous motion',
+  async (page, problems) => {
+    await page.goto(url + 'platform.html')
+    const surface = page.locator('#sculpture canvas')
+    const key = page.getByRole('button', { name: 'Assemble lens' })
+    await key.waitFor()
+    const shot = async () => PNG.sync.read(await surface.screenshot())
+    const initial = await shot()
+    await key.click()
+    await page.getByRole('button', { name: 'Explode lens' }).waitFor()
+    const joined = await shot()
+    assert.ok(gap(initial, joined) > 10)
+    await surface.press('ArrowRight')
+    assert.ok(gap(joined, await shot()) > 2)
+    await page.getByRole('button', { name: 'Reset lens' }).click()
+    await key.waitFor()
+    assert.ok(gap(initial, await shot()) < 1)
+    const loupe = page.getByRole('checkbox', { name: 'Magnify the lens rim' })
+    await page.getByRole('radio', { name: /Coarse/ }).check()
+    await loupe.check()
+    const coarse = page.locator('img[src$="sample-12.webp"]')
+    assert.ok(await coarse.isVisible())
+    assert.ok(await coarse.evaluate((i) => getComputedStyle(i).transform !== 'none'))
+    await page.getByRole('radio', { name: /Reduced/ }).check()
+    assert.ok(await coarse.isHidden())
+    assert.ok(await page.locator('img[src$="sample-36.webp"]').isVisible())
+    assert.deepEqual(problems, [])
+  },
+  { reducedMotion: 'reduce', viewport: { width: 1190, height: 860 } },
+)
 
-await check('the lens can be assembled, rotated and restored without continuous motion', async (page, problems) => {
-  await page.goto(url + 'platform.html')
-  const surface = page.locator('#sculpture canvas')
-  const key = page.getByRole('button', {name:'Assemble lens'})
-  await key.waitFor()
-  const shot = async () => PNG.sync.read(await surface.screenshot())
-  const initial = await shot()
-  await key.click()
-  await page.getByRole('button', {name:'Explode lens'}).waitFor()
-  const joined = await shot()
-  assert.ok(gap(initial,joined)>10)
-  await surface.press('ArrowRight')
-  assert.ok(gap(joined,await shot())>2)
-  await page.getByRole('button',{name:'Reset lens'}).click()
-  await key.waitFor()
-  assert.ok(gap(initial,await shot())<1)
-  const loupe = page.getByRole('checkbox',{name:'Magnify the lens rim'})
-  await page.getByRole('radio',{name:/Coarse/}).check()
-  await loupe.check()
-  const coarse = page.locator('img[src$="sample-12.webp"]')
-  assert.ok(await coarse.isVisible())
-  assert.ok(await coarse.evaluate(i=>getComputedStyle(i).transform!=='none'))
-  await page.getByRole('radio',{name:/Reduced/}).check()
-  assert.ok(await coarse.isHidden())
-  assert.ok(await page.locator('img[src$="sample-36.webp"]').isVisible())
-  assert.deepEqual(problems, [])
-}, { reducedMotion:'reduce', viewport:{width:1190,height:860} })
-
-await check('mobile menu, solid software marks and expandable integration notes', async (page, problems) => {
-  await page.goto(url + 'platform.html')
-  const menu = page.getByRole('button', {name:'Open navigation'})
-  await menu.click()
-  await page.getByRole('navigation').getByRole('link', {name:'Research'}).focus()
-  await page.keyboard.press('Escape')
-  assert.ok(await page.getByRole('navigation').isHidden())
-  assert.ok(await menu.evaluate(b=>b===document.activeElement))
-  for (const panel of await page.locator('.tracks article').all()) {
-    const mark = panel.locator('.mark')
-    const logo = await mark.boundingBox(), card = await panel.boundingBox()
-    assert.ok(logo.x+logo.width > card.x+card.width-40 && logo.y < card.y+60)
-    assert.ok(await mark.evaluate(async i=>{
-      await i.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = i.naturalWidth
-      canvas.height = i.naturalHeight
-      const context = canvas.getContext('2d')
-      context.drawImage(i,0,0)
-      const data = context.getImageData(0,0,canvas.width,canvas.height).data
-      return getComputedStyle(i).opacity === '1' && data.every((x,n)=>n%4!==3 || x===255) && data.some((x,n)=>n%4===0 && x<120)
-    }))
-    await panel.locator('summary').click()
-    assert.ok(await panel.locator('details p').isVisible())
-  }
-  assert.deepEqual(problems,[])
-}, { viewport:{width:390,height:800}, hasTouch:true })
+await check(
+  'mobile menu, solid software marks and expandable integration notes',
+  async (page, problems) => {
+    await page.goto(url + 'platform.html')
+    const menu = page.getByRole('button', { name: 'Open navigation' })
+    await menu.click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Research' }).focus()
+    await page.keyboard.press('Escape')
+    assert.ok(await page.getByRole('navigation').isHidden())
+    assert.ok(await menu.evaluate((b) => b === document.activeElement))
+    for (const panel of await page.locator('.tracks article').all()) {
+      const mark = panel.locator('.mark')
+      const logo = await mark.boundingBox(),
+        card = await panel.boundingBox()
+      assert.ok(logo.x + logo.width > card.x + card.width - 40 && logo.y < card.y + 60)
+      assert.ok(
+        await mark.evaluate(async (i) => {
+          await i.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = i.naturalWidth
+          canvas.height = i.naturalHeight
+          const context = canvas.getContext('2d')
+          context.drawImage(i, 0, 0)
+          const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+          return (
+            getComputedStyle(i).opacity === '1' &&
+            data.every((x, n) => n % 4 !== 3 || x === 255) &&
+            data.some((x, n) => n % 4 === 0 && x < 120)
+          )
+        }),
+      )
+      await panel.locator('summary').click()
+      assert.ok(await panel.locator('details p').isVisible())
+    }
+    assert.deepEqual(problems, [])
+  },
+  { viewport: { width: 390, height: 800 }, hasTouch: true },
+)
 
 await check('the three views share a playhead and the camera clip can be scrubbed', async (page, problems) => {
   await page.goto(url + 'method.html#validation')
@@ -404,6 +418,115 @@ await check('the three views share a playhead and the camera clip can be scrubbe
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.deepEqual(problems, [])
 }, { viewport: { width: 390, height: 844 } })
+
+await check(
+  'the camera loupe stays registered and the three crops magnify together',
+  async (page, problems) => {
+    await page.goto(url + 'method.html')
+    const camera = page.locator('#camera.enhanced')
+    const loupe = camera.getByRole('checkbox', { name: 'Magnify the leaves' })
+    await loupe.check()
+    const images = camera.locator('.frames img')
+    const [left, right] = await Promise.all([images.first().boundingBox(), images.last().boundingBox()])
+    const size = await camera.locator('.frames').boundingBox()
+    assert.deepEqual(left, right)
+    assert.ok(left.width > 2 * size.width)
+    await camera.getByRole('button').click()
+    await camera.locator('img.gap').waitFor()
+    assert.ok(await loupe.isChecked())
+    const clip = page.locator('.leaf')
+    await clip.scrollIntoViewIfNeeded()
+    const zoom = clip.getByRole('checkbox')
+    await zoom.waitFor()
+    await zoom.check()
+    await zoom.press('ArrowDown')
+    await zoom.press('ArrowRight')
+    const samples = await clip.locator('.crops span').evaluateAll((cells) =>
+      cells.map((cell) => {
+        const box = cell.getBoundingClientRect()
+        const parent = cell.parentElement.getBoundingClientRect()
+        return [box.x - parent.x, box.y - parent.y, box.width / parent.width]
+      }),
+    )
+    assert.equal(samples.length, 3)
+    assert.ok(
+      samples.every(
+        ([x, y, scale]) =>
+          Math.abs(x - samples[0][0]) < 1 && Math.abs(y - samples[0][1]) < 1 && Math.abs(scale - 2) < 0.001,
+      ),
+      JSON.stringify(samples),
+    )
+    assert.deepEqual(problems, [])
+  },
+  { viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' },
+)
+
+await check('each validation position and workload shows the recorded numbers', async (page, problems) => {
+  await page.goto(url + 'method.html#validation')
+  const data = await (await page.request.get(url + 'data/validation.json')).json()
+  const busy = await (await page.request.get(url + 'data/validation-busy.json')).json()
+  await page.locator('.errors .bars label').last().waitFor()
+  const poses = page.locator('.bars input')
+  assert.equal(await poses.count(), data.error.rows.length)
+  for (const [i, r] of data.error.rows.entries()) {
+    await poses.nth(i).check()
+    assert.deepEqual(await page.locator('.errors .key span').allTextContents(), [
+      'Original ' + r.before.toFixed(2),
+      'Revised ' + r.after.toFixed(2),
+    ])
+  }
+  for (const [name, source] of [
+    ['Shared GPU', busy],
+    ['Test alone', data],
+  ]) {
+    await page.getByRole('radio', { name }).check()
+    assert.deepEqual(
+      await page.locator('.timing b').allTextContents(),
+      [source.timing.medianBefore, source.timing.medianAfter].map((v) => v.toFixed(2) + ' ms'),
+    )
+  }
+  assert.deepEqual(problems, [])
+})
+
+await check(
+  'the frame trace follows the same samples as the film',
+  async (page, problems) => {
+    await page.goto(url + 'method.html#travel')
+    const movie = page.locator('#travel')
+    if (!(await movie.locator('video').evaluate((el) => el.canPlayType('video/mp4')))) return
+    await movie.locator('.trace').waitFor()
+    const track = movie.getByRole('slider')
+    const data = await (await page.request.get(url + 'data/motion.json')).json()
+    for (const index of [0, 1, 17, 24, 33, 47]) {
+      await track.evaluate((el, n) => {
+        el.value = String(n)
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      }, index + 1)
+      await page.waitForFunction((frame) => {
+        const v = document.querySelector('#travel video')
+        return !v.seeking && Math.abs(v.currentTime * 24 - frame - 0.5) < 0.1
+      }, index)
+      const r = data.rows[index]
+      assert.deepEqual(await movie.locator('.trace dd').allTextContents(), [r.before.toFixed(2), r.after.toFixed(2)])
+      assert.equal(await movie.locator('output').textContent(), index + 1 + ' / 48')
+    }
+    assert.deepEqual(problems, [])
+  },
+  { viewport: { width: 390, height: 844 } },
+)
+
+await check('missing secondary data keeps the report and player usable', async (page) => {
+  for (const file of ['motion.json', 'validation.json', 'validation-busy.json']) {
+    await page.route('**/data/' + file, (r) => r.fulfill({ status: 503 }))
+  }
+  await page.goto(url + 'method.html#travel')
+  await page.locator('#camera.enhanced').waitFor()
+  assert.ok(await page.locator('#validation .findings h3').first().isVisible())
+  assert.ok(await page.locator('.errors').isHidden())
+  assert.ok(await page.locator('.workload').isHidden())
+  assert.ok(await page.locator('.trace').isHidden())
+  assert.ok(await page.locator('#travel video').isVisible())
+})
 
 for (const [ok, name] of results) console.log(ok ? '✔' : '✖', name)
 await browser.close()

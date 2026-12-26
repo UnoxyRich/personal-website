@@ -6,8 +6,8 @@ type Results = { rows: Row[] }
 const figure = document.querySelector<HTMLElement>('#camera')!
 const frame = figure.querySelector<HTMLElement>('.frames')!
 const caption = figure.querySelector('figcaption')!
-const direction = (cm: number) => cm === 0 ? 'Center' : Math.abs(cm) + (cm < 0 ? ' cm left' : ' cm right')
-const signed = (cm: number) => cm > 0 ? '+' + cm : String(cm).replace('-', '−')
+const direction = (cm: number) => (cm === 0 ? 'Center' : Math.abs(cm) + (cm < 0 ? ' cm left' : ' cm right'))
+const signed = (cm: number) => (cm > 0 ? '+' + cm : String(cm).replace('-', '−'))
 
 function table(rows: Row[]) {
   const grid = document.createElement('table')
@@ -34,7 +34,7 @@ function table(rows: Row[]) {
 }
 
 function enhance({ rows }: Results) {
-  let selected = rows.find(row => row.xCm === 10)!
+  let selected = rows.find((row) => row.xCm === 10)!
   if (!selected) return
   table(rows)
   const controls = document.createElement('div')
@@ -42,11 +42,11 @@ function enhance({ rows }: Results) {
   controls.innerHTML = `
     <output aria-live="polite"></output>
     <fieldset>
-      <legend>Camera offset in cm</legend>
+      <legend>Choose a camera position <span>(cm)</span></legend>
       <div class="positions"></div>
     </fieldset>
     <button type="button" aria-pressed="false">Show pixel differences</button>
-    <p class="hint" role="status">Select a bar to move the camera. Drag the divider to compare.</p>`
+    <p class="hint" role="status">Taller bars mean more error. Drag the divider to compare.</p>`
   const chart = controls.querySelector<HTMLElement>('.positions')!
   const button = controls.querySelector('button')!
   const value = controls.querySelector('output')!
@@ -58,7 +58,14 @@ function enhance({ rows }: Results) {
     tag.textContent = label
     return tag
   })
-  const max = Math.ceil(Math.max(...rows.map(row => row.web.mae)))
+  // Keep the clipping plane in screen space while the pictures zoom together.
+  const layer = document.createElement('div')
+  layer.className = 'clip'
+  const zoom = document.createElement('label')
+  zoom.className = 'inspect'
+  zoom.innerHTML = `<input type="checkbox" aria-label="Magnify the leaves"/>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>`
+  const max = Math.ceil(Math.max(...rows.map((row) => row.web.mae)))
   const line = document.createElement('input')
   line.type = 'range'
   line.min = '0'
@@ -90,24 +97,32 @@ function enhance({ rows }: Results) {
     const views = difference ? [image('gap', xCm)] : [image('cycles', xCm), image('web', xCm)]
     frame.setAttribute('aria-busy', 'true')
     try {
-      await Promise.all(views.map(img => img.decode()))
+      await Promise.all(views.map((img) => img.decode()))
       if (request !== version) return
       // Only swap a complete, matching pair. Rapid key presses may finish out of order.
       figure.classList.add('enhanced')
-      frame.replaceChildren(...views)
+      if (difference) frame.replaceChildren(views[0], zoom)
+      else {
+        layer.replaceChildren(views[1])
+        frame.replaceChildren(views[0], layer, zoom)
+      }
       frame.classList.toggle('difference', difference)
       if (!difference) frame.append(...tags, line)
       button.textContent = difference ? 'Compare renders' : 'Show pixel differences'
       button.setAttribute('aria-pressed', String(difference))
       const metric = document.createElement('b')
       metric.textContent = web.mae.toFixed(2)
-      value.replaceChildren(direction(xCm), metric, 'Mean RGB error out of 255')
+      const offset = document.createElement('span')
+      offset.textContent = direction(xCm)
+      const description = document.createElement('span')
+      description.textContent = 'Mean RGB error out of 255'
+      value.replaceChildren(offset, metric, description)
       caption.textContent = difference
         ? 'Brighter colors show larger differences. We multiplied the absolute channel errors by four.'
         : 'Blender Cycles on the left and WebGL on the right. Both images use the same camera position.'
       hint.textContent = difference
-        ? 'Select a bar to inspect the error at another position.'
-        : 'Select a bar to move the camera. Drag the divider to compare.'
+        ? 'Choose a bar to inspect another position. Taller bars mean more error.'
+        : 'Taller bars mean more error. Drag the divider to compare.'
     } catch {
       if (request !== version) return
       // Retain the last complete pair and restore its controls.
@@ -133,7 +148,7 @@ function enhance({ rows }: Results) {
     const name = direction(row.xCm) + ', mean error ' + row.web.mae.toFixed(2)
     input.setAttribute('aria-label', name)
     label.title = name
-    label.style.setProperty('--size', (row.web.mae / max * 100) + '%')
+    label.style.setProperty('--size', (row.web.mae / max) * 100 + '%')
     const bar = document.createElement('span')
     bar.setAttribute('aria-hidden', 'true')
     label.append(input, bar, signed(row.xCm))
@@ -152,7 +167,7 @@ function enhance({ rows }: Results) {
 }
 
 fetch('./data/sweep.json')
-  .then(response => response.ok ? response.json() : Promise.reject(response.status))
+  .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
   .then(enhance)
   .catch(() => {
     caption.textContent = 'The interactive data is unavailable. The two stills show the camera 10 cm right of center.'
