@@ -65,12 +65,14 @@ test('scrolling feels the same at 60 and 120 frames a second', () => {
   assert.ok(Math.abs(slow - fast) < 45, `${slow} and ${fast}`)
 })
 
+// Frames that arrive every so many milliseconds, with a picture that takes this long to draw.
+function run(pace: Pace, gap: number, seconds: number, levels = 2, cost = gap) {
+  const changes: string[] = []
+  for (let s = 0; s < seconds; s += gap / 1000) changes.push(pace.tick(gap, gap / 1000, levels, () => cost))
+  return changes.filter((c) => c !== 'none')
+}
+
 test('late frames lower the size, then the level, and calm brings the size back', () => {
-  const run = (pace: Pace, gap: number, seconds: number, levels = 2) => {
-    const changes: string[] = []
-    for (let s = 0; s < seconds; s += gap / 1000) changes.push(pace.tick(gap, gap / 1000, levels))
-    return changes.filter((c) => c !== 'none')
-  }
   const pace = new Pace()
   assert.deepEqual(run(pace, 33, 1.4), [], 'loading does not count')
   assert.ok(run(pace, 33, 5).includes('size'))
@@ -86,7 +88,33 @@ test('the size never grows past what the first measurement allowed', () => {
   pace.start(Pace.fit(19))
   const first = pace.scale
   assert.ok(first > 0.7 && first < 0.85)
-  for (let s = 0; s < 60; s += 0.0167) pace.tick(16.7, 0.0167, 2)
+  run(pace, 16.7, 60)
   assert.equal(pace.scale, first)
   assert.equal(Pace.fit(4), 1)
+})
+
+test('a browser that only shows 30 frames a second keeps its full quality', () => {
+  const pace = new Pace()
+  assert.deepEqual(run(pace, 33.3, 60, 2, 8), ['size', 'size'], 'one try with a smaller picture, then back')
+  assert.equal(pace.scale, 1)
+  // Back at 60, a picture that really is too slow still gets smaller.
+  run(pace, 16.7, 10, 2, 8)
+  run(pace, 33.3, 5, 2, 30)
+  assert.ok(pace.scale < 0.85)
+})
+
+test('a slow graphics card is not taken for a slow browser', () => {
+  const pace = new Pace()
+  const work = () => 36 * pace.scale ** 2
+  let late = 0,
+    frames = 0
+  for (let s = 0; s < 40; ) {
+    const gap = 16.7 * Math.ceil(work() / 16.7)
+    pace.tick(gap, gap / 1000, 2, work)
+    s += gap / 1000
+    if (s < 12) continue
+    frames++
+    if (gap > 24) late++
+  }
+  assert.ok(late / frames < 0.15, `${((100 * late) / frames).toFixed(0)}% late`)
 })

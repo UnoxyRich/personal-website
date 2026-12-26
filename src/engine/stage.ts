@@ -239,6 +239,7 @@ export class Stage {
       uDark: { value: 0 },
       uPixel: { value: 1 },
       uSharp: { value: -0.4 },
+      uDot: { value: 0.001 },
       uStray: { value: 0 },
       uStates: { value: this.tone(110, 120, 150) },
       uValley: { value: this.tone(24, 40, 62) },
@@ -634,7 +635,7 @@ export class Stage {
   }
 
   // Milliseconds the graphics card needs for one frame of the most demanding view.
-  cost(looks: Look[]) {
+  cost(looks: Look[], frames = 0) {
     const gl = this.renderer.getContext(),
       pixel = new Uint8Array(4)
     const run = (look: Look, frames: number) => {
@@ -646,8 +647,8 @@ export class Stage {
       return (performance.now() - begin) / frames
     }
     // Slow cards get fewer test frames, so the wait stays short.
-    const first = run(looks[0], 2),
-      frames = first > 60 ? 1 : first > 25 ? 3 : 6
+    const first = run(looks[0], 2)
+    frames ||= first > 60 ? 1 : first > 25 ? 3 : 6
     return Math.max(...looks.map((look) => run(look, frames)))
   }
 
@@ -721,6 +722,10 @@ export class Stage {
     this.beam.visible = this.shafts.visible = this.ground.visible = this.lake.visible = false
     ;(this.shafts.material as ShaderMaterial).uniforms.uShafts.value = look.shafts
 
+    const aimAt = (target: WebGLRenderTarget) => {
+      shared.uDot.value = 2 / (target.height * eye.projectionMatrix.elements[5])
+      renderer.setRenderTarget(target)
+    }
     // The table mirrors the garden. At the end the lake mirrors the whole valley.
     const lake = look.evening > 0,
       plane = lake ? LAKE : WATER
@@ -739,7 +744,7 @@ export class Stage {
         whole = lake || shared.uStray.value < 1
       const kept = [rest.visible, ridge.visible]
       if (!whole) rest.visible = ridge.visible = false
-      renderer.setRenderTarget(film.mirror)
+      aimAt(film.mirror)
       renderer.render(this.scene, twin)
       ;[rest.visible, ridge.visible] = kept
       film.polish(renderer, lake ? 0.013 : 0.0012 * look.lens.focal)
@@ -773,7 +778,7 @@ export class Stage {
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
       shared.uPixel.value = this.ratio / 2
       shared.uSharp.value = -1.2
-      renderer.setRenderTarget(film.small)
+      aimAt(film.small)
       renderer.render(this.scene, eye)
       shared.uPixel.value = this.ratio
       shared.uSharp.value = -0.4
@@ -790,7 +795,7 @@ export class Stage {
         picture = film.rebuilt
       } else picture = film.small
     } else {
-      renderer.setRenderTarget(film.frame)
+      aimAt(film.frame)
       renderer.render(this.scene, eye)
     }
     this.loupe = look.loupe

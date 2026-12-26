@@ -140,6 +140,9 @@ async function start() {
     meter.classList.toggle('on', (time > 1.02 && time < 3.92) || (time > 6.2 && time < 6.9))
   }
 
+  // The view of one moment in the story, without the pointer or anything else that moves.
+  const at0 = (time: number) => look(time, { x: 0, y: 0, spin: 0, line: 0.5, loose: 1, still: false, width: stage.width, height: stage.height, ratio: stage.ratio })
+
   const debug = { over: {} as Record<string, unknown>, t: -1, hold: false, now: 0 }
   let last = performance.now()
   function frame(now: number) {
@@ -148,7 +151,7 @@ async function start() {
     const seconds = Math.min(0.05, (now - last) / 1000)
     compare.tick(now - last)
     if (debug.t < 0) {
-      const change = pace.tick(now - last, seconds, stage.level)
+      const change = pace.tick(now - last, seconds, stage.level, () => stage.cost([at0(t)], 1))
       if (change === 'level') stage.use(stage.level - 1)
       if (change !== 'none') measure()
     }
@@ -200,8 +203,6 @@ async function start() {
     follow.jump(scroll.y)
   }
   // Everything the story will need, prepared while the curtain is still closed.
-  const still = { x: 0, y: 0, spin: 0, line: 0.5, loose: 1, still: false }
-  const at0 = (time: number) => look(time, { ...still, width: stage.width, height: stage.height, ratio: stage.ratio })
   await stage.warm([0.01, 0.6, 2.7, 3.42, 4.7, 5.5, 6.6, 7.5, 8.6, 9.3, 9.9].map(at0))
   // Pick the best quality this device can hold, judged by its most demanding views.
   const heavy = () => Pace.fit(stage.cost([0.01, 1.4, 9.3].map(at0)))

@@ -16,6 +16,8 @@ uniform vec3 uWatcher;
 uniform float uAsk;
 uniform float uPaint;
 uniform float uSharp;
+// Size of one pixel at a distance of one metre.
+uniform float uDot;
 // How far the camera has left the seat: 0 in it, 1 from a step away.
 uniform float uStray;
 uniform sampler2D uStates;
@@ -48,17 +50,33 @@ vec3 lamps(vec2 uv, float row) {
   r = mix(r, textureLod(uStates, uv + vec2(.75, 0.), 0.).rgb, uLights.z);
   return mix(r * r, vec3(1.), uLights.w);
 }
+// The level of detail that fits one pixel, from the distance to the camera and to the
+// place the picture was taken from. The usual way compares neighbouring pixels. That goes
+// wrong on surfaces seen edge-on and leaves dark dots on every outline. Slanted surfaces
+// seen from elsewhere do need it, so there it may move the result a little.
+float detail(sampler2D map, vec2 uv, float across, float near, float away) {
+  vec2 size = vec2(textureSize(map, 0));
+  float fit = log2(max(1e-4, uDot * across * size.x * max(.05, away) / max(.01, near)));
+  if (uStray > 0.) {
+    vec2 x = dFdx(uv) * size, y = dFdy(uv) * size;
+    fit = clamp(.5 * log2(clamp(max(dot(x, x), dot(y, y)), 1e-6, 1e6)), fit - 1.5 * uStray, fit + 1.5 * uStray);
+  }
+  return fit + uSharp;
+}
+float away(vec3 p) {
+  return -(viewMatrix * vec4(p, 1.)).z;
+}
 vec3 fromRoom(vec3 p) {
   vec2 uv = inFrame(sight(p));
-  return texture(uRoom, uv, uSharp).rgb * lamps(uv, 0.);
+  return textureLod(uRoom, uv, detail(uRoom, uv, 1.1048689, SEAT.z - p.z, away(p))).rgb * lamps(uv, 0.);
 }
 vec3 fromCanopy(vec3 p) {
   vec2 uv = .5 + sight(p) * vec2(.8, 1.28);
-  return texture(uCanopy, uv, uSharp).rgb * lamps(uv, 1.);
+  return textureLod(uCanopy, uv, detail(uCanopy, uv, .8, SEAT.z - p.z, away(p))).rgb * lamps(uv, 1.);
 }
 vec3 fromHall(vec3 p) {
   vec2 uv = .5 + sight(p) * vec2(.64, 1.024);
-  return texture(uHall, uv, uSharp).rgb * lamps(uv, 2.);
+  return textureLod(uHall, uv, detail(uHall, uv, .64, SEAT.z - p.z, away(p))).rgb * lamps(uv, 2.);
 }
 vec3 fromHorizon(vec3 d) {
   d = normalize(d);
@@ -111,6 +129,17 @@ vec2 inWell(vec2 s) {
 float trust(float seen) {
   return smoothstep(.72 * uStray, .3 + .7 * uStray, seen);
 }
+// Swaying leaves open tiny gaps. Seen from the seat, a gap with nothing but leaves around
+// it keeps the colour of the leaves, so the wall far behind does not flicker through.
+float buried(vec2 uv, float d) {
+  if (uStray >= 1.) return 0.;
+  float near = max(SEEN_NEAR, d - .025 - .008 * d);
+  float z = SEEN_FAR * (near - SEEN_NEAR) / (near * (SEEN_FAR - SEEN_NEAR));
+  vec2 px = 9. / vec2(textureSize(uSeat, 0));
+  float open = texture(uSeat, vec3(uv + px * vec2(-.38, .92), z)) + texture(uSeat, vec3(uv + px * vec2(.92, .38), z)) +
+               texture(uSeat, vec3(uv + px * vec2(.38, -.92), z)) + texture(uSeat, vec3(uv + px * vec2(-.92, -.38), z));
+  return (1. - uStray) * (1. - smoothstep(0., 1., open));
+}
 vec3 original(vec3 fill, vec3 p, float seen) {
   if (uFlip > .5) {
     vec3 r = p - WELL;
@@ -120,9 +149,13 @@ vec3 original(vec3 fill, vec3 p, float seen) {
     float rim = inside(uv);
     if (rim <= 0.) return fill;
     float sure = trust(rim * visible(uDeep, uv, d, .035 + .012 * d));
-    return mix(fill, texture(uWell, uv, uSharp).rgb * lamps(uv, 4.), sure);
+    return mix(fill, textureLod(uWell, uv, detail(uWell, uv, 1., d, away(p))).rgb * lamps(uv, 4.), sure);
   }
-  float sure = trust(seen);
+  float sure = trust(seen), d = SEAT.z - p.z;
+  if (sure < 1. && d > SEEN_NEAR) {
+    vec2 uv = inFrame(sight(p));
+    sure = max(sure, inside(uv) * buried(uv, d));
+  }
   return sure > 0. ? mix(fill, fromRoom(p), sure) : fill;
 }
 // Far away only the direction matters.
@@ -132,8 +165,11 @@ vec3 originalSky(vec3 fill, vec3 d) {
   float rim = inside(uv);
   if (rim <= 0.) return fill;
   float open = uFlip > .5 ? visible(uDeep, uv, 110., 0.) : visible(uSeat, uv, 110., 0.);
-  vec3 c = uFlip > .5 ? texture(uWell, uv, uSharp).rgb * lamps(uv, 4.) : texture(uRoom, uv, uSharp).rgb * lamps(uv, 0.);
-  return mix(fill, c, trust(open * rim));
+  vec3 c = uFlip > .5 ? textureLod(uWell, uv, detail(uWell, uv, 1., 1., 1.)).rgb * lamps(uv, 4.)
+                      : textureLod(uRoom, uv, detail(uRoom, uv, 1.1048689, 1., 1.)).rgb * lamps(uv, 0.);
+  float sure = trust(open * rim);
+  if (uFlip < .5 && sure < 1.) sure = max(sure, rim * buried(uv, 110.));
+  return mix(fill, c, sure);
 }
 // The same question for a player who walks around.
 float seenFromPlayer(vec3 p) {

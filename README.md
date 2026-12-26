@@ -24,7 +24,7 @@ npm run dev
 - `src/story.ts` turns the scroll position into one number. It decides the camera, the lights and everything else you see.
 - `src/engine/` draws the scene. The original render is projected onto the geometry from the player's seat. Four more renders fill in what it cannot show. Water, reflections, lanterns and the network run live.
 - `src/ui/follow.ts` makes scrolling smooth. A touchpad is followed closely. The steps of a mouse wheel become one glide. The page itself always scrolls natively.
-- `src/ui/pace.ts` keeps every device at 60 frames a second. It measures the graphics card at the start and picks one of three levels (`LEVELS` in `src/engine/stage.ts`) and a picture size. If frames still arrive late, it lowers the size first and the level second.
+- `src/ui/pace.ts` keeps every device at 60 frames a second. It measures the graphics card at the start and picks one of three levels (`LEVELS` in `src/engine/stage.ts`) and a picture size. If frames still arrive late, it lowers the size first and the level second. If a smaller picture brings no more frames, the browser itself is the limit, for example in a phone's low power mode. Then the full size comes back.
 - Without WebGL 2 or JavaScript the page is a plain, readable document. With reduced motion it shows one still picture per chapter.
 
 ## The methods
