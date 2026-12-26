@@ -1,124 +1,122 @@
-// A shared surface shows the underlying mesh and the shaded result.
-// No animation loop. Redraw only when the view or the slider changes.
-import { Mesh, PerspectiveCamera, Scene, ShaderMaterial, TorusKnotGeometry, WebGLRenderer } from 'three'
+import { start, studio, type Pose } from './optics/studio.ts'
 
 const figure = document.querySelector<HTMLElement>('#sculpture')!
 const canvas = figure.querySelector('canvas')!
 const controls = figure.querySelector('figcaption')!
 const slider = figure.querySelector('input')!
-const fallback = figure.querySelector('img')!
+const assemble = figure.querySelector<HTMLButtonElement>('.assembly')!
+const reset = figure.querySelector<HTMLButtonElement>('.reset')!
+const hint = figure.querySelector<HTMLElement>('.rotate')!
+const poster = figure.querySelector('img')!
 
-function graphic() {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
-  const scene = new Scene()
-  const camera = new PerspectiveCamera(36, 1, 0.1, 50)
-  camera.position.z = 6.15
-  const shape = new TorusKnotGeometry(1, 0.37, 240, 48, 2, 3)
-  shape.center()
-  const shade = new ShaderMaterial({
-    uniforms: { split: { value: 0.5 } },
-    vertexShader: `
-      varying vec3 vNormal;
-      varying vec3 vPosition;
-      varying vec2 vUV;
-      varying float vX;
-      void main(){
-        vec4 mv = modelViewMatrix * vec4(position, 1.);
-        vNormal = normalMatrix * normal;
-        vPosition = mv.xyz;
-        vUV = uv;
-        gl_Position = projectionMatrix * mv;
-        vX = gl_Position.x / gl_Position.w * .5 + .5;
-      }
-    `,
-    fragmentShader: `
-      varying vec3 vNormal;
-      varying vec3 vPosition;
-      varying vec2 vUV;
-      varying float vX;
-      uniform float split;
-      void main(){
-        vec3 n = normalize(vNormal);
-        vec3 v = normalize(-vPosition);
-        vec3 r = reflect(-v, n);
-        float edge = pow(1. - max(0.,dot(n,v)), 2.6);
-        float key = max(0.,dot(n, normalize(vec3(-.65, .84, .48))));
-        float back = max(0.,dot(n, normalize(vec3(.5,.75,-.83))));
-        float floorLight = max(0.,dot(n, normalize(vec3(.6,-1.,.42))));
-        float shadow = smoothstep(-7.7, -4.8, vPosition.z);
-        float softbox = smoothstep(.5, .96, dot(r,normalize(vec3(-.5,.82,.42))));
-        float line = pow(1. - min(1.,abs(r.x - .65 + r.y*.45)), 15.);
-        vec3 copper = mix(vec3(.12,.049,.022), vec3(1.,.63,.32), key);
-        copper += vec3(.56,.35,.22) * floorLight + vec3(.38,.52,.7) * back;
-        copper += vec3(.26,.5,.69)*edge + vec3(.32,.43,.54)*softbox;
-        copper += vec3(.6,.39,.22)*line + vec3(.22,.15,.11)*pow(floorLight,15.);
-        vec2 uv = vUV * vec2(120.,24.);
-        vec2 q = abs(fract(uv - .5) - .5);
-        vec2 d = q / max(fwidth(uv), vec2(.0001));
-        float grid = 1. - smoothstep(.05, 1.04, min(d.x,d.y));
-        float density = 1. - smoothstep(.36, 1.8, max(fwidth(uv.x), fwidth(uv.y)));
-        vec3 wire = vec3(.036,.075,.107)+vec3(.043,.07,.108)*key;
-        wire += mix(vec3(.38,.58,.73),vec3(1.,.9,.72), key)*grid*(.55+.45*density);
-        wire += vec3(.24,.32,.43)*edge;
-        float boundary = mix(1.045, -.045, split);
-        float blend = smoothstep(boundary-.013, boundary+.013, vX);
-        vec3 color = mix(wire, copper, blend);
-        color *= .47 + .62*shadow;
-        color += vec3(1.,.72,.42) * (1. - smoothstep(.0, .008, abs(vX-boundary)));
-        gl_FragColor = vec4(color,1.);
-      }
-    `,
-  })
-  const knot = new Mesh(shape, shade)
-  scene.add(knot)
-  const calm = matchMedia('(prefers-reduced-motion: reduce)')
-  let x = 0, y = 0, frame = 0
-  const draw = () => {
-    frame = 0
-    shade.uniforms.split.value = slider.valueAsNumber / 100
-    slider.setAttribute('aria-valuetext', slider.value + '% shaded')
-    knot.rotation.set(-0.42 + y, -0.28 + x, -0.42)
-    renderer.render(scene, camera)
-  }
-  const schedule = () => { if (!frame) frame = requestAnimationFrame(draw) }
-  const resize = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight
-    if (!w || !h) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.setSize(w, h, false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
-    draw()
-  }
-  resize()
-  const observer = new ResizeObserver(resize)
-  observer.observe(canvas)
-  slider.addEventListener('input', schedule)
-  const reset = () => {
-    x = y = 0
-    schedule()
-  }
-  canvas.addEventListener('pointermove', event => {
-    if (calm.matches || event.pointerType !== 'mouse') return
-    x = (event.offsetX / canvas.clientWidth - 0.5) * 0.42
-    y = (event.offsetY / canvas.clientHeight - 0.5) * 0.33
-    schedule()
-  })
-  canvas.addEventListener('pointerleave', reset)
-  calm.addEventListener('change', reset)
-  controls.hidden = false
-  fallback.hidden = true
-  canvas.addEventListener('webglcontextlost', () => {
-    observer.disconnect()
-    controls.hidden = true
-    fallback.hidden = false
-  })
+function ready(available: boolean) {
+  controls.hidden = hint.hidden = !available
+  poster.hidden = available
+  canvas.style.visibility = available ? 'visible' : 'hidden'
+  canvas.tabIndex = available ? 0 : -1
 }
-if ('WebGL2RenderingContext' in window) {
-  try {
-    graphic()
-  } catch {
-    fallback.hidden = false
-    controls.hidden = true
+
+function interactive() {
+  const lens = studio(canvas)
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const state: Pose = { ...start, amount: calm.matches ? 1 : .45 }
+  let target = 1, frame = 0, live = true, last = 0
+  let rotating: { id: number, x: number, y: number, yaw: number, tilt: number } | null = null
+  const updateUI = () => {
+    const label = target ? 'Assemble' : 'Explode'
+    assemble.querySelector('span')!.textContent = label
+    assemble.setAttribute('aria-label',label+' lens')
+    assemble.classList.toggle('exploded', target === 1)
+    slider.setAttribute('aria-valuetext', slider.value + '% shaded')
+    slider.style.setProperty('--amount',slider.value+'%')
+    state.shade = slider.valueAsNumber / 100
   }
+  function paint(now: number) {
+    frame = 0
+    if (!live || !canvas.width || !canvas.height) return
+    if (Math.abs(target-state.amount)<.001 || calm.matches) state.amount = target
+    else {
+      const dt = Math.min(60,now-last)
+      state.amount += (target-state.amount)*(1-Math.exp(-dt/122))
+      last = now
+      frame = requestAnimationFrame(paint)
+    }
+    lens.position(state)
+    lens.draw()
+    figure.style.setProperty('--spread',state.amount.toFixed(3))
+  }
+  function schedule() {
+    if (!frame && live) {
+      last = performance.now()
+      frame = requestAnimationFrame(paint)
+    }
+  }
+  function fit() {
+    const w=canvas.clientWidth, h=canvas.clientHeight
+    if (!w || !h || !live) return
+    lens.fit(w,h,Math.min(devicePixelRatio,2,1640/w))
+    schedule()
+  }
+  const observer = new ResizeObserver(fit)
+  observer.observe(canvas)
+  slider.addEventListener('input', () => { updateUI(); schedule() })
+  assemble.addEventListener('click', () => { target = 1-target; updateUI(); schedule() })
+  function restore() {
+    state.yaw = start.yaw
+    state.tilt = start.tilt
+    target = 1
+    slider.value = '100'
+    updateUI()
+    schedule()
+  }
+  reset.addEventListener('click', restore)
+  const rotate = (yaw: number, tilt: number) => {
+    state.yaw = Math.max(-1.56,Math.min(1.56,yaw))
+    state.tilt = Math.max(-1.04,Math.min(1.04,tilt))
+    schedule()
+  }
+  canvas.addEventListener('keydown', event => {
+    const key = event.key
+    if (key === 'Home') restore()
+    else if (key === 'ArrowLeft') rotate(state.yaw-.13,state.tilt)
+    else if (key === 'ArrowRight') rotate(state.yaw+.13,state.tilt)
+    else if (key === 'ArrowUp') rotate(state.yaw,state.tilt+.11)
+    else if (key === 'ArrowDown') rotate(state.yaw,state.tilt-.11)
+    else return
+    event.preventDefault()
+  })
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || rotating) return
+    rotating = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw: state.yaw, tilt: state.tilt }
+    canvas.setPointerCapture(event.pointerId)
+    canvas.classList.add('turning')
+  })
+  canvas.addEventListener('pointermove', event => {
+    if (!rotating || rotating.id !== event.pointerId) return
+    rotate(rotating.yaw+(event.clientX-rotating.x)*4/canvas.clientWidth,
+      rotating.tilt+(rotating.y-event.clientY)*2/canvas.clientHeight)
+  })
+  canvas.addEventListener('lostpointercapture',() => {
+    rotating = null
+    canvas.classList.remove('turning')
+  })
+  calm.addEventListener('change',schedule)
+  canvas.addEventListener('webglcontextlost',event => {
+    event.preventDefault()
+    live = false
+    ready(false)
+  })
+  canvas.addEventListener('webglcontextrestored',() => {
+    live = true
+    fit()
+    ready(true)
+  })
+  updateUI()
+  fit()
+  ready(true)
+}
+
+ready(false)
+if ('WebGL2RenderingContext' in window) {
+  try { interactive() } catch { ready(false) }
 }

@@ -1,0 +1,20 @@
+[
+  {
+    "sides": 120,
+    "triangles": 103128,
+    "width": 1400,
+    "height": 1050
+  },
+  {
+    "sides": 36,
+    "triangles": 33912,
+    "width": 1400,
+    "height": 1050
+  },
+  {
+    "sides": 12,
+    "triangles": 14136,
+    "width": 1400,
+    "height": 1050
+  }
+]

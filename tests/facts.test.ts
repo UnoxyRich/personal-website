@@ -86,3 +86,13 @@ test('the platform distinguishes planned integrations from released software', (
   assert.ok(pages.every(page => page.includes('Research')))
   for (const page of pages) assert.doesNotMatch(page, /25% (lower|less)|for AI labs/i)
 })
+
+test('the lens detail labels match the captured geometry counts', () => {
+  const captures = JSON.parse(readFileSync('public/optics/samples.json', 'utf8'))
+  const markup = readFileSync('platform.html', 'utf8')
+  assert.equal(captures.length, 3)
+  for (const {sides, triangles} of captures) {
+    assert.match(markup, new RegExp('name="detail" value="' + sides + '"[^<]*<span>' + triangles.toLocaleString('en-US') + '</span>'))
+    assert.ok(readFileSync('public/optics/sample-' + sides + '.webp').length > 5000)
+  }
+})

@@ -312,6 +312,63 @@ await check('the company vision and platform still work without JavaScript', asy
   assert.ok(await page.getByRole('heading', { name: 'What we measure' }).isVisible())
 }, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
 
+
+await check('the lens can be assembled, rotated and restored without continuous motion', async (page, problems) => {
+  await page.goto(url + 'platform.html')
+  const surface = page.locator('#sculpture canvas')
+  const key = page.getByRole('button', {name:'Assemble lens'})
+  await key.waitFor()
+  const shot = async () => PNG.sync.read(await surface.screenshot())
+  const initial = await shot()
+  await key.click()
+  await page.getByRole('button', {name:'Explode lens'}).waitFor()
+  const joined = await shot()
+  assert.ok(gap(initial,joined)>10)
+  await surface.press('ArrowRight')
+  assert.ok(gap(joined,await shot())>2)
+  await page.getByRole('button',{name:'Reset lens'}).click()
+  await key.waitFor()
+  assert.ok(gap(initial,await shot())<1)
+  const loupe = page.getByRole('checkbox',{name:'Magnify the lens rim'})
+  await page.getByRole('radio',{name:/Coarse/}).check()
+  await loupe.check()
+  const coarse = page.locator('img[src$="sample-12.webp"]')
+  assert.ok(await coarse.isVisible())
+  assert.ok(await coarse.evaluate(i=>getComputedStyle(i).transform!=='none'))
+  await page.getByRole('radio',{name:/Reduced/}).check()
+  assert.ok(await coarse.isHidden())
+  assert.ok(await page.locator('img[src$="sample-36.webp"]').isVisible())
+  assert.deepEqual(problems, [])
+}, { reducedMotion:'reduce', viewport:{width:1190,height:860} })
+
+await check('mobile menu, solid software marks and expandable integration notes', async (page, problems) => {
+  await page.goto(url + 'platform.html')
+  const menu = page.getByRole('button', {name:'Open navigation'})
+  await menu.click()
+  await page.getByRole('navigation').getByRole('link', {name:'Research'}).focus()
+  await page.keyboard.press('Escape')
+  assert.ok(await page.getByRole('navigation').isHidden())
+  assert.ok(await menu.evaluate(b=>b===document.activeElement))
+  for (const panel of await page.locator('.tracks article').all()) {
+    const mark = panel.locator('.mark')
+    const logo = await mark.boundingBox(), card = await panel.boundingBox()
+    assert.ok(logo.x+logo.width > card.x+card.width-40 && logo.y < card.y+60)
+    assert.ok(await mark.evaluate(async i=>{
+      await i.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = i.naturalWidth
+      canvas.height = i.naturalHeight
+      const context = canvas.getContext('2d')
+      context.drawImage(i,0,0)
+      const data = context.getImageData(0,0,canvas.width,canvas.height).data
+      return getComputedStyle(i).opacity === '1' && data.every((x,n)=>n%4!==3 || x===255) && data.some((x,n)=>n%4===0 && x<120)
+    }))
+    await panel.locator('summary').click()
+    assert.ok(await panel.locator('details p').isVisible())
+  }
+  assert.deepEqual(problems,[])
+}, { viewport:{width:390,height:800}, hasTouch:true })
+
 await check('the three views share a playhead and the camera clip can be scrubbed', async (page, problems) => {
   await page.goto(url + 'method.html#validation')
   const test = page.locator('#travel')
