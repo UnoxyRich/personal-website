@@ -73,3 +73,23 @@ test('Eight short gestures explore the entire route and eight return to Blue Hou
     assert.equal(path.position, direction === 1 ? 8 : 0)
   }
 })
+
+test('A fast swipe on a cold connection preserves the whole move on release', () => {
+  const j = new Journey()
+  for (const [start, end] of [
+    [0, 1],
+    [1, 0],
+    [6, 7],
+  ]) {
+    j.sync(start)
+    j.press(12, 250)
+    j.drag(12, 250 - 450 * (end - start), 820, () => false)
+    assert.equal(j.position, start)
+    j.release(12, false)
+    assert.equal(j.destination, end)
+    j.tick(0.84, false)
+    assert.ok(Math.abs(j.position - (start + end) / 2) < 1e-6)
+    j.tick(1, false)
+    assert.equal(j.position, end)
+  }
+})

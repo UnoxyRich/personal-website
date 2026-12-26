@@ -24,13 +24,26 @@ function batch(values: Float32Array, canopy: boolean) {
   g.setAttribute('position', new BufferAttribute(new Float32Array(src), 3))
   if (canopy) {
     const dest = evergreen().points
-    const alternate = src.map(
-      (_, i) => dest[Math.round((Math.floor(i / 3) * (dest.length - 3)) / (src.length - 3)) * 3 + (i % 3)],
-    )
+    // Both leaf templates share a centre and a complete closed rim.
+    // Interpolate the shorter rim along its edges, keeping the stem fixed.
+    const alternate = src.map((_, i) => {
+      if (i < 3) return dest[i]
+      const p = 1 + ((Math.floor(i / 3) - 1) * (dest.length - 6)) / (src.length - 6)
+      const a = dest[3 * Math.floor(p) + (i % 3)],
+        b = dest[3 * Math.ceil(p) + (i % 3)]
+      return a + (p - Math.floor(p)) * (b - a)
+    })
     g.setAttribute('sprig', new BufferAttribute(new Float32Array(alternate), 3))
-    const faces = []
-    for (let i = 1; i < src.length / 3 - 1; i++) faces.push(0, i, i + 1)
-    g.setIndex(faces)
+    // A shorter draw range alone would cut the maple in half. Keep every
+    // second point around its entire outline at the lower budget.
+    const rim = (stride: number) => {
+      const indices = []
+      for (let i = 1; i < src.length / 3 - 1; i += stride) indices.push(0, i, i + stride)
+      return new BufferAttribute(new Uint16Array(indices), 1)
+    }
+    g.userData.full = rim(1)
+    g.userData.low = rim(2)
+    g.setIndex(g.userData.full)
   } else g.setIndex([0, 1, 2])
   const data = new InstancedInterleavedBuffer(values, 20)
   for (const [d, k] of [
@@ -112,10 +125,10 @@ export class EvolvingMesh {
     u.uRange.value.set(a.range, b.range)
     u.uGate.value.set(k, k / aspect)
     u.uStep.value = t
-    this.trees.geometry.setDrawRange(0, low ? 42 : 84)
+    const leaves = this.trees.geometry
+    leaves.setIndex(low ? leaves.userData.low : leaves.userData.full)
 
     renderer.render(this.world, lens)
-    renderer.setClearColor(0x000000)
   }
   dispose() {
     for (const m of [this.stone, this.trees]) {

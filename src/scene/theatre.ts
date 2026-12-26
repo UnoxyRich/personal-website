@@ -15,6 +15,7 @@ import {
 } from 'three'
 import type { Lantern, Library } from './geometry.ts'
 import { courtyard, garden, globals, lantern, leafBudget, type Globals } from './world.ts'
+import { lead } from './arc.ts'
 import { pose } from './morph/garden.ts'
 import { Flight } from './flight.ts'
 import { Mirror, surfaceUniforms, waves } from './mirror.ts'
@@ -300,8 +301,11 @@ export class Theatre {
     }
     this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, (wire, output) => {
       if (output !== false)
-        this.drawLamp(f, 1 - wire, time, mouseX + position * 0.84, mouseY, headline, output)
-      else this.rail.place(this.lens, f, this.offset, mouseX + position * 0.84, mouseY)
+        this.drawLamp(f, 1 - wire, time, mouseX + position * 0.84, mouseY, headline, output, position)
+      else {
+        this.rail.place(this.lens, f, this.offset, mouseX + position * 0.84, mouseY)
+        lead(this.lens, position)
+      }
       return pose(this.lens, 5)
     })
   }
@@ -313,6 +317,7 @@ export class Theatre {
     mouseY: number,
     headline: number,
     output: WebGLRenderTarget | null,
+    pan = 0,
   ) {
     const u = this.uniforms
     u.uTime.value = time
@@ -322,6 +327,7 @@ export class Theatre {
     u.uArrival.value = Number(f.inspection)
     u.uMacro.value = f.close
     this.rail.place(this.lens, f, this.offset, mouseX, mouseY)
+    lead(this.lens, pan)
     this.finish.uniforms.uText.value = f.copy[1]
     if (f.copy[1] > 0) {
       this.annotate(

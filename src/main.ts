@@ -9,6 +9,8 @@ import type { Theatre } from './scene/theatre.ts'
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const body = document.body
 const field = $('#field')
+const noteArea = $('.field-note')
+const cue = $('#advance span')
 let activeStop = -1
 body.style.setProperty('--length', String(lastStop))
 const stage = $('#stage')
@@ -192,8 +194,9 @@ function controls() {
       body.classList.add('orbiting')
     } else {
       study(false)
-      if (axis === 'x') path.drag(pointer, startY - dx, innerWidth)
-      else path.drag(pointer, e.clientY, innerHeight)
+      const ready = (from: number, to: number) => reduced || !!engine?.flight.ready(from, to)
+      if (axis === 'x') path.drag(pointer, startY - dx, innerWidth, ready)
+      else path.drag(pointer, e.clientY, innerHeight, ready)
       body.classList.add('orbiting')
       syncScroll()
     }
@@ -472,16 +475,16 @@ function render(now: number) {
     !reduced &&
     Number.isInteger(path.destination) &&
     !engine.flight.ready(current, path.destination)
-      ? path.destination + 1
-      : 0
+      ? path.destination
+      : undefined
   if (path.active) {
-    if (!hold) path.tick(delta, reduced)
+    if (hold === undefined) path.tick(delta, reduced)
     syncScroll()
   } else {
     current = follow(current, target, 13)
     path.sync(current)
   }
-  const p = engine.flight.prepare(current, engine.budget.low, hold - 1 > 0 ? hold - 1 : 0)
+  const p = engine.flight.prepare(current, engine.budget.low, hold)
   const frame = openingFrame(inspecting)
   if (!inspecting) frame.copy[0] = 1 - ramp(0.007, 0.171, p)
   const stop = Math.round(p)
@@ -490,7 +493,7 @@ function render(now: number) {
     body.classList.toggle('inspecting', inspecting)
     body.classList.toggle('touring', !inspecting && stop > 0)
     advance.classList.toggle('return', inspecting || stop === lastStop)
-    $('#advance span').textContent = inspecting
+    cue.textContent = inspecting
       ? 'Back to the garden'
       : stop === lastStop
         ? 'Back to Kōyō'
@@ -509,12 +512,16 @@ function render(now: number) {
       field.dataset.scene = id
     }
   }
+  const shift = p - stop
+  const cueAlpha = inspecting || reduced ? 1 : 1 - ramp(0.07, 0.31, Math.abs(shift))
+  cue.style.opacity = String(cueAlpha)
   if (!field.hidden && route[stop] === '02' && field.dataset.budget !== String(engine.budget.low)) {
     field.dataset.budget = String(engine.budget.low)
     updateTotals(stop)
   }
   if (!field.hidden) {
     const reveal = 1 - ramp(0.005, 0.211, Math.abs(p - stop))
+    noteArea.style.translate = reduced ? '' : Math.sign(-shift) * 36 * (1 - reveal) + 'px 0'
     field.style.opacity = String(reveal)
     field.inert = reveal < 0.25
   }
@@ -553,7 +560,8 @@ function render(now: number) {
     if (passage.style.opacity === String(opacity)) return
     passage.inert = opacity < 0.3
     passage.style.opacity = String(opacity)
-    passage.style.transform = 'translateY(calc(-50% + ' + (reduced ? 0 : 15 * (1 - opacity)) + 'px))'
+    const dx = reduced || inspecting ? 0 : -36 * (1 - opacity)
+    passage.style.transform = 'translate3d(' + dx + 'px,-50%,0)'
   })
   if (!reduced) time += delta
   const parallax = reduced ? 0 : 1

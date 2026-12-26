@@ -87,7 +87,7 @@ export class Journey {
     this.grip = { id, start: this.position, y, distance: 0, to: this.destination }
   }
 
-  drag(id: number, y: number, height: number) {
+  drag(id: number, y: number, height: number, ready?: (from: number, to: number) => boolean) {
     const grip = this.grip
     if (!grip || id !== grip.id) return
     const distance = grip.y - y
@@ -95,6 +95,9 @@ export class Journey {
     this.move = undefined
     grip.distance = distance
     grip.to = destination(grip.start, distance)
+    // Remember the intent while the next model is still preparing. Releasing
+    // the gesture will play the move from the last position actually seen.
+    if (ready && !ready(grip.start, grip.to)) return
     this.position = mix(
       grip.start,
       grip.to,

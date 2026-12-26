@@ -10,7 +10,7 @@ import {
 } from 'three'
 import { fieldOfView, spanOf } from './arc.ts'
 import { EvolvingMesh } from './morph/mesh.ts'
-import { type Garden, type Pose, type Transport } from './morph/pair.ts'
+import { type Garden, type Pair, type Pose, type Transport } from './morph/pair.ts'
 import graphite from './glsl/graphite.frag?raw'
 import flatVertex from './glsl/post.vert?raw'
 import develop from './glsl/journey.frag?raw'
@@ -79,24 +79,60 @@ export class Print {
     renderer.render(trace >= 1 ? this.shape : trace > 0 ? this.stationary : this.flat, this.screen)
   }
 }
-type Job = { order: number; mesh?: EvolvingMesh }
+type Job = { order: number; pair: Pair; mesh?: EvolvingMesh; failed?: boolean }
+type Answer = { order: number; data?: Transport }
 export class Crossing {
   private jobs = new Map<number, Job>()
-  private worker = new Worker(new URL('./morph/worker.ts', import.meta.url), { type: 'module' })
+  private worker?: Worker
+  private active?: Job
+  private wake: () => void
   private sequence = 0
   private aspect = 0
   constructor(wake: () => void) {
-    this.worker.onmessage = (ev: MessageEvent<{ order: number; data: Transport }>) => {
-      for (const job of this.jobs.values()) {
-        if (job.order !== ev.data.order) continue
-        job.mesh = new EvolvingMesh(ev.data.data)
-        wake()
-        break
+    this.wake = wake
+    // An embedded browser may disable workers. Use exactly the same mesh
+    // builder there rather than losing a gesture to a missing worker.
+    try {
+      this.worker = new Worker(new URL('./morph/worker.ts', import.meta.url), { type: 'module' })
+      this.worker.onmessage = (ev: MessageEvent<Answer>) => this.finish(ev.data)
+      this.worker.onerror = (event) => {
+        event.preventDefault()
+        this.worker?.terminate()
+        this.worker = undefined
+        this.active = undefined
+        this.dispatch()
       }
+    } catch {
+      this.worker = undefined
     }
   }
-  keep(center: number, aspect: number) {
-    const changed = Math.abs(this.aspect - aspect) > 0.09
+  private finish({ order, data }: Answer) {
+    const job = this.active
+    if (!job || order !== job.order) return
+    this.active = undefined
+    if ([...this.jobs.values()].includes(job)) {
+      if (data) job.mesh = new EvolvingMesh(data)
+      else job.failed = true
+      this.wake()
+    }
+    this.dispatch()
+  }
+  private dispatch() {
+    if (this.active) return
+    const job = [...this.jobs.values()].find((job) => !job.mesh && !job.failed)
+    if (!job) return
+    this.active = job
+    const { order, pair } = job
+    if (this.worker) this.worker.postMessage({ order, pair })
+    else
+      void import('./morph/pair.ts')
+        .then(({ pairMeshes }) => this.finish({ order, data: pairMeshes(pair) }))
+        .catch(() => this.finish({ order }))
+  }
+  keep(center: number, aspect: number, travelling: boolean) {
+    // Never replace the active topology in the middle of a gesture.
+    // A resized window gets new matches at the next resting camera.
+    const changed = !travelling && Math.abs(this.aspect - aspect) > 0.055
     if (changed) this.aspect = aspect
     for (const [index, job] of this.jobs) {
       if (changed || index < center - 1 || index > center) {
@@ -104,6 +140,14 @@ export class Crossing {
         this.jobs.delete(index)
       }
     }
+    // Dispatch just one job at a time, so fast seeks can discard obsolete
+    // requests before large typed arrays are copied to the worker.
+  }
+  retry() {
+    for (const [index, job] of this.jobs) if (job.failed) this.jobs.delete(index)
+  }
+  failed(index: number) {
+    return this.jobs.get(index)?.failed
   }
   has(index: number) {
     return this.jobs.has(index)
@@ -113,9 +157,9 @@ export class Crossing {
   }
   plan(i: number, a: Garden, b: Garden, start: Pose, end: Pose, aspect: number) {
     const order = ++this.sequence
-    this.jobs.set(i, { order })
     const arc = fieldOfView(aspect),
       turn = spanOf(i, aspect)
-    this.worker.postMessage({ order, pair: { a, b, start, end, aspect, arc, turn } })
+    this.jobs.set(i, { order, pair: { a, b, start, end, aspect, arc, turn } })
+    this.dispatch()
   }
 }

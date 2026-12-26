@@ -3,7 +3,7 @@ import { lastStop, route } from '../tour.ts'
 import { loadView, type GalleryView } from './view.ts'
 import { Crossing, Print } from './transition.ts'
 import { pose, openingGarden, neutralCamera } from './morph/garden.ts'
-import { bodyAt, traceAt } from './arc.ts'
+import { bodyAt, traceAt, lead } from './arc.ts'
 import type { Garden, Pose } from './morph/pair.ts'
 import type { Library } from './geometry.ts'
 
@@ -129,12 +129,13 @@ export class Flight {
   retry() {
     // A new navigation gesture is an explicit retry. Never spin up
     // requests every frame when the next asset is unavailable.
+    this.crossing.retry()
     this.failed.clear()
     this.loadingSince = 0
     this.message('')
   }
   // Hold on the last live scene on slow networks. Never show an empty canvas.
-  prepare(p: number, low: boolean, hold = 0) {
+  prepare(p: number, low: boolean, hold?: number) {
     this.low = low
     const index = Math.round(p)
     if (index !== this.center) this.manage(index)
@@ -143,13 +144,15 @@ export class Flight {
     const a = Math.floor(p),
       b = Math.ceil(p)
     const missing = [a, b].find((i) => !this.buffered(i))
-    const waiting = missing || (this.buffered(hold) ? 0 : hold)
-    if (waiting) {
+    const waiting = missing ?? hold
+    if (waiting !== undefined) {
       void this.load(waiting)
       if (!this.loadingSince) this.loadingSince = performance.now()
-      if (this.failed.has(waiting))
+      if (this.failed.has(waiting) || this.crossing.failed(Math.min(Math.floor(p), waiting)))
         this.message('Unable to load scene ' + routeId(waiting) + '. Scroll again to retry.')
-      else if (performance.now() - this.loadingSince > 300)
+      else if (this.buffered(waiting)) {
+        this.message(performance.now() - this.loadingSince > 850 ? 'Preparing geometry…' : '')
+      } else if (performance.now() - this.loadingSince > 300)
         this.message('Loading scene ' + routeId(waiting) + '…')
       if (!missing) return p
       for (const i of [a, b, this.center - 1, this.center + 1]) if (this.buffered(i)) return i
@@ -186,6 +189,7 @@ export class Flight {
       const view = this.views.get(index)!.view
       const drift = (p - index) * 0.72
       const distance = view.place({ aspect, x: x + drift, y, time }, wire, this.low)
+      lead(view.camera, p - index)
       if (render) {
         renderer.setRenderTarget(print.source)
         renderer.render(view.group, view.camera)
@@ -204,7 +208,7 @@ export class Flight {
         i ? { id: routeId(i), frame: this.views.get(i)!.view.frame } : undefined,
       )
     const crossing = this.crossing
-    crossing.keep(this.center, aspect)
+    crossing.keep(this.center, aspect, a !== b)
     for (const i of [a, this.center - 1, this.center]) {
       if (i < 0 || i >= lastStop || crossing.has(i) || !this.buffered(i) || !this.buffered(i + 1)) continue
       crossing.plan(i, garden(i), garden(i + 1), neutral(i), neutral(i + 1), aspect)
