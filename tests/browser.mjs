@@ -684,7 +684,10 @@ async function trackpad() {
 }
 
 async function delayed() {
-  const page = await open({ viewport: { width: 1152, height: 720 } })
+  for (const reducedMotion of ['no-preference', 'reduce']) await delayedRequest(reducedMotion)
+}
+async function delayedRequest(reducedMotion) {
+  const page = await open({ viewport: { width: 1152, height: 720 }, reducedMotion })
   let resume
   const gate = new Promise((resolve) => {
     resume = resolve
@@ -713,7 +716,9 @@ async function delayed() {
     assert.ok((await sample(page)) < 1)
     await page.keyboard.press('PageDown')
     await chapter(page, 2)
-    console.log('Delayed geometry only drew the latest requested scroll position')
+    console.log(
+      'Delayed geometry only drew the latest requested scroll position with motion set to ' + reducedMotion,
+    )
   } finally {
     resume()
     await page.close()

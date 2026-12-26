@@ -455,7 +455,9 @@ function render(now: number) {
     reduced || Math.abs(end - source) < 0.000035 ? end : end + (source - end) * Math.exp(-delta * speed)
   const p = engine.flight.prepare(current, engine.budget.low, stage.clientWidth / stage.clientHeight)
   if (p === undefined) {
-    if (!reduced) wake()
+    // Asset completion and further input both wake the playhead.
+    // Do not count network latency against the GPU's frame budget.
+    last = 0
     return
   }
   const frame = openingFrame(inspecting)

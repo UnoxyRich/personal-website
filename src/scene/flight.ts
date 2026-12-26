@@ -31,7 +31,8 @@ export class Flight {
   private wake: () => void
   private status = document.querySelector<HTMLOutputElement>('#travel-status')!
   private lastFrame = 0
-  private loadingSince = 0
+  private notice = ''
+  private noticeTimer?: number
   private compact: boolean
   private low = false
   constructor(lib: Library, wake: () => void) {
@@ -165,21 +166,26 @@ export class Flight {
     const waiting = !this.buffered(live) ? live : tracing ? [a, b].find((i) => !this.buffered(i)) : undefined
     if (waiting !== undefined || (tracing && !crossing.mesh(a))) {
       if (waiting !== undefined) void this.load(waiting)
-      if (!this.loadingSince) this.loadingSince = performance.now()
-      const elapsed = performance.now() - this.loadingSince
       if ((waiting !== undefined && this.failed.has(waiting)) || crossing.failed(a))
         this.message('Unable to load scene ' + routeId(waiting ?? b) + '. Scroll again to retry.')
-      else if (waiting !== undefined && elapsed > 300) this.message('Loading scene ' + routeId(waiting) + '…')
-      else if (elapsed > 850) this.message('Preparing geometry…')
-      else this.message('')
+      else if (waiting !== undefined) this.message('Loading scene ' + routeId(waiting) + '…', 300)
+      else this.message('Preparing geometry…', 850)
       return undefined
     }
-    this.loadingSince = 0
     this.message('')
     return p
   }
-  private message(value: string) {
-    if (this.status.textContent !== value) this.status.textContent = value
+  // A slow request needs one status update even in reduced motion. This
+  // timer only updates the live region. It cannot render or move the page.
+  private message(value: string, delay = 0) {
+    if (this.notice === value) return
+    this.notice = value
+    window.clearTimeout(this.noticeTimer)
+    if (!delay || this.status.textContent) this.status.textContent = value
+    else
+      this.noticeTimer = window.setTimeout(() => {
+        this.status.textContent = value
+      }, delay)
   }
   stats(index: number) {
     const view = this.views.get(index)?.view
