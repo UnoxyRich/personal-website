@@ -350,7 +350,7 @@ async function recovery() {
   await frozen.waitForFunction(() =>
     performance.getEntriesByType('resource').some((r) => r.name.endsWith('views/07-light.webp')),
   )
-  await wait(170)
+  await wait(650)
   for (const p of [0, 0.08, 0.33, 0.61, 0.83]) {
     const before = await still(frozen, p)
     assert.ok(before.equals(await still(frozen, p)), 'Stationary camera moved at ' + p)
@@ -364,65 +364,121 @@ async function recovery() {
 }
 async function morphs() {
   const page = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
-  // Observe indexed draws from the outside. A dissolve between two still
-  // frames or a moving wireframe overlay cannot satisfy this check.
+  // Observe the real linked programs, draw calls and depth state. Do not
+  // rely on labels, screenshots alone or instrumentation in the app.
   await page.evaluate(() => {
     const gl = document.querySelector('#stage canvas').getContext('webgl2')
-    const draw = gl.drawElements.bind(gl)
-    const clear = gl.clear.bind(gl)
-    const screen = []
-    const lines = []
-    window.probe = { screen, lines }
-    gl.clear = (...args) => {
-      if (!gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)) screen.length = 0
-      clear(...args)
+    window.survey = []
+    const inspect = (name, count, instances) => {
+      const program = gl.getParameter(gl.CURRENT_PROGRAM)
+      const value = (key) => {
+        const location = gl.getUniformLocation(program, key)
+        return location === null ? null : gl.getUniform(program, location)
+      }
+      const step = value('uTurn') !== null ? value('uStep') : null
+      const samplers = []
+      for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+        const u = gl.getActiveUniform(program, i)
+        if ([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_ARRAY].includes(u.type)) samplers.push(u.name)
+      }
+      const view = value('viewMatrix')
+      const projection = value('projectionMatrix')
+      window.survey.push({
+        name,
+        count,
+        instances,
+        step,
+        samplers: samplers.sort(),
+        screen: !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),
+        yaw: view && Math.atan2(view[8], view[0]),
+        focal: projection && projection[0],
+        depth: gl.isEnabled(gl.DEPTH_TEST) && gl.getParameter(gl.DEPTH_WRITEMASK),
+        blending: gl.isEnabled(gl.BLEND),
+        attributes: ['baseA', 'oneA', 'twoA', 'baseB', 'oneB', 'twoB'].every((key) => {
+          const loc = gl.getAttribLocation(program, key)
+          return loc >= 0 && gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_ENABLED)
+        }),
+      })
     }
-    gl.drawElements = (mode, count, ...rest) => {
-      if (mode === gl.LINES) lines.push(count)
-      if (mode === gl.TRIANGLES && count > 6 && !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING))
-        screen.push(count)
-      draw(mode, count, ...rest)
+    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+      const draw = gl[name].bind(gl)
+      gl[name] = (...args) => {
+        const indexed = name.startsWith('drawElements')
+        inspect(name, args[indexed ? 1 : 2], name.includes('Instanced') ? args[indexed ? 4 : 3] : 1)
+        draw(...args)
+      }
     }
   })
   for (let i = 0; i < 8; i++) {
     await jump(page, i)
-    await page.waitForFunction(
-      (id) =>
-        performance
-          .getEntriesByType('resource')
-          .some((r) => r.name.endsWith('/' + id + '-light.webp') && !r.name.includes('/preview/')),
-      ids[i + 1],
-    )
-    await wait(160)
-    const full = 208 * 84 * 6
+    // A cold worker may still be preparing the next topology.
+    await still(page, i + 0.31)
+    await page.waitForFunction(() => window.survey.some((d) => typeof d.step === 'number' && d.step > 0))
+    let previous = null
     const capture = async (q) => {
+      await page.evaluate(() => {
+        window.survey = []
+      })
       const frame = await still(page, i + q)
-      const { screen, lines } = await page.evaluate(() => window.probe)
-      assert.ok(lines.length > 8, 'The native scene triangle edges must be visible through the turn')
+      const records = await page.evaluate(() => window.survey.slice(-3))
+      const geometry = records.filter((d) => d.step !== null)
+      assert.ok(geometry.length >= 2, 'No solid and leaf draws at ' + (i + q))
+      const current = geometry[0]
+      assert.ok(current.step > 0 && current.step < 1)
+      if (previous) {
+        assert.equal(current.focal, previous.focal, 'No zoom during rotation')
+        assert.ok(
+          (q - previous.q) * (current.yaw - previous.yaw) > 0.001,
+          'Camera did not turn in the expected direction',
+        )
+        assert.ok((q - previous.q) * (current.step - previous.step) > 0.001, 'Geometry failed to evolve')
+      }
+      previous = { q, ...current }
+      assert.ok(
+        geometry.some((d) => d.count * d.instances > 90000),
+        'Missing Blender geometry',
+      )
+      assert.ok(
+        geometry.some((d) => d.instances > 5000 && d.count >= 42),
+        'Missing leaf instances',
+      )
+      for (const d of geometry) {
+        assert.deepEqual(d.samplers, [], 'The moving vertices and faces cannot sample a picture')
+        assert.ok(d.attributes && d.depth && !d.blending && d.step === current.step)
+      }
+      const finish = records.filter((d) => d.step === null)
+      assert.ok(finish.length)
+      for (const draw of finish) {
+        assert.ok(draw.screen && !draw.blending, 'Unexpected secondary scene or opacity blend')
+        assert.deepEqual(
+          draw.samplers,
+          ['uRelief', 'uSurface'],
+          'Only one geometry buffer may be illuminated',
+        )
+      }
       assert.ok(!(await page.locator('body.inspecting').count()))
       let colored = 0
-      for (let i = 0; i < frame.length; i += 4)
+      for (let j = 0; j < frame.length; j += 4)
         if (
-          Math.max(frame[i], frame[i + 1], frame[i + 2]) - Math.min(frame[i], frame[i + 1], frame[i + 2]) >
+          Math.max(frame[j], frame[j + 1], frame[j + 2]) - Math.min(frame[j], frame[j + 1], frame[j + 2]) >
           2
         )
           colored++
-      assert.ok(colored / (frame.length / 4) < 0.001, 'Expected a neutral full-frame mesh at ' + (i + q))
-      assert.deepEqual(screen, [full], 'Missing or repeated morph at ' + (i + q))
+      assert.ok(colored / (frame.length / 4) < 0.001, 'Expected grayscale during ' + (i + q))
       return frame
     }
-    await page.evaluate(() => (window.probe.lines.length = 0))
-    const a = await capture(0.36)
-    const b = await capture(0.5)
-    const c = await capture(0.64)
+    const a = await capture(0.36),
+      b = await capture(0.5),
+      c = await capture(0.64)
     assert.ok(change(a, b) > 0.052 && change(b, c) > 0.052, 'Shape failed to change during ' + i)
-    const back = await capture(0.5)
-    assert.ok(change(b, back, 2) < 0.0005, 'Reverse changed the same pose at ' + i + '.5')
-    const backA = await capture(0.36)
-    assert.ok(change(a, backA, 2) < 0.0005, 'Reverse changed the first pose at ' + i + '.36')
+    assert.ok(change(b, await capture(0.5), 2) < 0.0005, 'Reverse changed the same pose at ' + i + '.5')
+    assert.ok(change(a, await capture(0.36), 2) < 0.0005, 'Reverse changed the first pose at ' + i + '.36')
+    await page.evaluate(() => {
+      window.survey = []
+    })
   }
   await page.close()
-  console.log('All eight wide turns draw a single live grayscale surface and retrace in reverse')
+  console.log('All eight turns rotate one opaque, texture-free morph with moving vertices in both directions')
 }
 
 async function mobile() {

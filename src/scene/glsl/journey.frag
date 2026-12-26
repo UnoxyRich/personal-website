@@ -1,7 +1,6 @@
 uniform sampler2D uA;
-uniform sampler2D uB;
 uniform bool uLow;
-uniform vec2 uIris;
+uniform float uIris;
 uniform vec2 uTexel;
 // A shallow depth of field for the standing compositions. Closer leaves
 // can hide distant ones without the background bleeding into the edges.

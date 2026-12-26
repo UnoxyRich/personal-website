@@ -471,8 +471,8 @@ function render(now: number) {
     !path.held &&
     !reduced &&
     Number.isInteger(path.destination) &&
-    !engine.flight.buffered(path.destination)
-      ? path.destination
+    !engine.flight.ready(current, path.destination)
+      ? path.destination + 1
       : 0
   if (path.active) {
     if (!hold) path.tick(delta, reduced)
@@ -481,7 +481,7 @@ function render(now: number) {
     current = follow(current, target, 13)
     path.sync(current)
   }
-  const p = engine.flight.prepare(current, engine.budget.low, hold)
+  const p = engine.flight.prepare(current, engine.budget.low, hold - 1 > 0 ? hold - 1 : 0)
   const frame = openingFrame(inspecting)
   if (!inspecting) frame.copy[0] = 1 - ramp(0.007, 0.171, p)
   const stop = Math.round(p)

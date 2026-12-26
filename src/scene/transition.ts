@@ -1,160 +1,121 @@
 import {
-  DoubleSide,
   DepthTexture,
-  Mesh,
   OrthographicCamera,
-  PerspectiveCamera,
+  Mesh,
   PlaneGeometry,
-  Scene,
   ShaderMaterial,
   Vector2,
-  Vector3,
   WebGLRenderTarget,
   type WebGLRenderer,
 } from 'three'
-import { mix, ramp } from '../timeline.ts'
-import { topology, traceAt, sweepAt } from './arc.ts'
-import surfaceVertex from './glsl/turn.vert?raw'
-import surfaceFragment from './glsl/turn.frag?raw'
+import { fieldOfView, spanOf } from './arc.ts'
+import { EvolvingMesh } from './morph/mesh.ts'
+import { type Garden, type Pose, type Transport } from './morph/pair.ts'
+import graphite from './glsl/graphite.frag?raw'
 import flatVertex from './glsl/post.vert?raw'
 import develop from './glsl/journey.frag?raw'
 
-export type Exposure = {
-  camera: PerspectiveCamera
-  distance: number
-  depth?: DepthTexture | null
-  center?: [number, number, number]
-}
-
+// Only the resting camera needs depth of field. There is exactly one
+// offscreen colour buffer and it never feeds the morph program.
 const iris = [0, 0.008, 0.006, 0.006, 0.007, 0.008, 0.118, 0.013, 0.008]
-function target() {
-  const layer = new WebGLRenderTarget(1, 1)
-  layer.depthTexture = new DepthTexture(1, 1)
-  return layer
-}
-
-export class Crossing {
-  source = target()
-  destination = target()
-  private lens = new PerspectiveCamera(45, 1, 0.01, 8)
+export class Print {
+  readonly source = new WebGLRenderTarget(1, 1)
+  readonly surface = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1) })
   private screen = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  private stage = new Scene()
-  private primed = false
   private uniforms = {
     uA: { value: this.source.texture },
-    uB: { value: this.destination.texture },
-    uDepthA: { value: this.source.depthTexture! },
-    uDepthB: { value: this.destination.depthTexture! },
-    uLensA: { value: new Vector2() },
-    uLensB: { value: new Vector2() },
-    uIris: { value: new Vector2() },
+    uIris: { value: 0 },
     uTexel: { value: new Vector2() },
-    uStep: { value: 0 },
-    uTrace: { value: 0 },
-    uSweep: { value: 0 },
-    uArc: { value: 0 },
-    uJoin: { value: 0 },
-    uAspect: { value: 1 },
-    uRegister: { value: new Vector3() },
-    uPair: { value: 0 },
     uLow: { value: false },
   }
-  private anchorA = new Vector3()
-  private anchorB = new Vector3()
-  private band = new Mesh(
-    topology(208, 84),
-    new ShaderMaterial({
-      uniforms: this.uniforms,
-      side: DoubleSide,
-      vertexShader: surfaceVertex,
-      fragmentShader: surfaceFragment.replace('#include <develop>', develop),
-    }),
-  )
   private flat = new Mesh(
     new PlaneGeometry(2, 2),
     new ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: flatVertex,
       fragmentShader:
-        develop + '\nvarying vec2 coord;\nvoid main(){gl_FragColor=vec4(develop(uA,coord,uIris.x),1.);}',
+        develop + '\nvarying vec2 coord;\nvoid main(){gl_FragColor=vec4(develop(uA,coord,uIris),1.);}',
       depthTest: false,
       depthWrite: false,
     }),
   )
-  constructor() {
-    this.flat.frustumCulled = this.band.frustumCulled = false
-    this.stage.add(this.flat, this.band)
+  private graphite = {
+    uSurface: { value: this.surface.texture },
+    uRelief: { value: this.surface.depthTexture },
+    uTexel: this.uniforms.uTexel,
+    uLow: this.uniforms.uLow,
   }
-  prime(renderer: WebGLRenderer) {
-    if (this.primed) return
-    this.primed = true
-    void renderer.compileAsync(this.stage, this.lens)
-  }
-  size(w: number, h: number, low: boolean, between: boolean) {
+  private trace = { value: 0 }
+  private shape = new Mesh(
+    this.flat.geometry,
+    new ShaderMaterial({
+      vertexShader: flatVertex,
+      fragmentShader: graphite,
+      uniforms: this.graphite,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  )
+  private stationary = new Mesh(
+    this.flat.geometry,
+    new ShaderMaterial({
+      vertexShader: flatVertex,
+      fragmentShader: develop + graphite,
+      defines: { PIGMENT: 1 },
+      uniforms: { ...this.uniforms, ...this.graphite, uTrace: this.trace },
+      depthTest: false,
+      depthWrite: false,
+    }),
+  )
+  size(w: number, h: number, low: boolean) {
     this.uniforms.uLow.value = low
     this.uniforms.uTexel.value.set(1 / w, 1 / h)
     this.source.setSize(w, h)
-    if (between) this.destination.setSize(w, h)
   }
-  resolve(renderer: WebGLRenderer, index: number) {
-    this.uniforms.uIris.value.set(iris[index], 0)
-    this.band.visible = false
-    this.flat.visible = true
+  resolve(renderer: WebGLRenderer, index: number, trace = 0) {
+    this.uniforms.uIris.value = iris[index]
     renderer.setRenderTarget(null)
-    renderer.render(this.stage, this.screen)
+    this.trace.value = trace
+    renderer.render(trace >= 1 ? this.shape : trace > 0 ? this.stationary : this.flat, this.screen)
   }
-  draw(renderer: WebGLRenderer, from: Exposure, to: Exposure, q: number, step: number) {
-    const u = this.uniforms
-    const aspect = this.source.width / this.source.height
-    // A common viewing angle makes a degree of pan mean the same thing
-    // for the tiny ravine telephoto lens and the wide interior.
-    const arc = mix(0.92, 1.412, ramp(0.42, 1.6, aspect))
-    const turn = sweepAt(q)
-    let join = [0.51, 0.57, 0.56, 0.55, 0.47, 0.54, 0.51, 0.57][step]
-    // Align the two wide camera frusta at their common hanging light.
-    // Neither camera moves closer or changes its framing to do this.
-    if (step === 0 && to.center) {
-      const k = Math.tan(0.5 * arc)
-      const a = this.anchorA.set(0, 0, 0).project(from.camera)
-      const b = this.anchorB.fromArray(to.center).project(to.camera)
-      const bearing = Math.atan(a.x * k) / arc
-      join = Math.min(0.72, Math.max(0.28, bearing - Math.atan(b.x * k) / arc))
-      const y = 0.5 * (a.y + b.y)
-      u.uRegister.value.set(
-        0.5 + bearing,
-        y,
-        Math.min(0.22, Math.max(-0.22, (0.5 * (a.y - b.y)) / Math.max(0.2, 1 - y * y))),
-      )
-    } else {
-      u.uRegister.value.set(0.5 + 0.5 * join, 0.0, 0)
+}
+type Job = { order: number; mesh?: EvolvingMesh }
+export class Crossing {
+  private jobs = new Map<number, Job>()
+  private worker = new Worker(new URL('./morph/worker.ts', import.meta.url), { type: 'module' })
+  private sequence = 0
+  private aspect = 0
+  constructor(wake: () => void) {
+    this.worker.onmessage = (ev: MessageEvent<{ order: number; data: Transport }>) => {
+      for (const job of this.jobs.values()) {
+        if (job.order !== ev.data.order) continue
+        job.mesh = new EvolvingMesh(ev.data.data)
+        wake()
+        break
+      }
     }
-    const angle = turn * join * arc
-    u.uArc.value = arc
-    u.uJoin.value = join
-    u.uAspect.value = aspect
-    u.uSweep.value = turn
-    u.uStep.value = q
-    u.uTrace.value = traceAt(q)
-    u.uPair.value = step
-    u.uIris.value.set(iris[step], iris[step + 1])
-    u.uDepthA.value = from.depth ?? this.source.depthTexture!
-    u.uDepthB.value = to.depth ?? this.destination.depthTexture!
-    // Recover metres on each of the two camera rays from the exact
-    // projection matrix, including Blender's shifted film gate.
-    for (const [shot, lens] of [
-      [from, u.uLensA],
-      [to, u.uLensB],
-    ] as const) {
-      const p = shot.camera.projectionMatrix.elements
-      lens.value.set(-p[14] / (2 * shot.distance), -(p[10] + 1) * 0.5)
+  }
+  keep(center: number, aspect: number) {
+    const changed = Math.abs(this.aspect - aspect) > 0.09
+    if (changed) this.aspect = aspect
+    for (const [index, job] of this.jobs) {
+      if (changed || index < center - 1 || index > center) {
+        job.mesh?.dispose()
+        this.jobs.delete(index)
+      }
     }
-    this.lens.aspect = aspect
-    this.lens.fov = (2 * Math.atan(Math.tan(arc * 0.5) / aspect) * 180) / Math.PI
-    this.lens.updateProjectionMatrix()
-    this.lens.rotation.y = -angle
-    this.band.visible = true
-    this.flat.visible = false
-    renderer.setRenderTarget(null)
-    renderer.render(this.stage, this.lens)
+  }
+  has(index: number) {
+    return this.jobs.has(index)
+  }
+  mesh(index: number) {
+    return this.jobs.get(index)?.mesh
+  }
+  plan(i: number, a: Garden, b: Garden, start: Pose, end: Pose, aspect: number) {
+    const order = ++this.sequence
+    this.jobs.set(i, { order })
+    const arc = fieldOfView(aspect),
+      turn = spanOf(i, aspect)
+    this.worker.postMessage({ order, pair: { a, b, start, end, aspect, arc, turn } })
   }
 }

@@ -26,7 +26,7 @@ const radians = Math.PI / 180
 const tips = [-120, -74, -41, -1, 33, 77, 114]
 const length = [0.367, 0.649, 0.852, 1, 0.886, 0.694, 0.379]
 const sinuses = [0.133, 0.194, 0.275, 0.32, 0.315, 0.262, 0.2, 0.113]
-function maple(detail: number) {
+export function maple(detail: number) {
   const points = [0, 0, 0]
   const veins = [0, 0]
   for (let i = 0; i < 7; i++) {
@@ -56,7 +56,7 @@ function maple(detail: number) {
   }
   return { points, veins }
 }
-function evergreen() {
+export function evergreen() {
   const points = [0.5, 0, 0],
     veins = [0.5, 0]
   for (let i = 0; i <= 12; i++) {

@@ -1,8 +1,12 @@
 import type { WebGLRenderer, WebGLRenderTarget } from 'three'
 import { lastStop, route } from '../tour.ts'
 import { loadView, type GalleryView } from './view.ts'
-import { Crossing, type Exposure } from './transition.ts'
-import { traceAt } from './arc.ts'
+import { Crossing, Print } from './transition.ts'
+import { pose, openingGarden, neutralCamera } from './morph/garden.ts'
+import { bodyAt, traceAt } from './arc.ts'
+import type { Garden, Pose } from './morph/pair.ts'
+import type { Library } from './geometry.ts'
+
 export type FlightFrame = {
   position: number
   time: number
@@ -10,7 +14,7 @@ export type FlightFrame = {
   pointerY: number
   light: number
 }
-type Opening = (output: WebGLRenderTarget | null, wire: number) => Exposure
+type Opening = (wire: number, output: WebGLRenderTarget | null | false) => Pose
 type Detail = { view: GalleryView; quality: 'preview' | 'compact' | 'large'; failed?: boolean }
 const routeId = (index: number) => route[index]
 
@@ -19,7 +23,10 @@ export class Flight {
   private loading = new Set<number>()
   private failed = new Set<number>()
   private center = -1
-  private crossing = new Crossing()
+  private crossing: Crossing
+  private print = new Print()
+  private first: Garden
+  private gate: Library['lantern']['view']
   private compiled = new WeakSet<GalleryView>()
   private wake: () => void
   private status = document.querySelector<HTMLOutputElement>('#travel-status')!
@@ -27,9 +34,12 @@ export class Flight {
   private loadingSince = 0
   private compact: boolean
   private low = false
-  constructor(compact: boolean, wake: () => void) {
+  constructor(lib: Library, wake: () => void) {
     this.wake = wake
-    this.compact = compact
+    this.compact = lib.compact
+    this.crossing = new Crossing(wake)
+    this.first = openingGarden(lib)
+    this.gate = lib.lantern.view
   }
   private async load(index: number) {
     if (
@@ -81,7 +91,7 @@ export class Flight {
     // One GPU upload per frame while the next shot is still outside
     // the active frustum. Never allocate every map on the first draw.
     if (Math.abs(p - Math.round(p)) > 0.125) return
-    this.crossing.prime(renderer)
+
     for (const [i, item] of this.views) {
       if (Math.abs(i - p) < 0.87) continue
       const view = item.view
@@ -90,7 +100,7 @@ export class Flight {
         // Match the offscreen output mode so the warmed program is
         // the same one used in the two-camera depth pass.
         const output = renderer.getRenderTarget()
-        renderer.setRenderTarget(this.crossing.source)
+        renderer.setRenderTarget(this.print.source)
         void renderer.compileAsync(view.group, view.camera)
         renderer.setRenderTarget(output)
         return
@@ -111,6 +121,11 @@ export class Flight {
   buffered(index: number) {
     return index === 0 || this.views.has(index)
   }
+  ready(from: number, to: number) {
+    if (!this.buffered(to)) return false
+    if (from === to || Math.abs(from - to) > 1.001) return true
+    return !!this.crossing.mesh(Math.floor(Math.min(from, to)))
+  }
   retry() {
     // A new navigation gesture is an explicit retry. Never spin up
     // requests every frame when the next asset is unavailable.
@@ -128,7 +143,7 @@ export class Flight {
     const a = Math.floor(p),
       b = Math.ceil(p)
     const missing = [a, b].find((i) => !this.buffered(i))
-    const waiting = missing || hold
+    const waiting = missing || (this.buffered(hold) ? 0 : hold)
     if (waiting) {
       void this.load(waiting)
       if (!this.loadingSince) this.loadingSince = performance.now()
@@ -162,28 +177,58 @@ export class Flight {
     const a = Math.floor(p),
       b = Math.ceil(p)
     const { width, height } = renderer.domElement
-    const aspect = width / height
-    const q = p - a
-    const trace = traceAt(q)
-    const wire = 1 - light * (1 - trace)
+    const aspect = width / height,
+      q = p - a
+    const wire = 1 - light
+    const print = this.print
+    const shot = (index: number, render = false) => {
+      if (index === 0) return opening(wire, render ? (p === 0 ? null : print.source) : false)
+      const view = this.views.get(index)!.view
+      const drift = (p - index) * 0.72
+      const distance = view.place({ aspect, x: x + drift, y, time }, wire, this.low)
+      if (render) {
+        renderer.setRenderTarget(print.source)
+        renderer.render(view.group, view.camera)
+      }
+      return pose(view.camera, distance)
+    }
+    const garden = (i: number): Garden => {
+      if (!i) return this.first
+      const view = this.views.get(i)!.view
+      return { id: routeId(i), solids: view.shapes, leaves: view.plants }
+    }
+    const neutral = (i: number) =>
+      neutralCamera(
+        this.gate,
+        aspect,
+        i ? { id: routeId(i), frame: this.views.get(i)!.view.frame } : undefined,
+      )
+    const crossing = this.crossing
+    crossing.keep(this.center, aspect)
+    for (const i of [a, this.center - 1, this.center]) {
+      if (i < 0 || i >= lastStop || crossing.has(i) || !this.buffered(i) || !this.buffered(i + 1)) continue
+      crossing.plan(i, garden(i), garden(i + 1), neutral(i), neutral(i + 1), aspect)
+    }
     if (p === 0) {
-      opening(null, wire)
+      shot(0, true)
       return
     }
-    const resolution = Math.min(1, Math.sqrt((this.low ? 921600 : 2700000) / (width * height)))
-    const cross = this.crossing
-    cross.size(Math.round(width * resolution), Math.round(height * resolution), this.low, a !== b)
-    const shot = (i: number, target: WebGLRenderTarget): Exposure => {
-      if (i === 0) return opening(target, wire)
-      const view = this.views.get(i)!.view
-      const drift = (p - i) * 0.72
-      const distance = view.place({ aspect, x: x + drift, y, time }, wire, this.low)
-      renderer.setRenderTarget(target)
-      renderer.render(view.group, view.camera)
-      return { camera: view.camera, distance, center: view.subject.center }
-    }
-    const from = shot(a, cross.source)
-    if (a === b) cross.resolve(renderer, a)
-    else cross.draw(renderer, from, shot(b, cross.destination), q, a)
+    const scale = Math.min(1, Math.sqrt((this.low ? 921600 : 2700000) / (width * height)))
+    const w = Math.round(width * scale),
+      h = Math.round(height * scale)
+    print.size(w, h, this.low)
+    const mesh = crossing.mesh(a)
+    const trace = mesh ? traceAt(q) : 0
+    const live = q > 0.5 ? b : a
+    // Only one camera may ever provide pigment. During the turn both
+    // native renderers are idle and the mesh is the only geometry pass.
+    if (trace > 0 && mesh) {
+      const first = shot(a, trace < 1 && live === a)
+      const last = shot(b, trace < 1 && live === b)
+      print.surface.setSize(w, h)
+      renderer.setRenderTarget(print.surface)
+      mesh.draw(renderer, first, last, aspect, bodyAt(q), a, time, this.low)
+    } else shot(live, true)
+    print.resolve(renderer, live, trace)
   }
 }

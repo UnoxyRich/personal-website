@@ -1,39 +1,12 @@
-import { BufferAttribute, BufferGeometry } from 'three'
 import { eases } from 'animejs/easings'
-import { mix, ramp } from '../timeline.ts'
+import { clamp, ramp, mix } from '../timeline.ts'
 
-// Corresponding camera rays run across both gardens. The two depths of
-// each ray come from the actual 3D passes, including the animated foliage.
-// Neighbouring triangles share their vertices across the entire turn.
-export function topology(columns: number, rows: number) {
-  const geometry = new BufferGeometry()
-  const positions = new Float32Array((columns + 1) * (rows + 1) * 3)
-  const cells = []
-  let seed = 11937
-  const jitter = () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-    return seed / 4294967296 - 0.5
-  }
-  for (let j = 0; j <= rows; j++) {
-    for (let i = 0; i <= columns; i++) {
-      const a = j * (columns + 1) + i
-      positions[3 * a] =
-        i === 0 || i === columns ? i / columns : (i + ((j % 2) - 0.5) * 0.49 + jitter() * 0.56) / columns
-      positions[3 * a + 1] = j === 0 || j === rows ? j / rows : (j + jitter() * 0.55) / rows
-      // Three colours suffice for a triangular lattice with alternate rows offset.
-      positions[3 * a + 2] = (i + (j % 2 ? 2 : 0)) % 3
-      if (i === columns || j === rows) continue
-      const b = a + 1,
-        c = a + columns + 1,
-        d = c + 1
-      if (j % 2 === 0) cells.push(a, b, c, b, d, c)
-      else cells.push(a, b, d, a, d, c)
-    }
-  }
-  geometry.setAttribute('position', new BufferAttribute(positions, 3))
-  geometry.setIndex(cells)
-  return geometry
+export const shoulder = 0.154
+export const traceAt = (q: number) => ramp(0.001, shoulder, q) * ramp(0.999, 1 - shoulder, q)
+export const bodyAt = (q: number) => clamp((q - shoulder) / (1 - 2 * shoulder))
+export const sweepAt = (q: number) => mix(ramp(0, 1, q), eases.inOutSine(q), 0.48)
+export const fieldOfView = (aspect: number) => mix(0.863, 1.26, ramp(0.46, 1.85, aspect))
+export const spanOf = (step: number, aspect: number) => {
+  const wide = [0.478, 0.49, 0.46, 0.425, 0.425, 0.49, 0.447, 0.467, 0.49]
+  return mix(0.535, wide[step], ramp(0.45, 1.6, aspect))
 }
-
-export const traceAt = (q: number) => ramp(0.012, 0.269, q) * ramp(0.988, 0.731, q)
-export const sweepAt = (q: number) => mix(q, eases.inOutSine(q), 0.78)

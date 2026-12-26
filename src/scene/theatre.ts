@@ -15,6 +15,7 @@ import {
 } from 'three'
 import type { Lantern, Library } from './geometry.ts'
 import { courtyard, garden, globals, lantern, leafBudget, type Globals } from './world.ts'
+import { pose } from './morph/garden.ts'
 import { Flight } from './flight.ts'
 import { Mirror, surfaceUniforms, waves } from './mirror.ts'
 import { lettering, Rail } from './opening.ts'
@@ -78,7 +79,7 @@ export class Theatre {
 
   readonly flight: Flight
   constructor(container: HTMLElement, lib: Library, wake: () => void) {
-    this.flight = new Flight(lib.compact, wake)
+    this.flight = new Flight(lib, wake)
     this.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
       throw new Error(
         [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)]
@@ -297,9 +298,11 @@ export class Theatre {
       this.drawLamp(f, light, time, mouseX, mouseY, headline, null)
       return
     }
-    this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, (target, wire) => {
-      this.drawLamp(f, 1 - wire, time, mouseX + position * 0.84, mouseY, headline, target)
-      return { camera: this.lens, distance: 5, depth: this.film.depthTexture }
+    this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, (wire, output) => {
+      if (output !== false)
+        this.drawLamp(f, 1 - wire, time, mouseX + position * 0.84, mouseY, headline, output)
+      else this.rail.place(this.lens, f, this.offset, mouseX + position * 0.84, mouseY)
+      return pose(this.lens, 5)
     })
   }
   private drawLamp(

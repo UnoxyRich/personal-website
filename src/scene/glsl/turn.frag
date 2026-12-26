@@ -1,31 +1,28 @@
-#include <develop>
-uniform float uTrace;
-uniform float uStep;
-varying vec4 charts;
+// Geometry buffer. The four channels contain light response, edge coverage,
+// grazing angle and material class. No scene texture is involved.
 varying vec3 bary;
 varying vec3 site;
-varying vec3 joinData;
+varying float shade;
 void main(){
-  vec4 uv=charts/joinData.z;
-  float h=clamp(joinData.x/joinData.z,0.,1.);
-  float distanceGap=joinData.y/joinData.z;
-  // A nearer surface should remain solid as the rooms meet. Reserve
-  // equal weights for the shared geometry, without a moving screen mask.
-  float joint=4.*h*(1.-h);
-  h=clamp(h+.18*joint*clamp(distanceGap,-1.,1.),0.,1.);
-  vec3 a=vec3(0.),b=vec3(0.);
-  if(h<1.)a=develop(uA,uv.xy,uIris.x);
-  if(h>0.)b=develop(uB,uv.zw,uIris.y);
-  vec3 color=mix(a,b,h);
-  float grey=dot(color,vec3(.29,.59,.12));
   vec3 n=normalize(cross(dFdx(site),dFdy(site)));
-  float ridge=1.-abs(dot(n,normalize(-site)));
-  float sun=abs(dot(n,normalize(vec3(-.41,.87,.32))));
-  vec3 dist=bary/max(fwidth(bary),vec3(.000001));
-  float line=1.-smoothstep(.05,1.07,min(dist.x,min(dist.y,dist.z)));
-  float weight=smoothstep(.17,.47,uStep)*smoothstep(.83,.53,uStep);
-  float ink=.012+.89*grey+.016*sun+.014*ridge;
-  ink+=line*(.011+.047*ridge+.027*sun)*(.61+joint);
-  vec3 chalk=vec3(ink);
-  gl_FragColor=vec4(mix(color,mix(vec3(grey),chalk,weight),uTrace),1.);
+  vec3 eye=normalize(-site);
+  if(dot(n,eye)<0.)n=-n;
+  float rim=1.-clamp(dot(n,eye),0.,1.);
+  vec3 key=normalize(vec3(-.58,.88,.46));
+  float lambert=clamp(.72*dot(n,key)+.22,0.,1.);
+  float glint=pow(max(.0,dot(n,normalize(eye+key))),22.);
+  float light=.018+.62*lambert+.26*glint;
+  #ifdef CANOPY
+    gl_FragColor=vec4(.28+.47*abs(dot(n,key)),0.,rim,.4);
+  #else
+    vec3 delta=max(fwidth(bary),vec3(.000001));
+    vec3 d=bary/delta;
+    float width=1./(delta.x+delta.y+delta.z);
+    float edge=1.-smoothstep(.01,1.,min(d.x,min(d.y,d.z)));
+    float coverage=smoothstep(.035,1.66,width);
+    float model=smoothstep(1.3,2.,shade)*(1.-smoothstep(2.,2.5,shade));
+    float masonry=step(3.5,shade);
+    float wire=edge*(.14+.86*coverage);
+    gl_FragColor=vec4(light,wire,rim,.2+.4*masonry+.65*model);
+  #endif
 }
