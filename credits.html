@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <title>Credits and licenses | UnoxyRich</title>
+    <meta
+      name="description"
+      content="Meet the people behind the materials, fonts and software used in the UnoxyRich 3D studies. Read each notice or download a plain-text copy."
+    />
+    <meta property="og:site_name" content="UnoxyRich" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Credits and licenses | UnoxyRich" />
+    <meta
+      property="og:description"
+      content="Meet the people behind the materials, fonts and software used in the UnoxyRich 3D studies. Read each notice or download a plain-text copy."
+    />
+    <link rel="canonical" href="https://unoxyrich.ccwu.cc/credits.html" />
+    <meta property="og:url" content="https://unoxyrich.ccwu.cc/credits.html" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/platform.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/credits.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <button
+        class="menu"
+        hidden
+        aria-label="Open navigation"
+        aria-controls="menu"
+        aria-expanded="false"
+        type="button"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>
+      </button>
+      <nav id="menu" aria-label="Main">
+        <a href="./">Overview</a>
+        <a href="./platform.html">Platform</a>
+        <a href="./#research">Research</a>
+        <a href="./method.html">Rendering tests</a>
+        <a class="contact" href="mailto:contact@unoxyrich.ccwu.cc"
+          >Contact <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <div class="folio">
+        <div>
+          <h1>Credits and licenses</h1>
+          <p class="lead">The people, materials and software behind our landscapes and rendering studies.</p>
+          <a class="link" href="./third-party.txt" download="UnoxyRich-credits.txt"
+            >Download credits and notices (.txt)
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5" /></svg>
+          </a>
+        </div>
+        <img alt="" width="1080" height="720" src="./terrain/branches.webp" />
+      </div>
+      <div class="contents">
+        <aside class="chapters" aria-label="On this page">
+          <ol>
+            <li><a href="#artwork">Artwork and materials</a></li>
+            <li><a href="#browser">Browser rendering</a></li>
+            <li><a href="#studies">Rendering studies</a></li>
+            <li><a href="#identity">Type and marks</a></li>
+            <li><a href="#tools">Build and test tools</a></li>
+            <li><a href="#archive">Earlier editions</a></li>
+          </ol>
+        </aside>
+        <div class="entries">
+          <section id="artwork" aria-labelledby="art">
+            <h2 id="art">Artwork and materials</h2>
+            <h3>Kōyō</h3>
+            <p>
+              UnoxyRich built and lit nine Kōyō scenes in Blender. The
+              <a href="./garden.html">garden walkthrough</a> uses scene 03, one of eight scenes called Blue
+              Hour. Scene 09 is Nightfall.
+            </p>
+            <p>
+              From the player’s seat, you can see the garden through the window and reflected in the table. As
+              the camera moves, a piece of the window frame can appear on a branch. That misplaced detail led
+              us to test how the browser fills gaps between leaves.
+            </p>
+            <h3>Bark, leaves and soil</h3>
+            <p>
+              The Blender material library credits Charlotte Baglioni for
+              <a href="https://polyhaven.com/a/trident_maple_bark">Trident Maple Bark</a> and Rob Tuytel for
+              <a href="https://polyhaven.com/a/brown_mud_leaves_01">Brown Mud Leaves 01</a>. Poly Haven
+              publishes both materials under <a href="https://polyhaven.com/license">CC0</a>.
+            </p>
+            <p>
+              The vein pattern on the maple leaf comes from the material library for the second Kōyō scene.
+            </p>
+            <h3>Alpine valley</h3>
+            <p>
+              We wrote the terrain generator for the <a href="./">alpine valley</a>. It uses the same
+              elevation function to shape the riverbanks and place the pines on the slopes. We captured the
+              still image from the same terrain you can rotate in the browser.
+            </p>
+            <h3>The maple</h3>
+            <p>
+              Separate random seeds control the shape of the
+              <a href="./platform.html#maple">wireframe maple</a> and the density of its mesh. You can change
+              the detail level and still recognize the curve of the trunk, the placement of the branches and
+              the roots above the rocks.
+            </p>
+          </section>
+          <section id="browser" aria-labelledby="runtime-title">
+            <h2 id="runtime-title">Browser rendering</h2>
+            <h3>Three.js</h3>
+            <p>
+              The <a href="https://github.com/mrdoob/three.js">Three.js authors</a> provide the scene graph,
+              camera and rendering tools we use in the garden. Our shaders handle how the lighting, water and
+              projected views change as you move.
+            </p>
+            <details data-notice="three">
+              <summary>Three.js · MIT</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>meshoptimizer</h3>
+            <p>
+              Arseny Kapoulkine’s <a href="https://github.com/zeux/meshoptimizer">meshoptimizer</a> creates
+              versions of garden objects with fewer triangles. Our tools draw each candidate from five eye
+              positions and check its reflection in the table. We compare those images with the original
+              before keeping a simpler mesh.
+            </p>
+            <p>We also use meshoptimizer to pack the geometry for download and unpack it in the browser.</p>
+            <details data-notice="meshoptimizer">
+              <summary>meshoptimizer · MIT</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+          </section>
+          <section id="studies" aria-labelledby="studies-title">
+            <h2 id="studies-title">Rendering studies</h2>
+            <h3>Blender and Cycles</h3>
+            <p>
+              We use Blender’s Cycles renderer to make a <a href="./method.html#motion">reference image</a> at
+              each camera position. Two renders can differ slightly because they sample light along different
+              paths. In our <a href="./method.html#coverage">follow-up test</a>, we rendered each of 13 views
+              twice to check whether the same changes helped against both references.
+            </p>
+            <h3>Unity and Metal</h3>
+            <p>
+              We used two detail levels from the wireframe maple to build a replay in Unity. As the camera
+              moves, Unity can switch meshes in one step or draw both during a cross-fade. We recorded each
+              transition with the wind on and off.
+            </p>
+            <p>
+              UnoxyRich wrote the replay, wind shader and timing code. A local Unity installation supplied the
+              interface headers and shader includes. Our code reads the start and end times that Apple’s Metal
+              reports for the GPU commands used to render each view. The timing covers that work alone, so it
+              can’t tell you how long a whole game frame would take.
+            </p>
+            <h3>Unreal Engine</h3>
+            <p>
+              We imported the same lantern into Blender, Unity and Unreal Engine. All three reported
+              <a href="./method.html#imports">9,864 triangles</a>. We haven’t tested the lantern’s materials
+              or draw time in either game engine.
+            </p>
+            <p>
+              Our <a href="./platform.html#unreal">proposed Unreal Engine study</a> asks how much work moving
+              foliage adds when the engine has to redraw cached shadows.
+            </p>
+            <h3>Images and film</h3>
+            <p>
+              <a href="https://github.com/AOMediaCodec/libavif">libavif</a> produces still previews.
+              <a href="https://ffmpeg.org/">FFmpeg</a> and
+              <a href="https://www.videolan.org/developers/x264.html">x264</a> encode the garden comparison
+              film. We measure the original RGB images before encoding the film.
+            </p>
+          </section>
+          <section id="identity" aria-labelledby="identity-title">
+            <h2 id="identity-title">Type and marks</h2>
+            <h3>Archivo</h3>
+            <p>
+              The <a href="https://github.com/Omnibus-Type/Archivo">Archivo Project Authors</a> designed the
+              variable typeface used across this site. We serve the font files locally through
+              <a href="https://github.com/fontsource/font-files">Fontsource</a>. The wordmark and body type
+              use different widths of the same family.
+            </p>
+            <details data-notice="archivo">
+              <summary>Archivo · SIL Open Font License 1.1</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>Software marks</h3>
+            <div class="wordmarks">
+              <a
+                href="https://github.com/devicons/devicon/blob/master/icons/blender/blender-original-wordmark.svg"
+                aria-label="Blender source wordmark"
+                ><img src="./marks/blender.svg" width="140" height="48" alt="Blender"
+              /></a>
+              <a
+                href="https://github.com/devicons/devicon/blob/master/icons/unity/unity-original-wordmark.svg"
+                aria-label="Unity source wordmark"
+                ><img src="./marks/unity.svg" width="140" height="58" alt="Unity"
+              /></a>
+              <a
+                href="https://github.com/devicons/devicon/blob/master/icons/unrealengine/unrealengine-original-wordmark.svg"
+                aria-label="Unreal Engine source wordmark"
+                ><img src="./marks/unreal.svg" width="136" height="118" alt="Unreal Engine"
+              /></a>
+            </div>
+            <p>
+              The wordmarks above link to their source drawings in
+              <a href="https://github.com/devicons/devicon">Devicon</a>. We set each drawing in white on an
+              opaque black background and adjusted the surrounding space.
+            </p>
+            <p>
+              UnoxyRich is independent of the Blender Foundation, Unity Technologies and Epic Games. Each mark
+              belongs to its respective owner.
+            </p>
+            <details data-notice="devicon">
+              <summary>Devicon · MIT</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+          </section>
+          <section id="tools" aria-labelledby="tools-title">
+            <h2 id="tools-title">Build and test tools</h2>
+            <h3>pngjs</h3>
+            <p>
+              Our measurement scripts use <a href="https://github.com/pngjs/pngjs">pngjs</a> to read lossless
+              frames and compare channels at the same pixel. The project credits Luke Page and the original
+              contributors, with earlier work by Kuba Niegowski.
+            </p>
+            <details data-notice="pngjs">
+              <summary>pngjs · MIT</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>Vite</h3>
+            <p>
+              <a href="https://github.com/vitejs/vite">Vite</a> serves local previews and builds the public
+              pages. The Vite core notice credits VoidZero and the Vite contributors.
+            </p>
+            <details data-notice="vite">
+              <summary>Vite core · MIT</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>TypeScript</h3>
+            <p>
+              We use Microsoft’s <a href="https://github.com/microsoft/TypeScript">TypeScript</a> to check the
+              browser code, including camera controls and the data that drives the plots.
+            </p>
+            <details data-notice="typescript">
+              <summary>TypeScript · Apache License 2.0</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>Playwright</h3>
+            <p>
+              Our <a href="https://github.com/microsoft/playwright">Playwright</a> tests check the site in
+              different browsers and at different screen sizes. They follow a reader from the interactive
+              models to the measurements and exercise the keyboard controls.
+            </p>
+            <details data-notice="playwright">
+              <summary>Playwright Core · Notice and Apache License 2.0</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+          </section>
+          <section id="archive" aria-labelledby="archive-title">
+            <h2 id="archive-title">Earlier editions</h2>
+            <p>
+              These acknowledgments accompany earlier versions of the website. We keep their notices available
+              for people revisiting those builds.
+            </p>
+            <h3>Anime.js</h3>
+            <p>Earlier motion sequences used Julian Garnier’s Anime.js library.</p>
+            <details data-notice="anime">
+              <summary>Anime.js · MIT</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>Cormorant Garamond</h3>
+            <p>The Cormorant Project Authors created the serif family used in earlier layouts.</p>
+            <details data-notice="cormorant">
+              <summary>Cormorant Garamond · SIL Open Font License 1.1</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+            <h3>Manrope</h3>
+            <p>Earlier editions also used the sans serif family by the Manrope Project Authors.</p>
+            <details data-notice="manrope">
+              <summary>Manrope · SIL Open Font License 1.1</summary>
+              <pre><a href="./third-party.txt">Read the complete notices as plain text</a></pre>
+            </details>
+          </section>
+          <section class="closing" aria-labelledby="notice-title">
+            <h2 id="notice-title">Attribution corrections</h2>
+            <p>
+              If a credit is missing or incorrect, send us the name of the work, the page where it appears and
+              a link to its source.
+            </p>
+            <a class="link" href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <a href="./garden.html">Live demo</a>
+      <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+      <a href="./third-party.txt">Plain text notices</a>
+      <a href="#main" class="top-link" aria-label="Back to top"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+      ></a>
+    </footer>
+    <script type="module" src="./src/bench.ts"></script>
+    <script type="module" src="./src/credits.ts"></script>
+  </body>
+</html>
