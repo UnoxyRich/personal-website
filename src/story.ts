@@ -15,7 +15,7 @@ export const chapters = [
   { id: 'light', length: 1.1, read: 0.7 },
   { id: 'pixels', length: 1.35, read: 0.5 },
   { id: 'proof', length: 0.9, read: 0.45 },
-  { id: 'labs', length: 1.4, read: 0.45 },
+  { id: 'research', length: 1.4, read: 0.45 },
   { id: 'play', length: 1.85, read: 0.8 },
 ] as const
 // Where each chapter says the most in one still picture, for readers who prefer less motion.

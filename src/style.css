@@ -447,12 +447,12 @@ html:not(.live) .words {
 }
 /* The longest text does not fit small or short screens at once, so there it scrolls by. */
 @media (max-aspect-ratio: 9/10), (max-width: 48rem), (max-height: 45rem) {
-  .live #labs {
+  .live #research {
     height: auto;
     min-height: calc(var(--length) * 100svh);
     padding-bottom: 24svh;
   }
-  .live #labs .words {
+  .live #research .words {
     position: relative;
     top: 0;
     bottom: auto;
@@ -460,7 +460,7 @@ html:not(.live) .words {
     padding-top: 46svh;
     isolation: isolate;
   }
-  .live #labs .words::before {
+  .live #research .words::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -469,7 +469,7 @@ html:not(.live) .words {
   }
 }
 @media (max-aspect-ratio: 9/10), (max-width: 48rem) {
-  .live #labs .words {
+  .live #research .words {
     left: 0;
     right: 0;
     margin-inline: var(--edge);
@@ -482,7 +482,7 @@ html:not(.live) .words {
   body {
     font-size: 1rem;
   }
-  .live #labs .words {
+  .live #research .words {
     margin-left: auto;
     margin-right: var(--edge);
     right: 0;
@@ -495,7 +495,7 @@ header {
   text-shadow: 0 1px 5px var(--night);
 }
 html:not(.live) header,
-body:has(#labs.on) header {
+body:has(#research.on) header {
   background: linear-gradient(rgb(4 7 13 / 0.98) 42%, rgb(4 7 13 / 0.8) 78%, transparent);
 }
 .live #top .words,
@@ -586,7 +586,7 @@ body:has(#labs.on) header {
   .live .words:not(.centre) {
     font-size: 0.9375rem;
   }
-  .live #labs .words {
+  .live #research .words {
     width: min(30rem, 65vw);
     margin-left: auto;
     margin-right: var(--edge);

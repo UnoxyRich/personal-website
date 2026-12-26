@@ -6,7 +6,7 @@ type Results = { rows: Row[] }
 const figure = document.querySelector<HTMLElement>('#camera')!
 const frame = figure.querySelector<HTMLElement>('.frames')!
 const caption = figure.querySelector('figcaption')!
-const direction = (cm: number) => cm === 0 ? 'Centre' : Math.abs(cm) + (cm < 0 ? ' cm left' : ' cm right')
+const direction = (cm: number) => cm === 0 ? 'Center' : Math.abs(cm) + (cm < 0 ? ' cm left' : ' cm right')
 const signed = (cm: number) => cm > 0 ? '+' + cm : String(cm).replace('-', '−')
 
 function table(rows: Row[]) {
@@ -103,7 +103,7 @@ function enhance({ rows }: Results) {
       metric.textContent = web.mae.toFixed(2)
       value.replaceChildren(direction(xCm), metric, 'Mean RGB error out of 255')
       caption.textContent = difference
-        ? 'Brighter colours show larger differences. We multiplied the absolute channel errors by four.'
+        ? 'Brighter colors show larger differences. We multiplied the absolute channel errors by four.'
         : 'Blender Cycles on the left and WebGL on the right. Both images use the same camera position.'
       hint.textContent = difference
         ? 'Select a bar to inspect the error at another position.'
@@ -155,5 +155,5 @@ fetch('./data/sweep.json')
   .then(response => response.ok ? response.json() : Promise.reject(response.status))
   .then(enhance)
   .catch(() => {
-    caption.textContent = 'The interactive data is unavailable. The two stills show the camera 10 cm right of centre.'
+    caption.textContent = 'The interactive data is unavailable. The two stills show the camera 10 cm right of center.'
   })

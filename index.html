@@ -5,26 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#04070d" />
     <meta name="color-scheme" content="dark" />
-    <title>UnoxyRich: AI optimization for 3D games</title>
+    <title>UnoxyRich | AI optimization for 3D creation and rendering</title>
     <meta
       name="description"
-      content="Explore our AI-assisted rendering experiments in a Blender garden. Compare the original with a live 3D scene, then see where the match breaks as you move."
+      content="We’re building an open-source AI platform to speed up modeling, simulation and rendering in Blender, Unity and Unreal Engine."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
-    <meta property="og:title" content="UnoxyRich: AI optimization for 3D games" />
+    <meta property="og:title" content="UnoxyRich | AI optimization for 3D creation and rendering" />
     <meta
       property="og:description"
-      content="We cut the geometry in one view by 96%. Move the camera to see why a whole game is harder."
+      content="Faster viewports, shorter renders and smoother games on the hardware artists and players already own."
     />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/" />
-    <meta property="og:image" content="https://unoxyrich.ccwu.cc/share.jpg" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/platform.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <a class="skip" href="#labs">Skip to what we need from AI labs</a>
+    <a class="skip" href="#research">Skip to our research</a>
     <div id="stage" aria-hidden="true"></div>
     <div id="labels" aria-hidden="true"></div>
 
@@ -38,10 +38,11 @@
         <span>UnoxyRich</span>
       </a>
       <nav aria-label="Main">
-        <a href="#waste">How it works</a>
+        <a href="./platform.html">The platform</a>
+        <a href="#waste">Live demo</a>
         <a href="#proof">Results</a>
         <a href="#play">Our goal</a>
-        <a href="#labs">For AI labs</a>
+        <a href="#research">Research</a>
       </nav>
     </header>
 
@@ -50,11 +51,11 @@
         <h1>UnoxyRich</h1>
         <div class="words centre">
           <p class="lead">
-            We’re developing open-source AI tools for smoother 3D games on the hardware players already own.
+            We’re building an open-source AI platform for faster 3D work in Blender, Unity and Unreal Engine.
           </p>
           <p class="actions">
-            <a class="button" href="#waste">See how it works</a>
-            <a class="link" href="#labs">For AI labs</a>
+            <a class="button" href="./platform.html">Explore the platform</a>
+            <a class="link" href="#waste">Live demo</a>
           </p>
         </div>
       </section>
@@ -63,8 +64,8 @@
         <div class="words low">
           <h2>98 of every 100 triangles are out of sight</h2>
           <p>
-            From this seat, just 1.8% of the garden’s 15.9 million triangles cover a pixel at 1920 × 1294.
-            A small shift of the camera reveals more.
+            This garden is one of our rendering tests. From this seat, just 1.8% of its 15.9 million triangles
+            cover a pixel at 1920 × 1294. Shift the camera and more appear.
           </p>
         </div>
       </section>
@@ -73,7 +74,7 @@
         <div class="words low">
           <h2>One picture for a distant hillside</h2>
           <p>
-            The hillside holds two thirds of the triangles. From 131 metres away, the player sees only a soft outline
+            The hillside holds two thirds of the triangles. From 131 meters away, the player sees only a soft outline
             through the leaves. We replace its trees with a single image.
           </p>
         </div>
@@ -126,39 +127,39 @@
           <h2>96% fewer triangles from this seat</h2>
           <p>
             <span class="interactive">Drag to compare.</span> The browser draws a lighter scene using the original
-            Blender render for colour and light. <a class="link" href="./method.html#motion">See the camera test</a>
+            Blender render for color and light. <a class="link" href="./method.html#motion">See the camera test</a>
           </p>
         </div>
       </section>
 
-      <section id="labs" class="chapter" tabindex="-1">
+      <section id="research" class="chapter" tabindex="-1">
         <div class="words side">
-          <h2>What changes when the player moves?</h2>
+          <h2>Where does the time go?</h2>
           <p>
-            A branch hidden by the window can appear in the water. Shift the camera and the same branch may fill the
-            frame. We want to test whether an AI agent can spot that risk before it cuts geometry.
+            A game can run faster after an artist bakes the lighting. But every time the sun moves, the artist
+            has to wait for another bake. We want to measure both costs.
           </p>
           <ul>
-            <li><b>Make a change.</b> Simplify a mesh or rewrite a shader to save time on the GPU.</li>
-            <li><b>Look for damage.</b> Replay unseen camera paths and check for flicker, missing reflections and sudden jumps in detail.</li>
-            <li><b>Keep the evidence.</b> Record the edits, timings and frames that explain each failure.</li>
+            <li><b>In the editor.</b> How soon can the artist see the result of an edit?</li>
+            <li><b>In the renderer.</b> Which meshes, materials and lights take the most time?</li>
+            <li><b>In the game.</b> Do the slowest frames improve as the player moves?</li>
           </ul>
           <p>
-            Our nine Blender scenes contain 467 million triangles. We’re looking for an AI lab to run this test with us.
+            Our research connects these questions across Blender, Unity and Unreal Engine.
           </p>
           <p class="actions">
-            <a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a>
-            <a class="link" href="./method.html">How we measured</a>
+            <a class="button" href="./platform.html#evaluation">How we test</a>
+            <a class="link" href="./method.html">Rendering results</a>
           </p>
         </div>
       </section>
 
       <section id="play" class="chapter" tabindex="-1">
         <div class="words centre">
-          <h2>Smoother games on the same hardware</h2>
+          <h2>Shorter renders. Smoother games.</h2>
           <p class="lead">
-            We plan to release our methods as open source so any studio can use them for free. Our goal is to help
-            more people play the games they love. We’re doing this without a profit motive.
+            We want artists to spend less time waiting and more people to play on the hardware they own.
+            Our goal is to release our tools as open source, free for every studio to use.
           </p>
           <p class="status">
             UnoxyRich is in early development. <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
@@ -167,7 +168,7 @@
         <footer>
           <span>All <span id="sky">668</span> lanterns use fewer triangles than eight original lanterns.</span>
           <a href="./method.html">How we measured</a>
-          <a href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a>
+          <a href="mailto:contact@unoxyrich.ccwu.cc">Contact us</a>
           <a href="./third-party.txt">Open source we use</a>
         </footer>
       </section>

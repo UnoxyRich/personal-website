@@ -30,36 +30,37 @@
         <span>UnoxyRich</span>
       </a>
       <nav aria-label="Main">
-        <a href="./#waste">How it works</a>
+        <a href="./platform.html">The platform</a>
+        <a href="./#waste">Live demo</a>
         <a href="./#proof">Results</a>
         <a href="./#play">Our goal</a>
-        <a href="./#labs">For AI labs</a>
+        <a href="./#research">Research</a>
       </nav>
     </header>
 
     <main>
       <h1>How we measured</h1>
       <p>
-        We cut the triangle count in one view of our garden by 96%. Then we moved the camera and saw
-        a second window frame over the trees.
+        In one test of our 3D optimization methods, we cut the triangle count in a garden view by 96%.
+        Then we moved the camera and saw a second window frame over the trees.
       </p>
 
       <section id="motion" aria-labelledby="camera-heading">
         <div class="intro">
           <h2 id="camera-heading">A shift of just 10 cm</h2>
           <p>
-            Even after our fix, mean RGB error rose from <b>3.20</b> at the centre to <b>4.48</b> out of 255,
+            Even after our fix, mean RGB error rose from <b>3.20</b> at the center to <b>4.48</b> out of 255,
             averaging the views 10 cm left and right. Watch the leaves beside the window frame.
           </p>
         </div>
         <figure id="camera" aria-labelledby="camera-heading">
           <div class="frames">
             <img class="reference" src="./method/camera/cycles-10.avif" width="1068" height="720"
-              alt="A Blender render of red maples, a hanging lantern and its reflection, 10 cm right of centre." />
+              alt="A Blender render of red maples, a hanging lantern and its reflection, 10 cm right of center." />
             <img class="browser" src="./method/camera/web-10.avif" width="1068" height="720"
-              alt="The same garden rendered in WebGL, 10 cm right of centre." />
+              alt="The same garden rendered in WebGL, 10 cm right of center." />
           </div>
-          <figcaption>Blender Cycles and WebGL at the same camera position, 10 cm right of centre.</figcaption>
+          <figcaption>Blender Cycles and WebGL at the same camera position, 10 cm right of center.</figcaption>
         </figure>
         <p class="note">
           These are still frames. The error measures pixel differences. It cannot tell us whether players will notice
@@ -74,8 +75,8 @@
           </p>
           <p>
             We measured the absolute difference across all red, green and blue channels before compressing the
-            previews. Lower error is better. A second Cycles render at the centre with another random seed differed
-            by 1.73 levels. The flat control always shows the centre Cycles frame.
+            previews. Lower error is better. A second Cycles render at the center with another random seed differed
+            by 1.73 levels. The flat control always shows the center Cycles frame.
           </p>
           <div id="measurements"></div>
           <p class="downloads">
@@ -87,7 +88,7 @@
         <div class="experiment" id="validation">
           <h2>Did the fix work on new views?</h2>
           <p>
-            Our shader filled gaps between moving leaves with colours from the original view. When the camera
+            Our shader filled gaps between moving leaves with colors from the original view. When the camera
             moved, it sometimes painted the window frame onto the trees. We made the correction fade out as the
             camera moved and skipped a glow effect where Blender had already supplied it.
           </p>
@@ -124,7 +125,7 @@
       </section>
 
       <figure>
-        <img loading="lazy" src="./method/outside.avif" width="1600" height="900" alt="The scene from outside. The part the player sees is in colour. The room, roofs and trees they cannot see are grey." />
+        <img loading="lazy" src="./method/outside.avif" width="1600" height="900" alt="The scene from outside. The part the player sees is in color. The room, roofs and trees they cannot see are gray." />
         <figcaption>The scene from outside. Colour marks what the player sees from the seat in the room.</figcaption>
       </figure>
 
@@ -135,7 +136,7 @@
       </p>
       <p>
         We project the original Blender render from the player’s seat onto the lighter geometry. Four other renders
-        fill gaps behind objects and in the reflection. This saves lighting work, but the stored colours can land
+        fill gaps behind objects and in the reflection. This saves lighting work, but the stored colors can land
         on the wrong surfaces when the camera moves.
       </p>
 
@@ -228,13 +229,13 @@
       <h2>What does not work yet</h2>
       <ul>
         <li><b>One scene.</b> We used nine views for development and eight more to check the fix. We still need to test other scenes.</li>
-        <li><b>The hillside is a picture.</b> That only works because it is 131 metres away and nobody can walk there.</li>
+        <li><b>The hillside is a picture.</b> That only works because it is 131 meters away and nobody can walk there.</li>
         <li><b>The network knows one scene.</b> We have not tested it on another.</li>
         <li><b>The faster settings fit one frame.</b> Other scenes need their own search.</li>
         <li><b>Engine tests.</b> We imported one lantern into Unity and Unreal Engine. The full scene runs only in WebGL.</li>
       </ul>
 
-      <h2>What we want to test next</h2>
+      <h2>Where this fits in the platform</h2>
       <p>
         Can an AI agent find a slow frame, change the mesh or shader responsible, then catch the damage that
         appears after the player turns? We want to compare its edits with standard engine settings on camera paths
@@ -243,10 +244,11 @@
       </p>
       <p>
         We built nine Blender scenes with 467,255,694 triangles, 22,333 objects and 442 lights in total.
-        UnoxyRich is in early development. We plan to share the methods as open source so studios can help
-        players keep using the hardware they own.
+        UnoxyRich is in early development. The garden is one WebGL test of the wider
+        <a class="link" href="./platform.html">open-source platform we’re building</a>
+        for Blender, Unity and Unreal Engine.
       </p>
-      <p class="actions"><a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a><a class="link" href="./#proof">Try the live comparison</a></p>
+      <p class="actions"><a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Contact us</a><a class="link" href="./#proof">Try the live comparison</a></p>
     </main>
 
     <footer>

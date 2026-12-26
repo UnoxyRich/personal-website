@@ -10,7 +10,7 @@ const windows: Record<string, [number, number]> = {
   light: [5.12, 5.84],
   pixels: [6.12, 6.9],
   proof: [7.06, 7.92],
-  labs: [8.18, 8.98],
+  research: [8.18, 8.98],
   play: [9.3, 11],
 }
 

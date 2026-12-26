@@ -85,6 +85,9 @@ async function start() {
   })
 
   // Long jumps dip to dark so the camera does not race through every chapter.
+  // Resolve old bookmarks without advertising a retired section in navigation.
+  const chapterHash = () => location.hash === '#labs' ? 'research' : location.hash.slice(1) as keyof typeof at
+  if (location.hash === '#labs') history.replaceState(null, '', '#research')
   let pendingJump = 0
   function go(index: number) {
     clearTimeout(pendingJump)
@@ -116,7 +119,7 @@ async function start() {
     go(at[id])
   })
   addEventListener('popstate', () => {
-    const id = location.hash.slice(1) as keyof typeof at
+    const id = chapterHash()
     go(Object.hasOwn(at, id) ? at[id] : 0)
   })
 
@@ -209,9 +212,9 @@ async function start() {
     compare.update(view.split, seconds)
     count(t)
     root.classList.toggle('at-top', t < 0.3)
-    $('nav').querySelectorAll('a').forEach((a) => {
+    $('nav').querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => {
       const i = at[a.hash.slice(1) as keyof typeof at]
-      const here = i === at.waste ? t > 0.9 && t < 6.98 : i === at.proof ? t >= 6.98 && t < 8.05 : i === at.labs ? t >= 8.05 && t < 9.2 : t >= 9.2
+      const here = i === at.waste ? t > 0.9 && t < 6.98 : i === at.proof ? t >= 6.98 && t < 8.05 : i === at.research ? t >= 8.05 && t < 9.2 : t >= 9.2
       if (here !== a.hasAttribute('aria-current')) {
         if (here) a.setAttribute('aria-current', 'true')
         else a.removeAttribute('aria-current')
@@ -221,8 +224,8 @@ async function start() {
   measure()
   await document.fonts.ready
   measure()
-  if (Object.hasOwn(at, location.hash.slice(1))) {
-    scrollTo({ top: scroll.offset(at[location.hash.slice(1) as keyof typeof at]), behavior: 'instant' })
+  if (Object.hasOwn(at, chapterHash())) {
+    scrollTo({ top: scroll.offset(at[chapterHash()]), behavior: 'instant' })
     t = scroll.time
     follow.jump(scroll.y)
   }

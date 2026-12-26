@@ -1,6 +1,8 @@
 # UnoxyRich
 
-UnoxyRich is testing how AI can make 3D games run more smoothly on the hardware players already own. We want studios to be able to check what each optimization costs in image quality. Our goal is to release these methods as open source so any studio can use them for free. The project is in early development. Reach us at contact@unoxyrich.ccwu.cc.
+UnoxyRich is building an open-source AI platform for more efficient 3D creation, simulation, offline rendering and real-time graphics. The plan spans Blender add-ons, Unity packages, Unreal Engine plugins and source-level changes where possible. We want artists and players to do more on the hardware they own. The platform is in early development. Reach us at contact@unoxyrich.ccwu.cc.
+
+The platform page (`platform.html`) describes planned integrations and how we propose to evaluate them. Measured results belong on `method.html`.
 
 This repository holds the website and every tool behind its numbers. The page is one continuous shot through Kōyō 03, a scene we made in Blender, drawn live in the browser with WebGL 2.
 

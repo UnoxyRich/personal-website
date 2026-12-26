@@ -60,14 +60,27 @@ test('the lantern sky really is cheaper than eight originals', () => {
 })
 
 test('no page uses long dashes', () => {
-  for (const file of ['index.html', 'method.html', 'src/ui/labels.ts', 'src/ui/compare.ts']) assert.doesNotMatch(readFileSync(file, 'utf8'), /[\u2013\u2014]/)
+  for (const file of ['index.html', 'method.html', 'platform.html', 'src/ui/labels.ts', 'src/ui/compare.ts']) assert.doesNotMatch(readFileSync(file, 'utf8'), /[\u2013\u2014]/)
 })
 
 test('the pages offer one contact address, no code download, and say it is early', () => {
-  for (const file of ['index.html', 'method.html']) {
+  for (const file of ['index.html', 'method.html', 'platform.html']) {
     const page = readFileSync(file, 'utf8')
     assert.doesNotMatch(page, /github\.com|Get the code/i)
     for (const [, address] of page.matchAll(/mailto:([^"]+)/g)) assert.equal(address, 'contact@unoxyrich.ccwu.cc')
     assert.match(page, /in early development/)
   }
+})
+
+test('the platform distinguishes planned integrations from released software', () => {
+  const site = text('platform.html')
+  for (const term of ['Blender', 'Unity', 'Unreal Engine', 'source forks', 'simulation', 'open-source']) {
+    assert.ok(site.includes(term), term)
+  }
+  assert.match(site, /Planned integrations/)
+  assert.match(site, /What we measure/)
+  assert.match(site, /No plugin release is available yet/)
+  const pages = ['index.html', 'method.html', 'platform.html'].map(text)
+  assert.ok(pages.every(page => page.includes('Research')))
+  for (const page of pages) assert.doesNotMatch(page, /25% (lower|less)|for AI labs/i)
 })

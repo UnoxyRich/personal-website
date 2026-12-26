@@ -63,8 +63,8 @@ export class Labels {
       { from: 5.76, to: 5.9, title: 'Lantern and room', detail: '18 lights', point: fixed(0.09, 0.02, 0), wide: [0.12, 0.1], tall: [-0.1, 0.2], side: 'right' },
       { from: 6.42, to: 6.8, title: 'Drawn', spot: (s) => s.pixel(8, 8), wide: [0.09, -0.06], tall: [0.05, -0.09], side: 'right' },
       { from: 6.66, to: 6.8, title: 'Filled in by AI', when: (s) => s.learned, spot: (s) => s.pixel(9, -5), wide: [0.09, 0.07], tall: [-0.1, 0.12], side: 'right' },
-      { from: 8.3, to: 8.96, title: 'Needed right now', point: (o, s) => o.copy(s.watcher).lerp(s.watcherAim, 0.55), wide: [0.02, -0.24], tall: null, side: 'right' },
-      { from: 8.26, to: 8.96, title: 'The player', point: (o, s) => o.copy(s.watcher), wide: [0.04, 0.16], tall: null, side: 'right' },
+      { from: 8.3, to: 8.96, title: 'Needed right now', point: (o, s) => o.copy(s.watcher).lerp(s.watcherAim, 0.55), wide: [-0.08, -0.24], tall: null, side: 'left' },
+      { from: 8.26, to: 8.96, title: 'The player', point: (o, s) => o.copy(s.watcher), wide: [-0.08, 0.16], tall: null, side: 'left' },
     ]
     const piece = (name: string) => {
       const node = document.createElement('i')

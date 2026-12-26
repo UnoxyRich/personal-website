@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#04070d" />
+    <meta name="color-scheme" content="dark" />
+    <title>UnoxyRich | The 3D optimization platform</title>
+    <meta name="description" content="Our plan for an open-source AI platform that speeds up modeling, simulation, offline rendering and real-time graphics across Blender, Unity and Unreal Engine." />
+    <meta property="og:title" content="UnoxyRich | Faster 3D from source to screen" />
+    <meta property="og:description" content="How we plan to connect Blender add-ons, Unity packages and Unreal Engine plugins to one optimization system." />
+    <meta property="og:url" content="https://unoxyrich.ccwu.cc/platform.html" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/platform.jpg" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/platform.css" />
+  </head>
+  <body>
+    <a class="skip" href="#integrations">Skip to planned integrations</a>
+    <header>
+      <a class="brand" href="./" aria-label="UnoxyRich, home">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"/>
+        </svg>
+        <span>UnoxyRich</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="./platform.html" aria-current="page">The platform</a>
+        <a href="./#waste">Live demo</a>
+        <a href="./method.html">Rendering tests</a>
+        <a href="#evaluation">Research</a>
+      </nav>
+    </header>
+    <main>
+      <section class="opening" aria-labelledby="title">
+        <div class="words">
+          <p class="kicker">Our platform is in early development</p>
+          <h1 id="title">Faster 3D, from source to screen.</h1>
+          <p class="lead">
+            We’re building an open-source AI platform to make modeling, simulation and rendering faster
+            in Blender, Unity and Unreal Engine.
+          </p>
+          <div class="actions">
+            <a class="button" href="#integrations">Explore the plan</a>
+            <a class="link" href="#evaluation">How we test</a>
+          </div>
+        </div>
+        <figure id="sculpture">
+          <img class="fallback" src="./mark.svg" alt="" width="40" height="40" />
+          <canvas aria-hidden="true"></canvas>
+          <figcaption hidden>
+            <label><span>Mesh</span><input type="range" min="0" max="100" value="53" aria-label="Amount of shading on the 3D sculpture" /><span>Shaded</span></label>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="chapter" id="integrations" aria-labelledby="tools">
+        <div class="headline">
+          <p class="kicker">Planned integrations</p>
+          <h2 id="tools">One asset, many costs</h2>
+        </div>
+        <p class="context">
+          A lighting bake can save milliseconds in a game and add hours to every art revision. We want a model
+          to follow an asset across tools, measure both costs and ask which one matters to the team.
+        </p>
+        <div class="tracks">
+          <article>
+            <h3>Blender</h3>
+            <p class="format">Add-ons and renderer forks</p>
+            <p>Trace slow viewport updates to a modifier, material or simulation. Test changes against the artist’s
+              source file and check the final Cycles render before keeping an edit.</p>
+          </article>
+          <article>
+            <h3>Unity</h3>
+            <p class="format">Editor and render pipeline packages</p>
+            <p>Connect an imported asset to the frames that use it. Compare mesh detail, texture streaming and
+              shader variants on the devices players use.</p>
+          </article>
+          <article>
+            <h3>Unreal Engine</h3>
+            <p class="format">Plugins and engine forks</p>
+            <p>Follow a GPU spike back to a material, lighting pass or engine function. Build a candidate patch
+              and replay the same sequence to see what changed.</p>
+          </article>
+        </div>
+        <p class="footnote">
+          We plan to maintain source forks where we can change the underlying code. The integrations above are
+          development plans. No plugin release is available yet.
+        </p>
+      </section>
+
+      <section class="chapter" id="evaluation" aria-labelledby="research">
+        <div class="headline">
+          <p class="kicker">Research</p>
+          <h2 id="research">How we check an optimization</h2>
+        </div>
+        <p class="context">
+          A frame can look perfect until a light moves. We’re designing a workflow that checks each change
+          on new views and playback sequences before an artist decides whether to keep it.
+        </p>
+        <ol class="steps">
+          <li><h3>Trace the work</h3><p>Connect the performance trace to the asset or code responsible. A slow frame might start with
+            a material an artist changed days earlier.</p></li>
+          <li><h3>Build a patch</h3><p>Have the optimizer apply an edit in a separate copy of the project. Keep the original intact
+            so the team can inspect the difference and undo the patch.</p></li>
+          <li><h3>Challenge the result</h3><p>Change the light, move the camera and replay the simulation. Save the shortest sequence
+            that reveals a missing reflection, a flickering edge or a change in motion.</p></li>
+        </ol>
+        <div id="criteria" aria-label="Performance and quality checks">
+          <h3>What we measure</h3>
+          <p>For a fair comparison, run the same workload on the same hardware at a fixed resolution.</p>
+          <dl>
+            <div><dt>Interactive work</dt><dd>Time from an edit to the next preview, slow frames during playback
+              and peak memory use on the target device.</dd></div>
+            <div><dt>Offline rendering</dt><dd>Total time for a frame or sequence, including preparation and
+              baking, plus the cost of rendering it again after a change.</dd></div>
+          </dl>
+          <p>Artists set the quality bar. They compare the results without knowing which version is faster,
+            checking the details that matter to the shot.</p>
+        </div>
+      </section>
+
+      <section class="chapter closer" aria-labelledby="open">
+        <div class="headline">
+          <p class="kicker">Open source</p>
+          <h2 id="open">Tools every studio can use</h2>
+        </div>
+        <div>
+          <p>We want to release our tools and evaluation methods so artists and developers can reproduce improvements
+            on the hardware they own. Our aim is to make 3D work more accessible, without a profit motive.</p>
+          <p>If your team spends more time waiting for a render than editing the scene, we’d like to hear where
+            the slowdown happens.</p>
+          <div class="actions"><a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Contact us</a><a class="link" href="./method.html">See current tests</a></div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="./">UnoxyRich</a>
+      <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+      <a href="./third-party.txt">Open source we use</a>
+    </footer>
+    <script type="module" src="./src/sculpture.ts"></script>
+  </body>
+</html>

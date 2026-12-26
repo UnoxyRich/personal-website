@@ -61,7 +61,7 @@ const offscreen = (page) =>
     }
     return bad
   })
-const ids = ['top', 'waste', 'hidden', 'shape', 'tests', 'light', 'pixels', 'proof', 'labs', 'play']
+const ids = ['top', 'waste', 'hidden', 'shape', 'tests', 'light', 'pixels', 'proof', 'research', 'play']
 
 for (const [name, width, height] of [['laptop', 1440, 900], ['short laptop', 1280, 640], ['desktop', 1920, 1080], ['tablet', 820, 1180], ['phone', 390, 844], ['small phone', 360, 640]])
   await check(`every chapter fits a ${name}`, async (page, problems) => {
@@ -119,12 +119,19 @@ await check('the page ends on our goal, with its text and contact in view', asyn
 
 await check('header links open their chapter and focus follows', async (page) => {
   await open(page)
-  await page.getByRole('link', { name: 'For AI labs' }).first().click()
-  await page.waitForFunction(() => document.getElementById('labs').classList.contains('on'))
-  await page.getByRole('link', { name: 'Work with us' }).first().waitFor()
-  assert.match(page.url(), /#labs$/)
+  await page.getByRole('navigation').getByRole('link', { name: 'Research', exact: true }).click()
+  await page.waitForFunction(() => document.getElementById('research').classList.contains('on'))
+  await page.getByRole('link', { name: 'How we test', exact: true }).waitFor()
+  assert.match(page.url(), /#research$/)
   await page.goBack()
   await page.waitForFunction(() => document.getElementById('top').classList.contains('on'))
+})
+
+await check('old bookmarks lead to the research section', async page => {
+  await open(page, '#labs')
+  await page.waitForSelector('#research.on')
+  assert.match(page.url(), /#research$/)
+  assert.equal(await page.locator('header [aria-current]').innerText(), 'Research')
 })
 
 await check('less motion shows still pictures', async (page) => {
@@ -136,8 +143,8 @@ await check('less motion shows still pictures', async (page) => {
   await page.waitForTimeout(900)
   // Film grain is off when nothing moves, so the two pictures are identical.
   assert.ok(gap(a, await shot(page, clip)) < 0.05)
-  await page.evaluate(() => document.getElementById('labs').scrollIntoView({ behavior: 'instant' }))
-  await page.waitForFunction(() => document.getElementById('labs').classList.contains('on'))
+  await page.evaluate(() => document.getElementById('research').scrollIntoView({ behavior: 'instant' }))
+  await page.waitForFunction(() => document.getElementById('research').classList.contains('on'))
 }, { reducedMotion: 'reduce' })
 
 const readable = async (page) => {
@@ -170,20 +177,20 @@ await check('a failed network download after startup restores the static page', 
   await page.waitForFunction(() => !document.documentElement.classList.contains('live'))
   await readable(page)
   assert.ok(await page.locator('#stage').isHidden())
-  assert.equal(await page.locator('#labs h2 .word > span').first().evaluate(el => getComputedStyle(el).transform), 'none')
-  await page.locator('header a[href="#labs"]').click()
-  await page.waitForFunction(() => document.querySelector('#labs h2').getBoundingClientRect().top < innerHeight)
+  assert.equal(await page.locator('#research h2 .word > span').first().evaluate(el => getComputedStyle(el).transform), 'none')
+  await page.locator('header a[href="#research"]').click()
+  await page.waitForFunction(() => document.querySelector('#research h2').getBoundingClientRect().top < innerHeight)
 })
 
-await check('a phone jumps to the proposal heading with room for the header', async page => {
+await check('a phone jumps to the research heading with room for the header', async page => {
   await open(page)
-  await page.locator('header a[href="#labs"]').click()
-  await page.waitForSelector('#labs.on')
-  await page.waitForFunction(() => document.activeElement?.id === 'labs')
-  const heading = await page.locator('#labs h2').boundingBox()
+  await page.locator('header a[href="#research"]').click()
+  await page.waitForSelector('#research.on')
+  await page.waitForFunction(() => document.activeElement?.id === 'research')
+  const heading = await page.locator('#research h2').boundingBox()
   const header = await page.locator('header').boundingBox()
   assert.ok(heading.y > header.y + header.height && heading.y < 300, JSON.stringify(heading))
-  assert.ok(await page.locator('#labs .actions a[href^="mailto:"]').isVisible())
+  assert.ok(await page.locator('#research .actions a[href="./platform.html#evaluation"]').isVisible())
 }, { viewport: { width: 390, height: 844 }, hasTouch: true })
 
 await check('on phones the comparison stops before its caption and works from the keyboard', async page => {
@@ -253,7 +260,7 @@ await check('a missing camera pair retains the previously loaded view', async pa
   assert.ok(await page.locator('.positions input[value="10"]').isChecked())
   assert.match(await page.locator('img.web').getAttribute('src'), /web-10\.avif$/)
   await page.locator('.positions input[value="0"]').click()
-  await page.waitForFunction(() => document.querySelector('#camera output').textContent.includes('Centre'))
+  await page.waitForFunction(() => document.querySelector('#camera output').textContent.includes('Center'))
 })
 
 for (const failed of [true, false])
@@ -267,6 +274,43 @@ for (const failed of [true, false])
     assert.ok(a.width > 100 && b.x >= a.x + a.width)
     assert.ok(await page.locator('#validation h2').isVisible())
   }, { javaScriptEnabled: failed, viewport: { width: 360, height: 640 } })
+
+for (const width of [1440, 390, 320])
+  await check('the platform explains all integrations at ' + width, async (page, problems) => {
+    await page.goto(url + 'platform.html')
+    const line = page.getByRole('slider')
+    await line.waitFor()
+    const bounds = await page.locator('#sculpture canvas').boundingBox()
+    assert.ok(bounds.width > 250 && bounds.height > 180)
+    await line.press('Home')
+    await page.waitForFunction(() => document.querySelector('#sculpture input').getAttribute('aria-valuetext') === '0% shaded')
+    const canvas = page.locator('#sculpture canvas')
+    const wire = PNG.sync.read(await canvas.screenshot())
+    await line.press('End')
+    await page.waitForFunction(() => document.querySelector('#sculpture input').getAttribute('aria-valuetext') === '100% shaded')
+    assert.ok(gap(wire, PNG.sync.read(await canvas.screenshot())) > 8)
+    await page.getByRole('link', { name: 'Explore the plan' }).click()
+    assert.match(page.url(), /#integrations$/)
+    assert.deepEqual(await page.locator('article h3').allTextContents(), ['Blender', 'Unity', 'Unreal Engine'])
+    await page.getByRole('link', { name: 'How we test' }).click()
+    assert.match(page.url(), /#evaluation$/)
+    assert.equal(await page.locator('#criteria dd').count(), 2)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    const links = await page.evaluate(() => [...document.querySelectorAll('a[href^="./"]')].map(a => a.href.split('#')[0]))
+    for (const link of new Set(links)) assert.ok((await page.request.get(link)).ok(), link)
+    assert.deepEqual(problems, [])
+  }, { viewport: { width, height: 844 }, reducedMotion: 'reduce' })
+
+await check('the company vision and platform still work without JavaScript', async page => {
+  await page.goto(url)
+  await page.locator('#top .button').click()
+  await page.waitForURL('**/platform.html')
+  assert.ok(await page.locator('#sculpture .fallback').isVisible())
+  assert.ok(await page.getByRole('slider').isHidden())
+  await page.getByRole('link', { name: 'How we test' }).click()
+  assert.match(page.url(), /#evaluation$/)
+  assert.ok(await page.getByRole('heading', { name: 'What we measure' }).isVisible())
+}, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
 
 for (const [ok, name] of results) console.log(ok ? '✔' : '✖', name)
 await browser.close()

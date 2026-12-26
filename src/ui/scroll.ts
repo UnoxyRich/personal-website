@@ -33,7 +33,7 @@ export class Scroll {
     const top = this.tops[index]
     const words = this.sections[index].querySelector<HTMLElement>('.words')!
     if (getComputedStyle(words).position === 'relative') {
-      // The lab proposal scrolls normally on small screens. Land where its
+      // The research section scrolls normally on small screens. Land where its
       // heading can be read, even after text wraps or the phone rotates.
       const first = words.firstElementChild!.getBoundingClientRect().top + scrollY
       return Math.round(Math.max(top, first - Math.max(88, innerHeight * 0.18)))
