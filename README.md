@@ -2,7 +2,7 @@
 
 UnoxyRich uses AI to optimize 3D rendering, so games run smoother with no loss in quality. We are not doing this to earn money. Our goal is to make the methods open source, so any game studio can use our code and projects. The project is in early development. Contact: contact@unoxyrich.ccwu.cc
 
-This repository holds the website and every tool behind its numbers. The page is one continuous shot through a real Blender scene, Kōyō 03, drawn live in the browser with WebGL 2.
+This repository holds the website and every tool behind its numbers. The page is one continuous shot through Kōyō 03, a scene we made in Blender, drawn live in the browser with WebGL 2.
 
 ## Run it
 

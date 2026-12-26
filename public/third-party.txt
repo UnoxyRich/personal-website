@@ -1,13 +1,13 @@
 Kōyō · Blue Hour and Nightfall
 
-The nine numbered scenes and their lighting use the supplied Blender
-projects and renders. Blue Hour begins in scene 03. The material library
-credits Trident Maple Bark by Charlotte Baglioni and Brown Mud Leaves 01
-by Rob Tuytel, both from Poly Haven under CC0.
+The nine numbered scenes and their lighting were created in Blender by
+UnoxyRich. Blue Hour begins in scene 03. The material library credits
+Trident Maple Bark by Charlotte Baglioni and Brown Mud Leaves 01 by
+Rob Tuytel, both from Poly Haven under CC0.
 https://polyhaven.com/a/trident_maple_bark
 https://polyhaven.com/a/brown_mud_leaves_01
 https://polyhaven.com/license
-The maple venation map comes from the supplied scene 02 material library.
+The maple venation map comes from the scene 02 material library.
 
 Anime.js
 
