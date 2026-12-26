@@ -30,20 +30,29 @@ const gardens = [opening, ...scenes, opening]
 
 function mesh(step: number, aspect: number) {
   const frame = (index: number) => neutralCamera(lantern.view, aspect, scenes[index - 1])
-  return pairMeshes({
+  const start = frame(step),
+    end = frame(step + 1)
+  const result = pairMeshes({
     a: gardens[step],
     b: gardens[step + 1],
-    start: frame(step),
-    end: frame(step + 1),
+    start,
+    end,
     aspect,
     turn: spanOf(step, aspect),
     arc: fieldOfView(aspect),
   })
+  return { ...result, cameras: [start.clip, end.clip] }
 }
 
 // Identity includes both 3D endpoints. Neighbours that merely touch in
 // a still frame and separate during rotation cannot satisfy this check.
-function topology(step: number, faces: Float32Array, leaves: Float32Array, links: Float32Array) {
+function topology(
+  step: number,
+  faces: Float32Array,
+  leaves: Float32Array,
+  links: Float32Array,
+  cameras: number[][],
+) {
   const bytes = Buffer.alloc(24)
   const coords = new Float32Array(bytes.buffer, bytes.byteOffset, 6)
   const point = (data: Float32Array, k: number, step = 10, round = false) => {
@@ -85,6 +94,7 @@ function topology(step: number, faces: Float32Array, leaves: Float32Array, links
     trim.push(key)
   }
   const cross = [0, 1, 2, 10, 11, 12]
+  let limb = 0
   let solid = 0,
     panels = 0
   for (let k = 0; k < faces.length; k += 20) {
@@ -92,7 +102,6 @@ function topology(step: number, faces: Float32Array, leaves: Float32Array, links
     if (faces[k + 9] !== faces[k + 19] || tag < 1 || tag === 5 || tag > 9)
       assert.fail('Unpaired or scattered triangle')
     if (tag === 2 && foot === -1) foot = vertex(point(faces, k))
-    if (tag === 3) join(0, vertex(point(faces, k)))
     if (tag === 6 || tag === 7 || tag === 8) {
       // The millwork clips original bevels at the same beam planes. Allow
       // the precision of the 16-bit input along independently clipped edges.
@@ -112,10 +121,25 @@ function topology(step: number, faces: Float32Array, leaves: Float32Array, links
         if (faces[k - 20 + d + 6] !== faces[k + d + 3] || faces[k - 20 + d + 3] !== faces[k + d + 6])
           assert.fail('Detached panel at ' + k + ' in group ' + tag)
       }
-    if (tag === 1 || tag === 9) {
+    if (tag === 1 || tag === 3 || tag === 9) {
       const a = vertex(point(faces, k)),
         b = vertex(point(faces, k + 3)),
         c = vertex(point(faces, k + 6))
+      // Only an actual root can start a new tree. Every fork in frame
+      // must already share a vertex with a grounded limb in BOTH poses.
+      if (tag === 3 && limb++ % limbFaces === 0 && root(a) !== 0) {
+        for (let side = 0; side < 2; side++) {
+          const m = cameras[side],
+            offset = k + side * 10
+          const x = faces[offset],
+            y = faces[offset + 1],
+            z = faces[offset + 2]
+          const height = m[1] * x + m[5] * y + m[9] * z + m[13]
+          const depth = m[3] * x + m[7] * y + m[11] * z + m[15]
+          assert.ok(depth > 0 && height < -depth, 'Unsupported limb in turn ' + step)
+        }
+        join(0, a)
+      }
       join(a, b)
       join(a, c)
       if (tag === 1) table.push(a)
@@ -150,10 +174,10 @@ function topology(step: number, faces: Float32Array, leaves: Float32Array, links
 test('Every turn keeps connected panels, branches and leaves on desktop and portrait', () => {
   for (const aspect of [1.6, 390 / 844])
     for (let i = 0; i < route.length; i++) {
-      const { faces, branches, links, center } = mesh(i, aspect)
+      const { faces, branches, links, center, cameras } = mesh(i, aspect)
       assert.equal(center.length, 6)
       assert.ok(center.every(Number.isFinite))
-      topology(i, faces, branches, links)
+      topology(i, faces, branches, links, cameras)
       for (const data of [faces, branches]) {
         assert.equal(data.length % 20, 0)
         assert.ok(data.length > 20000)
