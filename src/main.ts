@@ -95,7 +95,7 @@ function go(p: number) {
 }
 
 function step(direction: number) {
-  if (pointer < 0) go(destination(readPosition(), direction))
+  if (pointer < 0) go(destination(readPosition(), direction, length))
 }
 
 function controls() {

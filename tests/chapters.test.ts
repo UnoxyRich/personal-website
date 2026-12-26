@@ -32,6 +32,26 @@ test('Touch starts at the actual offset, stays proportional and can change direc
   }
 })
 
+test('Scaled displays retain every fractional wheel tick and never repeat a keyboard stop', () => {
+  for (const length of [738, 6292 / 9, 420.47]) {
+    for (let i = 1; i < loopEnd; i++) {
+      const anchor = Math.round(i * length)
+      let previous = positionAt(anchor - 2, length)
+      for (let j = -15; j <= 16; j++) {
+        const p = positionAt(anchor + j / 8, length)
+        assert.ok(p > previous)
+        previous = p
+      }
+      for (const scale of [1.1, 1.25, 1.3, 1.75, 2.6]) {
+        const offset = Math.round(scale * anchor) / scale
+        const p = positionAt(offset, length)
+        assert.equal(destination(p, 1, length), i + 1)
+        assert.equal(destination(p, -1, length), i - 1)
+      }
+    }
+  }
+})
+
 test('Only explicit steps select stops and the last turn is reversible all the way to Blue Hour', () => {
   for (let i = 0; i < loopEnd; i++) {
     assert.equal(destination(i, 1), i + 1)
