@@ -50,7 +50,7 @@ void main() {
   vec2 uv = vScreen * .5 + .5;
   vec3 c = uLoupe.z > 1.0005 ? pixels(uLoupe.xy, uLoupe.z) : texture(uFilm, uv).rgb;
   if (gl_FragCoord.x < uSplit) c = texture(uRoom, uv * uPlate.xy + uPlate.zw, -.4).rgb;
-  c += texture(uBloom, uLoupe.z > 1.0005 ? (uLoupe.xy + (gl_FragCoord.xy - uLoupe.xy) / uLoupe.z) / uSize : uv).rgb * uSpill;
+  if (uSpill > 0.) c += texture(uBloom, uLoupe.z > 1.0005 ? (uLoupe.xy + (gl_FragCoord.xy - uLoupe.xy) / uLoupe.z) / uSize : uv).rgb * uSpill;
   // Quiet areas for words: left, right, bottom, top.
   float hush = max(max(uScrim.x * (1. - smoothstep(.06, .56, uv.x)), uScrim.y * smoothstep(.42, .7, uv.x)),
                    max(uScrim.z * (1. - smoothstep(uHush * .55 - .27, uHush, uv.y)), uScrim.w * smoothstep(.55, .98, uv.y)));

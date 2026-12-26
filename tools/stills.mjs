@@ -13,11 +13,21 @@ const browser = await chromium.launch({
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
 })
 async function shoot(name, width, height, density, set) {
-  const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density })).newPage()
+  const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: name === 'seat' ? 'reduce' : 'no-preference' })).newPage()
   await page.goto(url)
   await page.waitForFunction(() => window.ready && stage.learned, null, { timeout: 90000 })
   await page.addStyleTag({ content: 'header,.words,#labels,#meter,#compare,#curtain{display:none!important}' })
   await page.waitForTimeout(1200)
+  if (name === 'seat') {
+    // Both halves must share the exact same wind, grain and water phase.
+    await page.evaluate(() => {
+      debug.t = 7.5
+      stage.still = 1
+      stage.time = 0
+      stage.use(2)
+      stage.resize(innerWidth, innerHeight, devicePixelRatio)
+    })
+  }
   for (const [suffix, script] of set) {
     await page.evaluate(script)
     await page.waitForTimeout(1400)
@@ -30,7 +40,7 @@ await shoot('outside', 1600, 900, 2, [['', 'debug.t = 1.4']])
 // Leaves held still, no vignette, so only the pictures themselves are compared.
 const plain = 'scrim: [0, 0, 0, 0], vignette: 0'
 await shoot('seat', 1424, 960, 2, [
-  ['-original', `stage.still = 1; debug.t = 7.5; debug.over = { split: 1, ${plain} }`],
+  ['-original', `debug.over = { split: 1, ${plain} }`],
   ['-live', `debug.over = { split: -1, ${plain} }`],
 ])
 await browser.close()

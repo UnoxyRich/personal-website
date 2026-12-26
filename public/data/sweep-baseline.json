@@ -1,0 +1,133 @@
+{
+  "width": 1068,
+  "height": 720,
+  "reference": {
+    "scene": "03   /   Blue hour",
+    "blender": "5.3.0",
+    "samples": 320,
+    "threshold": 0.005,
+    "bounces": 7,
+    "denoise": true,
+    "sensorWidth": 36,
+    "lens": 39.7752799987793,
+    "shiftY": -0.0210999995470047,
+    "seed": 0
+  },
+  "browser": {
+    "chrome": "159.0.8154.113",
+    "triangles": 634463,
+    "textures": 2136,
+    "quality": 2
+  },
+  "description": "Horizontal offsets in centimetres from the original camera. Same lens and direction. Mean absolute error in 8-bit RGB levels and PSNR in dB. The flat control reuses the centre Cycles image. Repeat uses a second Cycles seed at the centre.",
+  "repeat": {
+    "mae": 1.7347,
+    "psnr": 36.216
+  },
+  "rows": [
+    {
+      "xCm": -40,
+      "web": {
+        "mae": 5.9648,
+        "psnr": 25.629
+      },
+      "flat": {
+        "mae": 21.3493,
+        "psnr": 16.674
+      }
+    },
+    {
+      "xCm": -20,
+      "web": {
+        "mae": 5.0273,
+        "psnr": 27.794
+      },
+      "flat": {
+        "mae": 17.528,
+        "psnr": 17.615
+      }
+    },
+    {
+      "xCm": -10,
+      "web": {
+        "mae": 4.8592,
+        "psnr": 27.454
+      },
+      "flat": {
+        "mae": 13.72,
+        "psnr": 19.106
+      }
+    },
+    {
+      "xCm": -5,
+      "web": {
+        "mae": 4.501,
+        "psnr": 27.956
+      },
+      "flat": {
+        "mae": 10.5296,
+        "psnr": 20.673
+      }
+    },
+    {
+      "xCm": 0,
+      "web": {
+        "mae": 3.3483,
+        "psnr": 31.855
+      },
+      "flat": {
+        "mae": 0,
+        "psnr": null
+      }
+    },
+    {
+      "xCm": 5,
+      "web": {
+        "mae": 4.5819,
+        "psnr": 27.927
+      },
+      "flat": {
+        "mae": 10.6395,
+        "psnr": 20.606
+      }
+    },
+    {
+      "xCm": 10,
+      "web": {
+        "mae": 5.0829,
+        "psnr": 27.085
+      },
+      "flat": {
+        "mae": 13.9901,
+        "psnr": 18.985
+      }
+    },
+    {
+      "xCm": 20,
+      "web": {
+        "mae": 5.3487,
+        "psnr": 27.167
+      },
+      "flat": {
+        "mae": 18.1771,
+        "psnr": 17.454
+      }
+    },
+    {
+      "xCm": 40,
+      "web": {
+        "mae": 6.7964,
+        "psnr": 25.091
+      },
+      "flat": {
+        "mae": 22.0032,
+        "psnr": 16.614
+      }
+    }
+  ],
+  "summary": {
+    "centre": 3.3483,
+    "meanAtTen": 4.97105,
+    "increasePercent": 48.46
+  }
+}

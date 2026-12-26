@@ -163,8 +163,8 @@
   "picture": {
     "width": 2848,
     "height": 1920,
-    "levels": 2.02,
-    "psnr": 36.1,
+    "levels": 1.33,
+    "psnr": 36.6,
     "leaves": "held still"
   },
   "render": {

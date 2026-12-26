@@ -16,3 +16,22 @@ The first step takes one 1068 × 720 Cycles render at the centre and at 5, 10, 2
 The score is mean absolute difference over all 8-bit RGB channels. PSNR uses the corresponding mean squared error and peak value 255. The flat control always shows the centre Cycles render, so its centre error is zero and its PSNR is infinite (stored as null). The percentage change at 10 cm is the mean of the left and right errors divided by the centre error, minus one, expressed as a percentage. The second centre render estimates sampling variation at that one position. It is not subtracted from the results.
 
 The web renderer already uses lighting from the original seat. These are diagnostic stills from one scene. They do not test temporal stability, player perception, unseen scenes or in-engine framerate. The older, higher-resolution split-view comparison uses the displayed texture from the website as its reference. Its scores are separate.
+
+## Checking a change on other views
+
+The first nine views were used for development. Eight further cameras move sideways, vertically and forwards. Their offsets were chosen before the shader comparison. They are still in the same scene. The renderer never loads the fresh Cycles references.
+
+For the comparison published with this experiment, run the original site at revision `14c6d5d` in a separate checkout on port 5174 and the revised site on port 5173. Both are development servers. Run the following in the revised checkout.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec /path/to/03.blend --python-exit-code 1 -P tools/bench/reference.py -- .work/validation validation
+for run in 1 2 3; do
+  node tools/bench/validation.mjs http://127.0.0.1:5174/ http://127.0.0.1:5173/ .work/validation || exit 1
+  cp .work/validation/validation.json ".work/run-$run.json"
+done
+node tools/bench/combine.mjs public/data/validation.json .work/run-1.json .work/run-2.json .work/run-3.json
+```
+
+The candidate fades out the correction for gaps between leaves as the camera shifts. When the view uses baked lighting alone, it skips the second bloom effect and the seven passes that would generate it. The main mesh, resolution and reference frames are identical. Both versions render the same set of poses in a tight loop. Each batch has eight warm-up frames and a synchronous read before the timer starts. It ends with another single-pixel read. Render order alternates between batches. The report contains every batch and the median of all batch means. The statistic measures wall time per render including CPU submission and synchronization. It excludes display presentation, interaction, game logic and asset loading. It does not measure a player’s FPS or frame-time tail latency.
+
+The separate high-resolution comparison in `tools/stills.mjs` now freezes grain and water as well as wind. Its numbers should not be used to claim an improvement against older captures made with moving grain.

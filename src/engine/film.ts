@@ -141,6 +141,10 @@ export class Film {
   develop(renderer: WebGLRenderer, film: WebGLRenderTarget = this.frame, output: WebGLRenderTarget | null = null) {
     let source = film
     this.finish.uniforms.uFilm.value = film.texture
+    if (this.finish.uniforms.uSpill.value === 0) {
+      this.draw(renderer, this.finish, output)
+      return
+    }
     const d = this.down.uniforms
     this.levels.forEach((level, i) => {
       d.uSource.value = source.texture

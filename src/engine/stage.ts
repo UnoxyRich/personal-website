@@ -273,21 +273,22 @@ export class Stage {
   // Pictures and the network for later chapters. The page opens without waiting for them.
   // Each one waits for a moment when nothing moves.
   async finish(calm: () => Promise<void>) {
-    void openJson<{ sizes: [number, number][]; data: string }>('pixels.json').then(async ({ sizes, data }) => {
+    const network = openJson<{ sizes: [number, number][]; data: string }>('pixels.json').then(async ({ sizes, data }) => {
       await calm()
       this.film.halve()
       await this.learn(readNetwork(sizes, data), calm)
     })
     const later = { uStates: 'states', uValley: 'valley', uShore: 'shore' }
-    await Promise.all(
-      Object.entries(later).map(async ([uniform, name]) => {
+    await Promise.all([
+      network,
+      ...Object.entries(later).map(async ([uniform, name]) => {
         const image = await openPicture(name + '.avif')
         await calm()
         const texture = picture(image, false, false)
         this.renderer.initTexture(texture)
         this.shared[uniform].value = texture
       }),
-    )
+    ])
   }
 
   // The lake of the last chapter, two metres below the garden.
@@ -652,7 +653,7 @@ export class Stage {
     return Math.max(...looks.map((look) => run(look, frames)))
   }
 
-  // Triangles in one frame from the seat: solids, twigs, leaves, lantern and name.
+  // Main scene geometry from the seat, excluding effects and additional passes.
   get drawn() {
     return this.world.triangles.seen + this.world.leafTriangles + 9864
   }
@@ -810,6 +811,9 @@ export class Stage {
         across = focal / (this.width / this.height)
       f.uPlate.value.set((2 * PLATE.focal) / across, (2 * PLATE.focal * PLATE.aspect) / focal, 0.5 - ((1 + shift[0]) * PLATE.focal) / across, PLATE.rise - ((1 + shift[1]) * PLATE.focal * PLATE.aspect) / focal)
     }
+    // Cycles has already bloomed the garden. Only add light spill when we
+    // introduce an emissive object or turn on the real-time lantern material.
+    f.uSpill.value = 0.33 * Math.max(look.rise, look.real, look.evening)
     f.uTime.value = this.time
     f.uFade.value = look.fade
     f.uVignette.value = look.vignette

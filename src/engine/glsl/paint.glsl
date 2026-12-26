@@ -132,13 +132,16 @@ float trust(float seen) {
 // Swaying leaves open tiny gaps. Seen from the seat, a gap with nothing but leaves around
 // it keeps the colour of the leaves, so the wall far behind does not flicker through.
 float buried(vec2 uv, float d) {
-  if (uStray >= 1.) return 0.;
+  // A camera shift opens real gaps behind the lantern and window frame.
+  // Fade the small wind correction out over the first seven centimetres.
+  if (uStray >= .23) return 0.;
   float near = max(SEEN_NEAR, d - .025 - .008 * d);
   float z = SEEN_FAR * (near - SEEN_NEAR) / (near * (SEEN_FAR - SEEN_NEAR));
   vec2 px = 9. / vec2(textureSize(uSeat, 0));
   float open = texture(uSeat, vec3(uv + px * vec2(-.38, .92), z)) + texture(uSeat, vec3(uv + px * vec2(.92, .38), z)) +
                texture(uSeat, vec3(uv + px * vec2(.38, -.92), z)) + texture(uSeat, vec3(uv + px * vec2(-.92, -.38), z));
-  return (1. - uStray) * (1. - smoothstep(0., 1., open));
+  float wind = (1. - uStray) * (1. - smoothstep(.01, .23, uStray));
+  return wind * (1. - smoothstep(0., 1., open));
 }
 vec3 original(vec3 fill, vec3 p, float seen) {
   if (uFlip > .5) {
