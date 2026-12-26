@@ -150,6 +150,13 @@
 .method-data:hover svg {
   transform: translateY(2px);
 }
+.method-note a {
+  color: #ffb084;
+  white-space: nowrap;
+}
+.method-note a:hover {
+  color: var(--paper);
+}
 .method-note {
   font-size: 0.78em;
   color: #a5a8b0;

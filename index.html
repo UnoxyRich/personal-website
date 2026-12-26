@@ -208,7 +208,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg>
             </a>
           </div>
-          <p class="method-note">Geometry test only. Frame times vary by game and GPU.</p>
+          <p class="method-note">
+            <a href="./koyo/metal.json" download="Koyo-GPU-timings.json">Metal timings ↓</a>
+            &nbsp; 64 lamps at 1080p on an M4 Max. Both meshes took about 0.44 ms at the 95th percentile.
+          </p>
         </article>
         <figure class="method-model">
           <div class="editor-stage" role="group" aria-label="Interactive lantern geometry" tabindex="0"></div>
@@ -233,7 +236,7 @@
       <div class="settings">
         <h2>Playback</h2>
         <button id="motion" aria-pressed="false"><span>Reduce motion</span><b>Off</b></button>
-        <p>Skip the flight, moving reflections and automatic wireframe cycle.</p>
+        <p>Skip camera turns, moving reflections and the automatic wireframe cycle.</p>
         <button id="budget" aria-pressed="false"><span>Low power</span><b>Off</b></button>
         <p>
           We draw the opening garden’s 63,801 leaves in two batches per pass. Low power halves the triangles
@@ -340,7 +343,7 @@
       </section>
     </dialog>
     <div class="loader interactive" role="status"><span>Loading geometry</span> <output>0%</output></div>
-    <noscript>Enable JavaScript to orbit the lantern in real time.</noscript>
+    <noscript>Enable JavaScript to explore all nine Kōyō scenes in 3D.</noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

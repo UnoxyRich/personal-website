@@ -688,6 +688,14 @@ async function workflow() {
   assert.ok(change(rotated, await pixels(page, box)) > 0.035)
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('a.method-data').click()])
   assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')), report)
+  const [timings] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.method-note a').click(),
+  ])
+  assert.deepEqual(
+    JSON.parse(readFileSync(await timings.path(), 'utf8')),
+    JSON.parse(readFileSync('public/koyo/metal.json', 'utf8')),
+  )
   await page.keyboard.press('Escape')
   await page.waitForSelector('#stage canvas')
   await chapter(page, 0)

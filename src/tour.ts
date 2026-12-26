@@ -24,12 +24,12 @@ export const notes: Record<string, SceneNote> = {
   '07': {
     topic: 'AI mesh fitting',
     detail:
-      'We tested the bronze lantern from 72 angles. At the same triangle count, the chain shape our AI selected reduced the number of misplaced silhouette pixels by 25%.',
+      'Our AI helped select a chain link from 64 shapes. At the same triangle count, the new chain cut errors in the lantern’s outline by 25% across 72 test views.',
   },
   '05': {
-    topic: 'Geometry budget',
+    topic: 'GPU timing',
     detail:
-      'The roof crest fills the screen as the camera passes. We keep its carved edges in 3D and bake fine detail into the distant tiles. That leaves more GPU time for nearby objects.',
+      'We cut the bronze lantern from 40,928 triangles to 9,864. In a 1080p Metal pass drawing 64 lanterns on an M4 Max, median GPU time fell from 0.320 to 0.106 ms.',
   },
   '06': {
     topic: 'Baked lighting',
@@ -49,7 +49,7 @@ export const notes: Record<string, SceneNote> = {
   '02': {
     topic: 'GPU instancing',
     detail:
-      'One leaf keeps its serrated edge in close-up. The other 2,531 share 44 meshes. Low power cuts the leaf triangle count by 74% while keeping the veins and wind animation.',
+      'One maple leaf keeps its serrated edge. The other 2,531 share 44 meshes. Low power cuts leaf triangles by 74% and keeps the veins and wind animation.',
   },
   '08': {
     topic: 'Pixel budget',
@@ -59,6 +59,6 @@ export const notes: Record<string, SceneNote> = {
   '09': {
     topic: 'Game engine checks',
     detail:
-      'We imported both lantern meshes into Blender, Unreal Engine and Unity. The optimized lamp kept 99.58% mean silhouette overlap in each test. The AI runs during development, leaving the player’s GPU free to render the game.',
+      'The optimized lantern kept 99.58% mean silhouette overlap in Blender, Unreal Engine and Unity. We fit the mesh during development, so the AI adds no work to a player’s GPU.',
   },
 }
