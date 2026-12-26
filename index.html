@@ -3,347 +3,168 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#101113" />
+    <meta name="theme-color" content="#04070d" />
+    <meta name="color-scheme" content="dark" />
+    <title>UnoxyRich: AI that optimizes 3D rendering in games</title>
     <meta
       name="description"
-      content="UnoxyRich uses AI to optimize 3D rendering for games. Explore Kōyō and compare meshes tested in Blender, Unreal Engine and Unity."
-    />
-    <meta property="og:title" content="UnoxyRich — 3D rendering optimization for games" />
-    <meta
-      property="og:description"
-      content="Explore Kōyō in 3D. See how a game asset kept 99.58% mean silhouette overlap with 75.9% fewer triangles in Blender, Unreal Engine and Unity."
+      content="UnoxyRich uses AI to optimize 3D rendering in video games, so they run smoother and render faster with no loss in quality."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:title" content="UnoxyRich: AI that optimizes 3D rendering in games" />
+    <meta
+      property="og:description"
+      content="98 of every 100 triangles in this scene never reach the screen. See how AI finds them, and what better models would make possible."
+    />
+    <meta property="og:image" content="./share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
-    <link rel="stylesheet" href="./src/workflow.css" />
-    <title>UnoxyRich · 3D rendering optimization for games — Kōyō</title>
   </head>
   <body>
-    <div class="stage" id="stage" aria-hidden="true"></div>
+    <a class="skip" href="#labs">Skip to what we need from AI labs</a>
+    <div id="stage" aria-hidden="true"></div>
+    <svg id="lines" aria-hidden="true"></svg>
+    <div id="labels" aria-hidden="true"></div>
+
     <header>
-      <a href="#opening" class="brand" aria-label="UnoxyRich, back to the opening">
+      <a class="brand" href="#top" aria-label="UnoxyRich, back to the top">
         <svg viewBox="0 0 40 40" aria-hidden="true">
           <path
             d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
           />
         </svg>
-        UnoxyRich
+        <span>UnoxyRich</span>
       </a>
-      <div class="interactive header-tools">
-        <button id="workflow-open" data-workflow aria-haspopup="dialog" aria-controls="workflow">
-          Results
-        </button>
-        <button
-          id="scenes-open"
-          aria-haspopup="dialog"
-          aria-controls="scenes"
-          aria-label="Explore all nine Kōyō scenes"
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M1 1h7v7H1ZM12 1h7v7h-7ZM1 12h7v7H1ZM12 12h7v7h-7Z" />
-          </svg>
-          <span>Scenes <sup>09</sup></span>
-        </button>
-        <button
-          id="index-open"
-          class="index-open"
-          aria-label="Display settings"
-          aria-haspopup="dialog"
-          aria-controls="index"
-        >
-          <svg viewBox="0 0 24 22" aria-hidden="true">
-            <path d="M1 6h5m5 0h12M1 16h12m5 0h5" />
-            <circle cx="8.5" cy="6" r="2.5" />
-            <circle cx="15.5" cy="16" r="2.5" />
-          </svg>
-        </button>
-      </div>
+      <nav aria-label="Main">
+        <a href="#waste">How it works</a>
+        <a href="#proof">Results</a>
+        <a href="#labs">For AI labs</a>
+      </nav>
     </header>
-    <main id="story">
-      <section id="opening" class="passage intro">
-        <div class="title">
-          <h1 aria-label="Kōyō">Kōyō</h1>
-        </div>
-        <p>We use AI to optimize 3D rendering for games.</p>
-        <div class="interactive pipeline" role="group" aria-label="Compare imported 3D geometry">
-          <button data-workflow="blender" aria-haspopup="dialog" aria-controls="workflow">Blender</button>
-          <i></i>
-          <button data-workflow="unreal" aria-haspopup="dialog" aria-controls="workflow">
-            Unreal Engine
-          </button>
-          <i></i>
-          <button data-workflow="unity" aria-haspopup="dialog" aria-controls="workflow">
-            Unity
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
-          </button>
-        </div>
-        <a class="workflow-fallback" href="./koyo/imports.json" download="Koyo-import-checks.json"
-          >Blender, Unreal Engine and Unity test results ↓</a
-        >
-      </section>
-      <section id="assembly" class="passage" aria-labelledby="result-heading">
-        <div class="findings">
-          <span class="chapter">Kōyō <i></i> Mesh optimization</span>
-          <h2 id="result-heading">75.9% fewer <em>triangles</em></h2>
-          <p class="totals">40,928 <span>→</span> 9,864 <b>·</b> 76 parts</p>
-          <p>
-            We cut each chain link from 880 triangles to 192. AI helped us choose from 64 shapes. The lantern
-            kept <strong>99.58% mean silhouette overlap</strong> across 72 views.
+
+    <main>
+      <section id="top" class="chapter">
+        <h1>UnoxyRich</h1>
+        <div class="words centre">
+          <p class="lead">
+            We use AI to optimize 3D rendering in video games, so they run smoother and render faster with no loss
+            in quality.
           </p>
-          <h3>On low-end GPUs</h3>
-          <p>
-            Each lamp saves 31,064 triangles per pass. Low power halves the opening garden’s leaf triangles
-            and caps the frame at 0.92 megapixels.
+          <p class="actions">
+            <a class="button" href="#waste">See how it works</a>
+            <a class="link" href="#labs">For AI labs</a>
           </p>
-          <div class="study-links interactive">
-            <button class="action audit-open" aria-haspopup="dialog" aria-controls="audit">
-              View 72 tests
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M5 5h14v14" /></svg>
-            </button>
-            <button id="compare" class="action" aria-pressed="false">
-              <span>Show source</span
-              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8H21L16 3M22 16H3L8 21" /></svg>
-            </button>
-          </div>
-          <a class="fallback-data" href="./koyo/measurements.json" download="Koyo-measurements.json"
-            >Download measurements</a
-          >
         </div>
-        <svg class="leaders" aria-hidden="true"></svg>
-        <aside class="parts" aria-label="Original and optimized triangle counts for all 76 parts">
-          <h3>Triangles <span>Original → optimized</span></h3>
-          <button data-part="chain" aria-pressed="false">
-            <span>Forged chain</span><small>15,840 <i>→</i> 3,456</small>
-          </button>
-          <button data-part="eaves" aria-pressed="false">
-            <span>Roof &amp; bells</span><small>5,568 <i>→</i> 2,616</small>
-          </button>
-          <button data-part="paper" aria-pressed="false">
-            <span>Washi paper</span><small>13,824 <i>→</i> 864</small>
-          </button>
-          <button data-part="frame" aria-pressed="false">
-            <span>Bronze frame</span><small>1,752 <i>→</i> 1,752</small>
-          </button>
-          <button data-part="lotus" aria-pressed="false">
-            <span>Lotus base</span><small>3,944 <i>→</i> 1,176</small>
-          </button>
-        </aside>
       </section>
-      <article id="field" aria-live="polite" aria-atomic="true" hidden>
-        <div class="field-note">
-          <div class="chapter"><span id="field-index"></span><i></i><span id="field-topic"></span></div>
-          <h2></h2>
-          <p></p>
-          <div class="totals"></div>
+
+      <section id="waste" class="chapter">
+        <div class="words low">
+          <h2>98 of every 100 triangles never reach the screen</h2>
+          <p>
+            Games are built from triangles. This scene has 15.9 million, and a game has to redraw it at least 60 times
+            a second. The coloured parts are all the player can see. Everything grey is wasted work.
+          </p>
         </div>
-      </article>
-      <output id="travel-status" aria-live="polite"></output>
+      </section>
+
+      <section id="hidden" class="chapter">
+        <div class="words low">
+          <h2>First, the AI removes what nobody can see</h2>
+          <p>
+            It tests every object from the player’s seat. That hillside holds two thirds of all the triangles, and the
+            player only ever sees a soft outline between the leaves. One picture replaces it.
+          </p>
+        </div>
+      </section>
+
+      <section id="shape" class="chapter">
+        <div class="words middle">
+          <h2>Then it rebuilds the rest with less</h2>
+          <p>
+            This lantern arrived with 40,928 triangles. Now it has 9,864. We compared both outlines from 72 angles, and
+            on average they match 99.58%.
+          </p>
+          <p class="aside">Drag the lantern to turn it.</p>
+        </div>
+      </section>
+
+      <section id="tests" class="chapter">
+        <div class="words high">
+          <h2>The AI proposes, the renderer decides</h2>
+          <p>
+            Here are 64 shapes the AI tried for one link of that chain. We draw each one, count the pixels that changed
+            and hand back the score. Lower is better. Across the whole scene we ran 45,083 tests like this and threw
+            out 8,141.
+          </p>
+        </div>
+      </section>
+
+      <section id="light" class="chapter">
+        <div class="words low">
+          <h2>Work out the light once, then reuse it</h2>
+          <p>
+            48 lamps light this garden. Tracing how their light bounces is the slow part of any render. We do it once
+            and save the answer with the scene, so the game only has to look it up.
+          </p>
+        </div>
+      </section>
+
+      <section id="pixels" class="chapter">
+        <div class="words low">
+          <h2>Draw one pixel in four, let AI fill in the rest</h2>
+          <p>
+            A small neural network, trained on this scene, rebuilds the missing pixels on your own graphics card while
+            you watch.
+          </p>
+        </div>
+      </section>
+
+      <section id="proof" class="chapter">
+        <div class="words low">
+          <h2>Same picture, 96% fewer triangles</h2>
+          <p>
+            Drag the line. On the left is the original Blender render. On the right, your browser is drawing our version
+            live.
+          </p>
+        </div>
+      </section>
+
+      <section id="labs" class="chapter">
+        <div class="words side">
+          <h2>Better AI models would let us do this for whole games</h2>
+          <p>
+            So far we have solved one scene from one seat. Real players walk around, and every step changes what
+            matters. We need models that can:
+          </p>
+          <ul>
+            <li><b>Judge a picture.</b> Tell a change nobody notices from one a player will.</li>
+            <li><b>Plan a whole level.</b> Share one frame budget between thousands of objects, lights and shaders.</li>
+            <li><b>Write GPU code.</b> Rewrite shaders, then test them in Unreal Engine, Unity and Blender.</li>
+            <li><b>Work for days.</b> Run thousands of experiments and remember what worked.</li>
+          </ul>
+          <p>
+            We bring nine finished scenes with 467 million triangles, and automatic tests. Every attempt gets a clear
+            score: is it faster, and does it still look the same?
+          </p>
+          <p class="actions"><a class="button" href="mailto:unoxyrich@qq.com">Work with us</a></p>
+        </div>
+      </section>
+
+      <section id="play" class="chapter">
+        <div class="words centre">
+          <h2>Every triangle saved is room for more game</h2>
+          <p class="lead">
+            Players get smoother games on the hardware they already own. Developers spend less time trimming models and
+            waiting for renders. This whole sky of 340 lanterns costs about as much as four of the original one.
+          </p>
+        </div>
+      </section>
     </main>
 
-    <footer class="interactive">
-      <button class="advance" id="advance">
-        <svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1V30 M2 22L10 30 18 22" /></svg>
-        <span>Scroll to explore</span>
-      </button>
-      <div class="bottom-controls">
-        <button
-          id="power"
-          class="study-control"
-          aria-label="Low power"
-          title="Low power"
-          aria-pressed="false"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 4 14h7l-1 8 10-12h-7Z" /></svg
-          ><span>Low power</span>
-        </button>
-        <button id="cycle" class="study-control" aria-label="Pause mesh cycle">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="pause" d="M8 4V20M16 4V20" />
-            <path class="play" d="M6 4 20 12 6 20Z" />
-          </svg>
-          <span>Pause cycle</span>
-        </button>
-        <button class="display" id="display" aria-label="View wireframe" title="View wireframe">
-          <svg viewBox="0 0 26 26" aria-hidden="true">
-            <path d="M13 1 24 7V19L13 25 2 19V7Z M2 7 13 13 24 7 M13 13V25" />
-            <path class="inside" d="M2 19 13 13 24 19" />
-          </svg>
-          <span>Wireframe</span>
-        </button>
-      </div>
-    </footer>
-
-    <dialog id="workflow" aria-labelledby="workflow-title">
-      <div class="index-head">
-        <span>UnoxyRich &nbsp; / &nbsp; Rendering workflow</span>
-        <button class="close" id="workflow-close" aria-label="Close workflow" autofocus>
-          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
-        </button>
-      </div>
-      <div class="method-layout">
-        <article class="method-copy">
-          <span class="chapter">Kōyō <i></i> Geometry test</span>
-          <h2 id="workflow-title">Optimize for <br />the player.</h2>
-          <p>
-            On lower-end GPUs, every triangle counts. In Kōyō, AI helped us refine the chain links. We also
-            simplified the paper panels, roof and base. Each lamp now uses
-            <strong>31,064 fewer triangles</strong> per pass.
-          </p>
-          <div class="tools" role="group" aria-label="Imported mesh">
-            <button data-editor="blender" aria-pressed="true">Blender</button>
-            <button data-editor="unreal" aria-pressed="false">Unreal Engine</button>
-            <button data-editor="unity" aria-pressed="false">Unity</button>
-          </div>
-          <div class="method-result" aria-live="polite" aria-atomic="true">
-            <h3 id="method-version"></h3>
-            <p id="method-detail"></p>
-          </div>
-          <div class="method-links">
-            <button id="study-open" class="method-data">Lantern details ↗</button>
-            <a class="method-data" href="./koyo/imports.json" download="Koyo-import-checks.json">
-              Download data
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg>
-            </a>
-          </div>
-          <p class="method-note">
-            <a href="./koyo/metal.json" download="Koyo-GPU-timings.json">Metal timings ↓</a>
-            &nbsp; 64 lamps at 1080p on an M4 Max. Both meshes took about 0.44 ms at the 95th percentile.
-          </p>
-        </article>
-        <figure class="method-model">
-          <div class="editor-stage" role="group" aria-label="Interactive lantern geometry" tabindex="0"></div>
-          <output class="editor-status" role="status"></output>
-          <figcaption>
-            <div class="model-choice" role="group" aria-label="Compare triangle counts">
-              <button aria-pressed="false" data-geometry="source">Original <span>40,928</span></button>
-              <button aria-pressed="true" data-geometry="optimized">Optimized <span>9,864</span></button>
-            </div>
-            <p>WebGL preview &nbsp; / &nbsp; Triangles per lamp</p>
-          </figcaption>
-        </figure>
-      </div>
-    </dialog>
-    <dialog id="index" aria-labelledby="index-title">
-      <div class="index-head">
-        <span id="index-title">Display settings</span>
-        <button class="close" id="index-close" aria-label="Close settings" autofocus>
-          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
-        </button>
-      </div>
-      <div class="settings">
-        <h2>Playback</h2>
-        <button id="motion" aria-pressed="false"><span>Reduce motion</span><b>Off</b></button>
-        <p>Pause moving reflections, pointer parallax and the automatic wireframe cycle.</p>
-        <button id="budget" aria-pressed="false"><span>Low power</span><b>Off</b></button>
-        <p>
-          We draw the opening garden’s 63,801 leaves in two batches per pass. Low power halves the triangles
-          per leaf, limits the render to 921,600 pixels and cuts blur samples from 16 to 6.
-        </p>
-        <p id="live-budget"></p>
-      </div>
-    </dialog>
-    <dialog id="scenes" aria-labelledby="scenes-title">
-      <div class="index-head">
-        <h2 id="scenes-title">Kōyō <small>09 scenes</small></h2>
-        <button class="close" id="scenes-close" aria-label="Close scenes" autofocus>
-          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
-        </button>
-      </div>
-      <div class="gallery-stage" aria-hidden="true"></div>
-      <nav class="scene-list" aria-label="Choose a Blender scene"></nav>
-      <div class="scene-take" hidden>
-        <div class="scene-view" role="img" aria-label="Interactive 3D scene. Drag to move the camera."></div>
-        <div class="scene-nav">
-          <button id="all-scenes">All scenes</button>
-          <span class="view-stats"></span>
-          <button id="view-mesh" aria-pressed="false">Wireframe</button>
-          <button id="view-prev" aria-label="Previous scene">
-            <svg viewBox="0 0 28 20"><path d="M27 10H1L10 1M1 10L10 19" /></svg>
-          </button>
-          <button id="view-next" aria-label="Next scene">
-            <svg viewBox="0 0 28 20"><path d="M1 10H27L18 1M27 10L18 19" /></svg>
-          </button>
-        </div>
-      </div>
-      <output class="scene-status" aria-live="polite"></output>
-    </dialog>
-    <dialog id="audit" aria-labelledby="audit-title">
-      <div class="index-head">
-        <span>Kōyō &nbsp; / &nbsp; Mesh comparison</span>
-        <button class="close" id="audit-close" aria-label="Close measurements" autofocus>
-          Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21 M3 21 21 3" /></svg>
-        </button>
-      </div>
-      <section class="report">
-        <div class="method">
-          <h2 id="audit-title">Silhouette test</h2>
-          <p id="audit-note">
-            We project the original and a 9,864-triangle mesh onto the same 1,024 × 1,024 grid. Overlap is the
-            number of pixels they share divided by all pixels covered by either mesh.
-          </p>
-          <dl>
-            <div>
-              <dt>Mean overlap</dt>
-              <dd id="mean">99.58%</dd>
-            </div>
-            <div>
-              <dt>Lowest overlap</dt>
-              <dd id="minimum">99.43%</dd>
-            </div>
-          </dl>
-          <details>
-            <summary>How the model tuned the chain</summary>
-            <p>
-              We started with 16 link shapes and measured each from 144 angles. A Gaussian process guided the
-              next 48 tests by predicting how wire thickness, loop size, facet rotation and sample spacing
-              would affect the silhouette.
-            </p>
-            <p>
-              On 72 separate views of the whole lantern, the untuned mesh missed or added 33,378 pixels. The
-              tuned mesh reduced that to 25,032. Only the chain vertices moved.
-            </p>
-          </details>
-          <a class="download" href="./koyo/measurements.json" download="Koyo-measurements.json"
-            >Download the data
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V17M5 10l7 7 7-7M3 21H21" /></svg
-          ></a>
-        </div>
-        <figure>
-          <button id="overlap" aria-label="Zoom in on chain" aria-pressed="false"></button>
-          <figcaption>
-            <button id="zoom">Inspect chain ×6</button>
-            <span class="key">Overlap</span><span class="key error">Difference</span>
-          </figcaption>
-        </figure>
-        <div class="angles">
-          <div class="variants" role="group" aria-label="Chain geometry">
-            <button data-variant="tuned" aria-pressed="true">Tuned</button>
-            <button data-variant="control" aria-pressed="false">Untuned</button>
-          </div>
-          <output id="result" aria-live="polite">99.43%</output>
-          <span id="sample-count">Calculating from both meshes…</span>
-          <div class="axis">
-            <label for="azimuth">Azimuth</label>
-            <output id="angle" for="azimuth">45°</output>
-          </div>
-          <input id="azimuth" type="range" min="0" max="345" step="15" value="45" />
-          <div class="axis">
-            <span>Elevation</span>
-            <div class="pitches" role="group" aria-label="Elevation">
-              <button data-pitch="-20" aria-pressed="false">−20°</button>
-              <button data-pitch="0" aria-pressed="true">0°</button>
-              <button data-pitch="20" aria-pressed="false">+20°</button>
-            </div>
-          </div>
-          <button id="worst">Go to lowest overlap</button>
-        </div>
-      </section>
-    </dialog>
-    <div class="loader interactive" role="status"><span>Loading geometry</span> <output>0%</output></div>
-    <noscript>Enable JavaScript to explore all nine Kōyō scenes in 3D.</noscript>
+    <output id="meter" aria-hidden="true"><b>15,878,640</b><span>triangles to draw</span></output>
+    <div id="curtain" role="status"><span>Loading the scene</span></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
