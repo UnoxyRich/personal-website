@@ -23,7 +23,7 @@ The web renderer already uses lighting from the original seat. These are diagnos
 
 The first nine views were used for development. Eight further cameras move sideways, vertically and forwards. Their offsets were chosen before the shader comparison. They are still in the same scene. The renderer never loads the fresh Cycles references.
 
-For the comparison published with this experiment, run the original site at revision `14c6d5d` in a separate checkout on port 5174 and the revised site on port 5173. Both are development servers. Run the following in the revised checkout.
+For the comparison published with this experiment, run the original site at revision `14c6d5d` in a separate checkout on port 5174 and the revised renderer from `6379b85` on port 5173. Both are development servers. This pins the earlier validation and motion reports even as the garden presentation evolves. Run the following commands with the scripts in the current checkout.
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec /path/to/03.blend --python-exit-code 1 -P tools/bench/reference.py -- .work/validation validation
@@ -47,7 +47,7 @@ With the same two servers, run these commands from the project root. The camera 
 node tools/bench/validation.mjs http://127.0.0.1:5174/ http://127.0.0.1:5173/ .work/motion
 ```
 
-For each frame we compute the mean absolute error of the 8-bit RGB channels against a fresh Cycles render. For each adjacent pair we also compare the signed change in each channel against the change at the same pixel in Cycles. The second measurement is the mean absolute difference of those changes. There is no change score for the first frame. Both scores use the uncompressed PNGs. Camera motion, misalignment, sampling noise, shading changes and occlusion all affect the second score. This check alone cannot establish whether viewers notice flicker.
+For each frame we compute the mean absolute error of the 8-bit RGB channels against a fresh Cycles render. For each adjacent pair we also compare the signed change in each channel against the change at the same pixel in Cycles. The second measurement is the mean absolute difference of those changes. There is no change score for the first frame. Both scores use decoded RGB values from lossless PNGs. Camera motion, misalignment, sampling noise, shading changes and occlusion all affect the second score. This check alone cannot establish whether viewers notice flicker.
 
 Create the motion previews with FFmpeg and libx264 after scoring.
 
@@ -56,6 +56,26 @@ node tools/bench/movie.mjs .work/motion public
 ```
 
 The MP4 uses one wide track with three synchronized views (Cycles, earlier WebGL, revised WebGL). Switching the visible third does not require a seek or a second decoder. Exported video is for inspection only.
+
+## Testing the fade and glow separately
+
+The original correction falls linearly to zero at a distance of 30 cm. The revised shader also multiplies it by the complement of a smoothstep from 0.3 to 6.9 cm. The eight validation positions and 48 motion frames miss the interior of this interval. We chose a new path after observing that gap. It is a targeted diagnostic, separate from the earlier evaluation.
+
+Use the garden renderer from `2577ba8` at port 5173. The original scene file is required to regenerate the Cycles references. The scripts in this checkout drive the development renderer.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec /path/to/03.blend --python-exit-code 1 -P tools/bench/reference.py -- .work/boundary boundary
+node tools/bench/boundary.mjs http://127.0.0.1:5173/ .work/boundary
+cp .work/boundary/boundary.json public/data/
+cp .work/boundary/fade-gain.png .work/boundary/fade-loss.png public/method/
+npm test
+```
+
+The 13 offsets in centimetres lie along the unit direction (2, 1, −2) / 3 in right, up, back coordinates. Keep the camera orientation, wind, light and scene fixed. Cycles seeds 17 and 73 yield two references per position. The script toggles the falloff in `buried()` and the extra glow term in the development tab. The `original` arm recreates the two earlier settings in this renderer. Scores describe these four combinations without comparing different builds. Each WebGL output is scored against both references. The mean weights each of the 13 positions and each seed equally. Differences use the six-decimal measurements before display rounding. At the centre and offsets of ±0.3 cm the two fades should agree for each glow setting.
+
+At +8.1 cm, compare the original and earlier fade with extra glow disabled. Find the largest increase and decrease in mean absolute RGB error over all 80 × 80 windows against seed 17. Evaluate the same coordinates against seed 73. Coordinates refer to the top left of a window in the 1068 × 720 image. Each lossless preview places seed 17, the original fade, and the earlier fade in order. These deliberately selected regions illustrate local variation. They cannot estimate the prevalence or perceptual importance of defects.
+
+The separate `--capture-only` and `--score-only` modes support repeating analysis on the saved images. Only the score file and the two small previews ship with the site. Camera samples and seeds in this experiment are insufficient to assess performance, moving foliage or other scenes.
 
 ## Repeating timings
 

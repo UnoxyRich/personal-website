@@ -1,0 +1,411 @@
+{
+  "reference": {
+    "scene": "03   /   Blue hour",
+    "blender": "5.3.0",
+    "samples": 320,
+    "threshold": 0.005,
+    "bounces": 7,
+    "denoise": true,
+    "width": 1068,
+    "height": 720,
+    "sensorWidth": 36,
+    "lens": 39.7752799987793,
+    "shiftY": -0.0210999995470047,
+    "seeds": [
+      17,
+      73
+    ]
+  },
+  "browser": {
+    "chrome": "159.0.8154.113",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)",
+    "triangles": 634463,
+    "textureWidth": 2136,
+    "quality": 2
+  },
+  "description": "Diagnostic camera offsets in cm on (2,1,-2)/3 in WebGL right/up/back coordinates. Each arm reports mean absolute RGB error on the 0 to 255 scale against each Cycles seed in the given order. Frozen geometry and wind. Equal weight per view and seed. No timing or perception measurements.",
+  "arms": {
+    "original": {
+      "fade": false,
+      "skipGlow": false
+    },
+    "fadeOnly": {
+      "fade": true,
+      "skipGlow": false
+    },
+    "skipGlowOnly": {
+      "fade": false,
+      "skipGlow": true
+    },
+    "both": {
+      "fade": true,
+      "skipGlow": true
+    }
+  },
+  "average": {
+    "original": 4.141824,
+    "fadeOnly": 4.001462,
+    "skipGlowOnly": 4.014859,
+    "both": 3.875241
+  },
+  "rows": [
+    {
+      "signedCm": -8.1,
+      "xCm": -5.4,
+      "yCm": -2.7,
+      "zCm": 5.4,
+      "referenceDifference": 1.71769,
+      "errors": {
+        "original": [
+          4.642878,
+          4.632936
+        ],
+        "fadeOnly": [
+          4.420599,
+          4.41349
+        ],
+        "skipGlowOnly": [
+          4.525274,
+          4.515377
+        ],
+        "both": [
+          4.305924,
+          4.298762
+        ]
+      }
+    },
+    {
+      "signedCm": -6.9,
+      "xCm": -4.6,
+      "yCm": -2.3,
+      "zCm": 4.6,
+      "referenceDifference": 1.715689,
+      "errors": {
+        "original": [
+          4.515999,
+          4.509366
+        ],
+        "fadeOnly": [
+          4.346574,
+          4.338995
+        ],
+        "skipGlowOnly": [
+          4.398421,
+          4.393349
+        ],
+        "both": [
+          4.231479,
+          4.225469
+        ]
+      }
+    },
+    {
+      "signedCm": -5.7,
+      "xCm": -3.8,
+      "yCm": -1.9,
+      "zCm": 3.8,
+      "referenceDifference": 1.71523,
+      "errors": {
+        "original": [
+          4.398938,
+          4.386708
+        ],
+        "fadeOnly": [
+          4.258521,
+          4.247339
+        ],
+        "skipGlowOnly": [
+          4.276718,
+          4.264299
+        ],
+        "both": [
+          4.139195,
+          4.12775
+        ]
+      }
+    },
+    {
+      "signedCm": -3.6,
+      "xCm": -2.4,
+      "yCm": -1.2,
+      "zCm": 2.4,
+      "referenceDifference": 1.726216,
+      "errors": {
+        "original": [
+          4.134929,
+          4.125856
+        ],
+        "fadeOnly": [
+          4.081332,
+          4.070862
+        ],
+        "skipGlowOnly": [
+          4.010562,
+          4.001967
+        ],
+        "both": [
+          3.957099,
+          3.947035
+        ]
+      }
+    },
+    {
+      "signedCm": -1.5,
+      "xCm": -1,
+      "yCm": -0.5,
+      "zCm": 1,
+      "referenceDifference": 1.737904,
+      "errors": {
+        "original": [
+          3.749469,
+          3.747148
+        ],
+        "fadeOnly": [
+          3.748528,
+          3.746232
+        ],
+        "skipGlowOnly": [
+          3.60195,
+          3.603236
+        ],
+        "both": [
+          3.600933,
+          3.602255
+        ]
+      }
+    },
+    {
+      "signedCm": -0.3,
+      "xCm": -0.2,
+      "yCm": -0.1,
+      "zCm": 0.2,
+      "referenceDifference": 1.726305,
+      "errors": {
+        "original": [
+          3.385196,
+          3.369008
+        ],
+        "fadeOnly": [
+          3.385196,
+          3.369008
+        ],
+        "skipGlowOnly": [
+          3.251881,
+          3.235213
+        ],
+        "both": [
+          3.251881,
+          3.235213
+        ]
+      }
+    },
+    {
+      "signedCm": 0,
+      "xCm": 0,
+      "yCm": 0,
+      "zCm": 0,
+      "referenceDifference": 1.726728,
+      "errors": {
+        "original": [
+          3.352561,
+          3.324823
+        ],
+        "fadeOnly": [
+          3.352561,
+          3.324823
+        ],
+        "skipGlowOnly": [
+          3.207204,
+          3.180114
+        ],
+        "both": [
+          3.207204,
+          3.180114
+        ]
+      }
+    },
+    {
+      "signedCm": 0.3,
+      "xCm": 0.2,
+      "yCm": 0.1,
+      "zCm": -0.2,
+      "referenceDifference": 1.73583,
+      "errors": {
+        "original": [
+          3.422434,
+          3.40432
+        ],
+        "fadeOnly": [
+          3.422434,
+          3.40432
+        ],
+        "skipGlowOnly": [
+          3.284448,
+          3.266288
+        ],
+        "both": [
+          3.284448,
+          3.266288
+        ]
+      }
+    },
+    {
+      "signedCm": 1.5,
+      "xCm": 1,
+      "yCm": 0.5,
+      "zCm": -1,
+      "referenceDifference": 1.727121,
+      "errors": {
+        "original": [
+          3.793663,
+          3.785395
+        ],
+        "fadeOnly": [
+          3.789559,
+          3.781298
+        ],
+        "skipGlowOnly": [
+          3.663386,
+          3.655305
+        ],
+        "both": [
+          3.659283,
+          3.651208
+        ]
+      }
+    },
+    {
+      "signedCm": 3.6,
+      "xCm": 2.4,
+      "yCm": 1.2,
+      "zCm": -2.4,
+      "referenceDifference": 1.72819,
+      "errors": {
+        "original": [
+          4.238397,
+          4.221546
+        ],
+        "fadeOnly": [
+          4.128096,
+          4.110397
+        ],
+        "skipGlowOnly": [
+          4.108958,
+          4.092293
+        ],
+        "both": [
+          3.999261,
+          3.981869
+        ]
+      }
+    },
+    {
+      "signedCm": 5.7,
+      "xCm": 3.8,
+      "yCm": 1.9,
+      "zCm": -3.8,
+      "referenceDifference": 1.725967,
+      "errors": {
+        "original": [
+          4.614345,
+          4.609088
+        ],
+        "fadeOnly": [
+          4.301287,
+          4.294954
+        ],
+        "skipGlowOnly": [
+          4.490076,
+          4.484442
+        ],
+        "both": [
+          4.176954,
+          4.17015
+        ]
+      }
+    },
+    {
+      "signedCm": 6.9,
+      "xCm": 4.6,
+      "yCm": 2.3,
+      "zCm": -4.6,
+      "referenceDifference": 1.724689,
+      "errors": {
+        "original": [
+          4.782201,
+          4.775626
+        ],
+        "fadeOnly": [
+          4.400663,
+          4.396888
+        ],
+        "skipGlowOnly": [
+          4.661646,
+          4.655943
+        ],
+        "both": [
+          4.280482,
+          4.277312
+        ]
+      }
+    },
+    {
+      "signedCm": 8.1,
+      "xCm": 5.4,
+      "yCm": 2.7,
+      "zCm": -5.4,
+      "referenceDifference": 1.734416,
+      "errors": {
+        "original": [
+          4.881123,
+          4.883469
+        ],
+        "fadeOnly": [
+          4.450942,
+          4.453117
+        ],
+        "skipGlowOnly": [
+          4.776883,
+          4.781103
+        ],
+        "both": [
+          4.347424,
+          4.351278
+        ]
+      }
+    }
+  ],
+  "regions": {
+    "signedCm": 8.1,
+    "size": 80,
+    "selectedWith": 17,
+    "boxes": [
+      {
+        "file": "fade-gain.png",
+        "x": 157,
+        "y": 232,
+        "skipGlowOnly": [
+          13.560625,
+          13.453073
+        ],
+        "both": [
+          4.629375,
+          4.561719
+        ]
+      },
+      {
+        "file": "fade-loss.png",
+        "x": 535,
+        "y": 137,
+        "skipGlowOnly": [
+          8.830417,
+          9.02474
+        ],
+        "both": [
+          9.782448,
+          9.940521
+        ]
+      }
+    ]
+  }
+}

@@ -1,10 +1,10 @@
 """Render a lateral camera sweep without writing to the original Blender scene.
 
   blender --background --factory-startup --disable-autoexec 03.blend \
-    --python-exit-code 1 -P tools/bench/reference.py -- <run directory> [validation|motion]
+    --python-exit-code 1 -P tools/bench/reference.py -- <run directory> [validation|motion|boundary]
 
-These frames are for scoring. Do not use them as textures. The last shot
-repeats the centre with a different seed to show the size of sampling noise.
+These frames are for scoring. Do not use them as textures. The lateral
+sweep repeats its centre. The boundary test repeats every view with a new seed.
 """
 
 import json
@@ -18,8 +18,8 @@ from mathutils import Vector
 args = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(args[0]).resolve()
 mode = args[1] if len(args) > 1 else "sweep"
-if mode not in ("sweep", "validation", "motion"):
-    raise ValueError("Use sweep, validation or motion")
+if mode not in ("sweep", "validation", "motion", "boundary"):
+    raise ValueError("Use sweep, validation, motion or boundary")
 out.mkdir(parents=True, exist_ok=True)
 scene = next(s for s in bpy.data.scenes if "Blue hour" in s.name)
 bpy.context.window.scene = scene
@@ -65,10 +65,21 @@ elif mode == "motion":
     run["fps"] = 24
     offsets = [tuple(round(a, 5) for a in (-24 * cos(t), 4 * sin(2 * t), -8 * sin(t)))
                for t in (pi * i / 47 for i in range(48))]
+elif mode == "boundary":
+    # A diagnostic transect through the 0.3 to 6.9 cm smoothstep in buried().
+    # The unit direction (2, 1, -2) / 3 changes all three axes at once.
+    distances = [-8.1, -6.9, -5.7, -3.6, -1.5, -0.3, 0, 0.3, 1.5, 3.6, 5.7, 6.9, 8.1]
+    offsets = [tuple(round(d * k / 3, 5) for k in (2, 1, -2)) for d in distances] * 2
+    run["distances"] = distances
+    run["seeds"] = [17, 73]
 for i, (cm, vertical, back) in enumerate(offsets):
     repeat = mode == "sweep" and i > 0 and cm == 0
-    key = f"{i:03d}" if mode == "motion" else "repeat" if repeat else f"{cm:+d}"
-    cycles.seed = seed + int(repeat)
+    if mode == "boundary":
+        key = f"{i:03d}"
+        cycles.seed = run["seeds"][i // len(distances)]
+    else:
+        key = f"{i:03d}" if mode == "motion" else "repeat" if repeat else f"{cm:+d}"
+        cycles.seed = seed + int(repeat)
     shift = Vector((cm / 100, -back / 100, vertical / 100))
     cam.location = origin + shift
     bpy.context.view_layer.update()

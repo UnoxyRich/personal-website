@@ -99,3 +99,12 @@ test('the moving comparison uses a distinct path, matched poses and signed frame
   assert.equal(readFileSync('public/method/camera-move.mp4').toString('ascii', 4, 8), 'ftyp')
   assert.equal(readFileSync('public/method/camera-move.jpg').readUInt16BE(), 0xffd8)
 })
+
+test('the twelve higher transition errors are also the twelve shortest steps', () => {
+  const {rows} = JSON.parse(readFileSync('public/data/motion.json', 'utf8'))
+  const length = (i:number) => Math.hypot(...['xCm','yCm','zCm'].map(axis=>rows[i][axis]-rows[i-1][axis]))
+  const failed:number[]=[], passed:number[]=[]
+  for(const r of rows.slice(1)) (r.changeAfter>r.changeBefore ? failed : passed).push(length(r.frame))
+  assert.equal(failed.length,12)
+  assert.ok(Math.max(...failed)<Math.min(...passed))
+})
