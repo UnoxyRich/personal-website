@@ -1,0 +1,135 @@
+{
+  "reference": {
+    "scene": "03   /   Blue hour",
+    "blender": "5.3.0",
+    "samples": 320,
+    "threshold": 0.005,
+    "bounces": 7,
+    "denoise": true,
+    "width": 1068,
+    "height": 720,
+    "sensorWidth": 36,
+    "lens": 39.7752799987793,
+    "shiftY": -0.0210999995470047,
+    "seed": 0
+  },
+  "browser": {
+    "chrome": "159.0.8154.113",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)",
+    "triangles": 634463,
+    "textureWidth": 2136,
+    "quality": 2
+  },
+  "description": "Eight additional camera positions. Offsets in cm, positive right, up, back. Same 8-bit RGB mean absolute error over every channel and pixel. Original and revised WebGL frames use the same reference for each pose.",
+  "error": {
+    "rows": [
+      {
+        "xCm": -7,
+        "yCm": -3,
+        "zCm": -2,
+        "before": 5.1493,
+        "after": 4.479
+      },
+      {
+        "xCm": -14,
+        "yCm": 4,
+        "zCm": -6,
+        "before": 5.1463,
+        "after": 4.6454
+      },
+      {
+        "xCm": -22,
+        "yCm": -6,
+        "zCm": -9,
+        "before": 5.3404,
+        "after": 5.0206
+      },
+      {
+        "xCm": -30,
+        "yCm": 5,
+        "zCm": -12,
+        "before": 5.3065,
+        "after": 5.2103
+      },
+      {
+        "xCm": 7,
+        "yCm": 3,
+        "zCm": -2,
+        "before": 5.1037,
+        "after": 4.4586
+      },
+      {
+        "xCm": 14,
+        "yCm": -4,
+        "zCm": -6,
+        "before": 5.5876,
+        "after": 4.9243
+      },
+      {
+        "xCm": 22,
+        "yCm": 6,
+        "zCm": -9,
+        "before": 5.3974,
+        "after": 5.1782
+      },
+      {
+        "xCm": 30,
+        "yCm": -5,
+        "zCm": -12,
+        "before": 6.0406,
+        "after": 5.9197
+      }
+    ],
+    "meanBefore": 5.38397,
+    "meanAfter": 4.97951,
+    "reductionPercent": 7.51
+  },
+  "timing": {
+    "description": "Median wall time per draw, in ms, over 16 alternating batches per renderer. Each batch draws 64 frames and ends with a synchronous 1-pixel read. Includes JavaScript, GPU work and sync. Excludes browser presentation and game logic. These are batch averages, not latency percentiles. Median pooled over all batches across runs.",
+    "framesPerBatch": 64,
+    "runs": [
+      {
+        "before": [
+          3.5359,
+          5.8375,
+          4.4031,
+          5.3687,
+          3.9094,
+          3.7313,
+          3.6,
+          3.8078,
+          4.6281,
+          4.0687,
+          3.4391,
+          4.3297,
+          3.6453,
+          4.7719,
+          5.6078,
+          3.5609
+        ],
+        "after": [
+          3.8172,
+          3.9078,
+          5.0469,
+          3.4719,
+          4.7281,
+          5.5016,
+          3.8797,
+          4.5328,
+          4.3391,
+          3.7125,
+          4.9859,
+          8.7328,
+          4.6141,
+          4.5844,
+          5.3859,
+          4.4234
+        ]
+      }
+    ],
+    "batchesPerVersion": 16,
+    "medianBefore": 3.98905,
+    "medianAfter": 4.5586,
+    "reductionPercent": -14.2778
+  }
+}

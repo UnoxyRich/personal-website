@@ -12,7 +12,7 @@ from PIL import Image
 
 stills, public, report = (Path(p) for p in sys.argv[1:4])
 load = lambda name: Image.open(stills / f"{name}.png").convert("RGB")
-(public / "method").mkdir(exist_ok=True)
+(public / "method").mkdir(parents=True, exist_ok=True)
 load("share").resize((1200, 630), Image.LANCZOS).save(public / "share.jpg", quality=88, optimize=True, progressive=True)
 load("outside").resize((2400, 1350), Image.LANCZOS).save(public / "method" / "outside.avif", quality=68, speed=3)
 a, b = (np.asarray(load(f"seat-{n}"), "f4") for n in ("original", "live"))

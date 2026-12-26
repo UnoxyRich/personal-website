@@ -238,7 +238,7 @@ for (const width of [1440, 390, 320])
     assert.equal(await line.inputValue(), '49')
     await page.locator('#motion summary').first().click()
     assert.equal(await page.locator('table tbody tr').count(), 9)
-    await page.locator('#validation summary').click()
+    await page.locator('#validation summary').first().click()
     for (const img of await page.locator('img[loading=lazy]').all()) {
       await img.scrollIntoViewIfNeeded()
       // Firefox schedules the lazy fetch after the intersection callback.
@@ -311,6 +311,42 @@ await check('the company vision and platform still work without JavaScript', asy
   assert.match(page.url(), /#evaluation$/)
   assert.ok(await page.getByRole('heading', { name: 'What we measure' }).isVisible())
 }, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+
+await check('the three views share a playhead and the camera clip can be scrubbed', async (page, problems) => {
+  await page.goto(url + 'method.html#validation')
+  const test = page.locator('#travel')
+  await test.locator('summary').click()
+  const clip = test.locator('video')
+  const renderer = test.getByRole('radio', { name: 'Original' })
+  if (!await clip.evaluate(el => el.canPlayType('video/mp4'))) {
+    assert.ok(await clip.evaluate(el => el.controls))
+    assert.ok(await test.getByRole('link', { name: /Three views/ }).isVisible())
+    return
+  }
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+  assert.equal(await clip.evaluate(el => el.duration), 2)
+  assert.equal(await clip.evaluate(el => el.videoWidth), 3204)
+  assert.equal(await clip.evaluate(el => el.videoHeight), 720)
+  const seek = test.getByRole('slider')
+  await seek.press('End')
+  await page.waitForFunction(() => {
+    const vid = document.querySelector('video')
+    return !vid.seeking && vid.currentTime > 1.9
+  })
+  const prior = await clip.evaluate(el => el.currentTime)
+  await renderer.check()
+  assert.equal(await clip.evaluate(el => el.currentTime), prior)
+  assert.match(await clip.getAttribute('aria-label'), /Original WebGL/)
+  await seek.press('Home')
+  await page.waitForFunction(() => document.querySelector('video').currentTime < 0.05)
+  const play = test.getByRole('button')
+  await play.click()
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 0.1)
+  await test.locator('summary').click()
+  await page.waitForFunction(() => document.querySelector('video').paused)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(problems, [])
+}, { viewport: { width: 390, height: 844 } })
 
 for (const [ok, name] of results) console.log(ok ? '✔' : '✖', name)
 await browser.close()

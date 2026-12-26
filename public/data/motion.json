@@ -1,0 +1,516 @@
+{
+  "reference": {
+    "scene": "03   /   Blue hour",
+    "blender": "5.3.0",
+    "samples": 320,
+    "threshold": 0.005,
+    "bounces": 7,
+    "denoise": true,
+    "width": 1068,
+    "height": 720,
+    "sensorWidth": 36,
+    "lens": 39.7752799987793,
+    "shiftY": -0.0210999995470047,
+    "seed": 0,
+    "fps": 24
+  },
+  "browser": {
+    "chrome": "159.0.8154.113",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)",
+    "triangles": 634463,
+    "textureWidth": 2136,
+    "quality": 2
+  },
+  "description": "Camera motion only. X, Y and Z offsets in cm are positive right, up, back. Mean absolute RGB error and absolute error in signed RGB frame changes at fixed pixels, measured before compression. The first frame has no previous image. These are not perceptual scores.",
+  "frameCount": 48,
+  "error": {
+    "before": 5.138,
+    "after": 4.75067
+  },
+  "change": {
+    "before": 3.83831,
+    "after": 3.77781
+  },
+  "rows": [
+    {
+      "xCm": -24,
+      "yCm": 0,
+      "zCm": 0,
+      "before": 5.0951,
+      "after": 4.8846,
+      "frame": 0,
+      "changeBefore": null,
+      "changeAfter": null
+    },
+    {
+      "xCm": -23.94641,
+      "yCm": 0.53315,
+      "zCm": -0.53434,
+      "before": 5.0689,
+      "after": 4.8695,
+      "frame": 1,
+      "changeBefore": 3.1457,
+      "changeAfter": 3.1667
+    },
+    {
+      "xCm": -23.78586,
+      "yCm": 1.05678,
+      "zCm": -1.0663,
+      "before": 5.0573,
+      "after": 4.855,
+      "frame": 2,
+      "changeBefore": 3.1581,
+      "changeAfter": 3.1797
+    },
+    {
+      "xCm": -23.51908,
+      "yCm": 1.56156,
+      "zCm": -1.59349,
+      "before": 5.057,
+      "after": 4.829,
+      "frame": 3,
+      "changeBefore": 3.2263,
+      "changeAfter": 3.2472
+    },
+    {
+      "xCm": -23.14726,
+      "yCm": 2.03847,
+      "zCm": -2.11356,
+      "before": 5.0525,
+      "after": 4.8133,
+      "frame": 4,
+      "changeBefore": 3.3024,
+      "changeAfter": 3.3181
+    },
+    {
+      "xCm": -22.67206,
+      "yCm": 2.479,
+      "zCm": -2.6242,
+      "before": 5.0475,
+      "after": 4.7974,
+      "frame": 5,
+      "changeBefore": 3.3901,
+      "changeAfter": 3.4036
+    },
+    {
+      "xCm": -22.0956,
+      "yCm": 2.87529,
+      "zCm": -3.12311,
+      "before": 5.0407,
+      "after": 4.76,
+      "frame": 6,
+      "changeBefore": 3.4632,
+      "changeAfter": 3.4681
+    },
+    {
+      "xCm": -21.42045,
+      "yCm": 3.22028,
+      "zCm": -3.60808,
+      "before": 5.0375,
+      "after": 4.739,
+      "frame": 7,
+      "changeBefore": 3.4753,
+      "changeAfter": 3.4741
+    },
+    {
+      "xCm": -20.64964,
+      "yCm": 3.5078,
+      "zCm": -4.07693,
+      "before": 5.0363,
+      "after": 4.7072,
+      "frame": 8,
+      "changeBefore": 3.4946,
+      "changeAfter": 3.4864
+    },
+    {
+      "xCm": -19.7866,
+      "yCm": 3.73272,
+      "zCm": -4.52758,
+      "before": 5.0561,
+      "after": 4.7069,
+      "frame": 9,
+      "changeBefore": 3.5327,
+      "changeAfter": 3.5213
+    },
+    {
+      "xCm": -18.83519,
+      "yCm": 3.89103,
+      "zCm": -4.958,
+      "before": 5.0943,
+      "after": 4.7204,
+      "frame": 10,
+      "changeBefore": 3.5601,
+      "changeAfter": 3.54
+    },
+    {
+      "xCm": -17.79965,
+      "yCm": 3.97991,
+      "zCm": -5.36628,
+      "before": 5.0912,
+      "after": 4.6912,
+      "frame": 11,
+      "changeBefore": 3.5492,
+      "changeAfter": 3.5283
+    },
+    {
+      "xCm": -16.68462,
+      "yCm": 3.99777,
+      "zCm": -5.75059,
+      "before": 5.0934,
+      "after": 4.6684,
+      "frame": 12,
+      "changeBefore": 3.5839,
+      "changeAfter": 3.5411
+    },
+    {
+      "xCm": -15.49507,
+      "yCm": 3.94428,
+      "zCm": -6.10922,
+      "before": 5.1204,
+      "after": 4.6629,
+      "frame": 13,
+      "changeBefore": 3.6826,
+      "changeAfter": 3.6275
+    },
+    {
+      "xCm": -14.23631,
+      "yCm": 3.82041,
+      "zCm": -6.44056,
+      "before": 5.1179,
+      "after": 4.6267,
+      "frame": 14,
+      "changeBefore": 3.7729,
+      "changeAfter": 3.7092
+    },
+    {
+      "xCm": -12.91398,
+      "yCm": 3.62836,
+      "zCm": -6.74314,
+      "before": 5.1376,
+      "after": 4.6278,
+      "frame": 15,
+      "changeBefore": 3.9062,
+      "changeAfter": 3.8233
+    },
+    {
+      "xCm": -11.53396,
+      "yCm": 3.37157,
+      "zCm": -7.0156,
+      "before": 5.1121,
+      "after": 4.5856,
+      "frame": 16,
+      "changeBefore": 4.0214,
+      "changeAfter": 3.9247
+    },
+    {
+      "xCm": -10.10243,
+      "yCm": 3.05461,
+      "zCm": -7.25673,
+      "before": 5.0389,
+      "after": 4.5089,
+      "frame": 17,
+      "changeBefore": 4.1107,
+      "changeAfter": 3.9919
+    },
+    {
+      "xCm": -8.62579,
+      "yCm": 2.68314,
+      "zCm": -7.46544,
+      "before": 4.9925,
+      "after": 4.4762,
+      "frame": 18,
+      "changeBefore": 4.1773,
+      "changeAfter": 4.0382
+    },
+    {
+      "xCm": -7.11061,
+      "yCm": 2.26379,
+      "zCm": -7.64082,
+      "before": 4.8874,
+      "after": 4.4069,
+      "frame": 19,
+      "changeBefore": 4.2496,
+      "changeAfter": 4.1085
+    },
+    {
+      "xCm": -5.56368,
+      "yCm": 1.80404,
+      "zCm": -7.78207,
+      "before": 4.753,
+      "after": 4.3324,
+      "frame": 20,
+      "changeBefore": 4.3211,
+      "changeAfter": 4.163
+    },
+    {
+      "xCm": -3.9919,
+      "yCm": 1.3121,
+      "zCm": -7.88856,
+      "before": 4.5496,
+      "after": 4.2376,
+      "frame": 21,
+      "changeBefore": 4.3529,
+      "changeAfter": 4.2021
+    },
+    {
+      "xCm": -2.4023,
+      "yCm": 0.79674,
+      "zCm": -7.95982,
+      "before": 4.3025,
+      "after": 4.0883,
+      "frame": 22,
+      "changeBefore": 4.2715,
+      "changeAfter": 4.1707
+    },
+    {
+      "xCm": -0.80196,
+      "yCm": 0.26717,
+      "zCm": -7.99553,
+      "before": 4.1026,
+      "after": 3.9562,
+      "frame": 23,
+      "changeBefore": 4.1719,
+      "changeAfter": 4.1227
+    },
+    {
+      "xCm": 0.80196,
+      "yCm": -0.26717,
+      "zCm": -7.99553,
+      "before": 4.1454,
+      "after": 3.9522,
+      "frame": 24,
+      "changeBefore": 4.21,
+      "changeAfter": 4.0948
+    },
+    {
+      "xCm": 2.4023,
+      "yCm": -0.79674,
+      "zCm": -7.95982,
+      "before": 4.4069,
+      "after": 4.0838,
+      "frame": 25,
+      "changeBefore": 4.2113,
+      "changeAfter": 4.0915
+    },
+    {
+      "xCm": 3.9919,
+      "yCm": -1.3121,
+      "zCm": -7.88856,
+      "before": 4.7303,
+      "after": 4.2703,
+      "frame": 26,
+      "changeBefore": 4.2617,
+      "changeAfter": 4.1231
+    },
+    {
+      "xCm": 5.56368,
+      "yCm": -1.80404,
+      "zCm": -7.78207,
+      "before": 4.9929,
+      "after": 4.4367,
+      "frame": 27,
+      "changeBefore": 4.3717,
+      "changeAfter": 4.2124
+    },
+    {
+      "xCm": 7.11061,
+      "yCm": -2.26379,
+      "zCm": -7.64082,
+      "before": 5.1806,
+      "after": 4.5384,
+      "frame": 28,
+      "changeBefore": 4.3835,
+      "changeAfter": 4.2131
+    },
+    {
+      "xCm": 8.62579,
+      "yCm": -2.68314,
+      "zCm": -7.46544,
+      "before": 5.3274,
+      "after": 4.648,
+      "frame": 29,
+      "changeBefore": 4.4058,
+      "changeAfter": 4.238
+    },
+    {
+      "xCm": 10.10243,
+      "yCm": -3.05461,
+      "zCm": -7.25673,
+      "before": 5.4416,
+      "after": 4.7432,
+      "frame": 30,
+      "changeBefore": 4.3835,
+      "changeAfter": 4.2317
+    },
+    {
+      "xCm": 11.53396,
+      "yCm": -3.37157,
+      "zCm": -7.0156,
+      "before": 5.5461,
+      "after": 4.8503,
+      "frame": 31,
+      "changeBefore": 4.3589,
+      "changeAfter": 4.2023
+    },
+    {
+      "xCm": 12.91398,
+      "yCm": -3.62836,
+      "zCm": -6.74314,
+      "before": 5.5657,
+      "after": 4.8908,
+      "frame": 32,
+      "changeBefore": 4.3092,
+      "changeAfter": 4.1904
+    },
+    {
+      "xCm": 14.23631,
+      "yCm": -3.82041,
+      "zCm": -6.44056,
+      "before": 5.5775,
+      "after": 4.9427,
+      "frame": 33,
+      "changeBefore": 4.2136,
+      "changeAfter": 4.0962
+    },
+    {
+      "xCm": 15.49507,
+      "yCm": -3.94428,
+      "zCm": -6.10922,
+      "before": 5.5787,
+      "after": 4.9929,
+      "frame": 34,
+      "changeBefore": 4.0947,
+      "changeAfter": 3.9996
+    },
+    {
+      "xCm": 16.68462,
+      "yCm": -3.99777,
+      "zCm": -5.75059,
+      "before": 5.5754,
+      "after": 5.0201,
+      "frame": 35,
+      "changeBefore": 3.9786,
+      "changeAfter": 3.9031
+    },
+    {
+      "xCm": 17.79965,
+      "yCm": -3.97991,
+      "zCm": -5.36628,
+      "before": 5.5729,
+      "after": 5.077,
+      "frame": 36,
+      "changeBefore": 3.8848,
+      "changeAfter": 3.8112
+    },
+    {
+      "xCm": 18.83519,
+      "yCm": -3.89103,
+      "zCm": -4.958,
+      "before": 5.552,
+      "after": 5.1015,
+      "frame": 37,
+      "changeBefore": 3.8331,
+      "changeAfter": 3.7809
+    },
+    {
+      "xCm": 19.7866,
+      "yCm": -3.73272,
+      "zCm": -4.52758,
+      "before": 5.5197,
+      "after": 5.1223,
+      "frame": 38,
+      "changeBefore": 3.7989,
+      "changeAfter": 3.7651
+    },
+    {
+      "xCm": 20.64964,
+      "yCm": -3.5078,
+      "zCm": -4.07693,
+      "before": 5.4929,
+      "after": 5.1391,
+      "frame": 39,
+      "changeBefore": 3.7556,
+      "changeAfter": 3.7439
+    },
+    {
+      "xCm": 21.42045,
+      "yCm": -3.22028,
+      "zCm": -3.60808,
+      "before": 5.4462,
+      "after": 5.1213,
+      "frame": 40,
+      "changeBefore": 3.7042,
+      "changeAfter": 3.685
+    },
+    {
+      "xCm": 22.0956,
+      "yCm": -2.87529,
+      "zCm": -3.12311,
+      "before": 5.4681,
+      "after": 5.181,
+      "frame": 41,
+      "changeBefore": 3.6875,
+      "changeAfter": 3.6754
+    },
+    {
+      "xCm": 22.67206,
+      "yCm": -2.479,
+      "zCm": -2.6242,
+      "before": 5.4071,
+      "after": 5.1667,
+      "frame": 42,
+      "changeBefore": 3.6161,
+      "changeAfter": 3.6235
+    },
+    {
+      "xCm": 23.14726,
+      "yCm": -2.03847,
+      "zCm": -2.11356,
+      "before": 5.4034,
+      "after": 5.1757,
+      "frame": 43,
+      "changeBefore": 3.5406,
+      "changeAfter": 3.5551
+    },
+    {
+      "xCm": 23.51908,
+      "yCm": -1.56156,
+      "zCm": -1.59349,
+      "before": 5.4465,
+      "after": 5.2453,
+      "frame": 44,
+      "changeBefore": 3.4876,
+      "changeAfter": 3.5025
+    },
+    {
+      "xCm": 23.78586,
+      "yCm": -1.05678,
+      "zCm": -1.0663,
+      "before": 5.4216,
+      "after": 5.2405,
+      "frame": 45,
+      "changeBefore": 3.4225,
+      "changeAfter": 3.4387
+    },
+    {
+      "xCm": 23.94641,
+      "yCm": -0.53315,
+      "zCm": -0.53434,
+      "before": 5.4191,
+      "after": 5.2467,
+      "frame": 46,
+      "changeBefore": 3.2964,
+      "changeAfter": 3.3238
+    },
+    {
+      "xCm": 24,
+      "yCm": 0,
+      "zCm": 0,
+      "before": 5.4639,
+      "after": 5.2941,
+      "frame": 47,
+      "changeBefore": 3.2713,
+      "changeAfter": 3.2992
+    }
+  ]
+}

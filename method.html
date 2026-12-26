@@ -101,25 +101,65 @@
               </dd>
             </div>
             <div>
-              <dt><b>9.2%</b> less time per draw</dt>
+              <dt><b>9.3%</b> less time per draw</dt>
               <dd>
-                At 1068 × 720 on an M4 Max, the median time per draw fell from 1.50 to 1.36 ms.
-                Both versions used the same geometry in Chrome with the garden held still.
+                At 1068 × 720 on an M4 Max, the median time per draw fell from 1.49 to 1.35 ms.
+                These runs used identical geometry in Chrome, with the camera sequence fixed and no other benchmark running.
               </dd>
             </div>
           </dl>
           <details>
             <summary>Timing method and raw results</summary>
             <p>
-              We alternated renderers for three runs of 16 batches each. Each version drew 64 frames per batch
+              We alternated renderers for six runs of 16 batches per version. Each version drew 64 frames per batch
               after warming up, then read one pixel to wait for the GPU. We divided each batch time by 64 and
-              took the median of 48 values per version. Percentages use the unrounded times.
+              took the median of 96 values per version. Percentages use the unrounded times.
             </p>
             <p>
               This measures JavaScript, rendering and synchronization in one WebGL scene. A game also has to
               simulate the world, handle input and present each frame.
             </p>
-            <p><a class="link" href="./data/validation.json" download>Download all views and timings</a></p>
+            <p>
+              In a separate run while Blender and other browser tests were using the GPU, the order reversed.
+              The original took 3.99 ms per draw and the revision took 4.56 ms. We kept that run separate because
+              the other work varied during the test.
+            </p>
+            <p class="downloads">
+              <a class="link" href="./data/validation.json" download>All views and timings</a>
+              <a class="link" href="./data/validation-busy.json" download>Concurrent workload</a>
+            </p>
+          </details>
+          <details id="travel">
+            <summary>Follow the camera through 48 frames</summary>
+            <p>We moved the camera along a curve for two seconds. At each step we rendered the same view in
+              Blender and in both versions of WebGL. Only the camera moves.</p>
+            <div class="player">
+              <fieldset>
+                <legend>Choose a renderer</legend>
+                <label><input type="radio" name="renderer" value="Blender Cycles" />Blender</label>
+                <label><input type="radio" name="renderer" value="Original WebGL" />Original</label>
+                <label><input type="radio" name="renderer" value="Revised WebGL" checked />Revised</label>
+              </fieldset>
+              <div class="movie">
+                <video width="3204" height="720" controls muted playsinline preload="none" aria-label="Camera move comparing Blender and two WebGL renders"
+                  poster="./method/camera-move.jpg" src="./method/camera-move.mp4"></video>
+              </div>
+              <div class="playback">
+                <button type="button">Play</button>
+                <input type="range" min="1" max="48" value="1" aria-label="Camera frame" />
+                <output aria-live="off">1 / 48</output>
+              </div>
+            </div>
+            <p class="movie-note">Pause on a frame and switch between renders. Watch the window edge, the lantern and the leaves behind it.</p>
+            <p class="movie-results">Across 48 frames, mean RGB error went from <b>5.14</b> to <b>4.75</b>.
+              We also compared the change in each pixel between consecutive frames with the change in Cycles.
+              That error went from <b>3.84</b> to <b>3.78</b>. Both scores use uncompressed frames.</p>
+            <p>These numbers include the effects of camera motion, misalignment and sampling noise. They cannot
+              tell us whether a viewer notices flicker.</p>
+            <p class="downloads">
+              <a class="link" href="./data/motion.json" download>Frame measurements</a>
+              <a class="link" href="./method/camera-move.mp4" download>Three views side by side</a>
+            </p>
           </details>
         </div>
       </section>
@@ -257,5 +297,6 @@
       <a href="./third-party.txt">Open source we use</a>
     </footer>
     <script type="module" src="./src/camera.ts"></script>
+    <script type="module" src="./src/sequence.ts"></script>
   </body>
 </html>

@@ -382,3 +382,93 @@ caption {
     margin-top: 0;
   }
 }
+
+/* The 48 camera positions are packed together in one video track. */
+.player {
+  margin-top: 1.4rem;
+  width: min(100%, 42rem);
+}
+.player:not(.active) :is(fieldset, .playback) {
+  display: none;
+}
+.player fieldset {
+  display: flex;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+.player legend {
+  font-size: 0.9375rem;
+  color: var(--soft);
+  margin-bottom: 0.65rem;
+}
+.player label, .player button {
+  border: 1px solid #636f7d;
+  color: var(--paper);
+  background: transparent;
+  padding: 0.65rem 0.9rem;
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 550;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 2rem;
+}
+.player label {
+  padding-inline: 0.4rem;
+  flex: 1;
+  position: relative;
+}
+.player label input {
+  appearance: none;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border-radius: 2rem;
+}
+.player label:has(:checked), .player button {
+  background: var(--paper);
+  color: var(--night);
+}
+.movie {
+  overflow: hidden;
+  border-radius: 6px;
+}
+.movie video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.player.active .movie {
+  aspect-ratio: 1068 / 720;
+}
+.player.active video {
+  width: 300%;
+  transform: translateX(var(--offset, 0));
+}
+.playback {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-block: 0.75rem 1rem;
+}
+.playback button {
+  min-width: 5.3rem;
+}
+.playback input {
+  min-width: 0;
+  flex: 1;
+  height: 2.5rem;
+  accent-color: var(--flame);
+  cursor: ew-resize;
+}
+.playback output {
+  text-align: right;
+  font-size: 0.95rem;
+  width: 3.8rem;
+}

@@ -25,13 +25,36 @@ For the comparison published with this experiment, run the original site at revi
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec /path/to/03.blend --python-exit-code 1 -P tools/bench/reference.py -- .work/validation validation
-for run in 1 2 3; do
+for run in 1 2 3 4 5 6; do
   node tools/bench/validation.mjs http://127.0.0.1:5174/ http://127.0.0.1:5173/ .work/validation || exit 1
   cp .work/validation/validation.json ".work/run-$run.json"
 done
-node tools/bench/combine.mjs public/data/validation.json .work/run-1.json .work/run-2.json .work/run-3.json
+node tools/bench/combine.mjs public/data/validation.json .work/run-{1,2,3,4,5,6}.json
 ```
 
 The candidate fades out the correction for gaps between leaves as the camera shifts. When the view uses baked lighting alone, it skips the second bloom effect and the seven passes that would generate it. The main mesh, resolution and reference frames are identical. Both versions render the same set of poses in a tight loop. Each batch has eight warm-up frames and a synchronous read before the timer starts. It ends with another single-pixel read. Render order alternates between batches. The report contains every batch and the median of all batch means. The statistic measures wall time per render including CPU submission and synchronization. It excludes display presentation, interaction, game logic and asset loading. It does not measure a player’s FPS or frame-time tail latency.
 
 The separate high-resolution comparison in `tools/stills.mjs` now freezes grain and water as well as wind. Its numbers should not be used to claim an improvement against older captures made with moving grain.
+
+## Following a continuous camera path
+
+With the same two servers, run these commands from the project root. The camera travels along a smooth arc over two seconds at 24 frames per second. The lamp, light sources, wind and water stay fixed. The scoring program uses the same renderer settings as the eight-view comparison.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec /path/to/03.blend --python-exit-code 1 -P tools/bench/reference.py -- .work/motion motion
+node tools/bench/validation.mjs http://127.0.0.1:5174/ http://127.0.0.1:5173/ .work/motion
+```
+
+For each frame we compute the mean absolute error of the 8-bit RGB channels against a fresh Cycles render. For each adjacent pair we also compare the signed change in each channel against the change at the same pixel in Cycles. The second measurement is the mean absolute difference of those changes. There is no change score for the first frame. Both scores use the uncompressed PNGs. Camera motion, misalignment, sampling noise, shading changes and occlusion all affect the second score. This check alone cannot establish whether viewers notice flicker.
+
+Create the motion previews with FFmpeg and libx264 after scoring.
+
+```sh
+node tools/bench/movie.mjs .work/motion public
+```
+
+The MP4 uses one wide track with three synchronized views (Cycles, earlier WebGL, revised WebGL). Switching the visible third does not require a seek or a second decoder. Exported video is for inspection only.
+
+## Repeating timings
+
+Keep the machine free of simultaneous renders or browser test suites for the main timing comparison. The original comparison consists of two sessions of three runs each, combined using all 96 batches per version. A separate repeat while Blender and browser tests ran is included as `validation-busy.json` to illustrate how competing work changes wall-clock time. Its timings are separate from the controlled runs.

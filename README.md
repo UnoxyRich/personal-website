@@ -48,6 +48,6 @@ Each file starts with the command that runs it. The Blender steps open the scene
 
 ## The numbers
 
-The page **How we measured** (`method.html`) explains what we tested, how we used AI and where the prototype fails. `public/data/results.json` holds the original scene and mesh measurements. `sweep-baseline.json` and `sweep.json` cover the original and revised renderer at nine camera positions. `validation.json` contains eight additional positions and the raw timing batches. See [the reproduction steps](tools/bench/README.md) for details. Run `npm test` to check the calculations and the numbers shown on the site.
+The page **How we measured** (`method.html`) explains what we tested, how we used AI and where the prototype fails. `public/data/results.json` holds the original scene and mesh measurements. `sweep-baseline.json` and `sweep.json` cover the original and revised renderer at nine camera positions. `validation.json` contains eight additional positions and all six runs of timing batches. `validation-busy.json` records a separate run with competing work on the GPU. `motion.json` follows an independent camera path for 48 frames. See [the reproduction steps](tools/bench/README.md) for details. Run `npm test` to check the calculations and the numbers shown on the site.
 
 The lighter lantern was imported into Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1 and read back out. All three keep its 9,864 triangles. The full scene does not run inside a game engine yet.

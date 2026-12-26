@@ -1,6 +1,6 @@
-// Compare two development servers against eight independent Cycles viewpoints.
+// Compare two development servers on previously unseen views or a camera move.
 // node tools/bench/validation.mjs <baseline-url> <candidate-url> <validation-dir>
-// Generate the validation directory first with reference.py in validation mode.
+// Generate the validation directory first with reference.py in validation or motion mode.
 import { chromium } from 'playwright-core'
 import { PNG } from 'pngjs'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -10,8 +10,13 @@ import assert from 'node:assert/strict'
 const [before, after, dir] = process.argv.slice(2)
 const { poses, ...reference } = JSON.parse(readFileSync(join(dir, 'poses.json')))
 const { width, height } = reference
-assert.equal(poses.length, 8)
-assert.ok(poses.every(p => p.yCm && p.zCm && p.xCm))
+const sequence = reference.fps === 24
+assert.equal(poses.length, sequence ? 48 : 8)
+if (sequence) {
+  assert.ok(poses.every((p, i) => p.key === String(i).padStart(3, '0') && p.seed === reference.seed))
+} else {
+  assert.ok(poses.every(p => p.yCm && p.zCm && p.xCm))
+}
 const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
@@ -65,32 +70,66 @@ function decode(bytes) {
   assert.equal(png.height, height)
   return png.data
 }
-async function mae(page, i, name, target) {
+async function capture(page, i, name) {
   const encoded = await page.evaluate(i => {
     stage.draw(views[i], 0)
     return stage.canvas.toDataURL('image/png').split(',')[1]
   }, i)
   const bytes = Buffer.from(encoded, 'base64')
   writeFileSync(join(dir, name + '-' + poses[i].key + '.png'), bytes)
-  const pixels = decode(bytes)
-  let error = 0
-  for (let j = 0; j < target.length; j += 4) {
-    for (let k = 0; k < 3; k++) error += Math.abs(pixels[j + k] - target[j + k])
-  }
-  return +(error / (width * height * 3)).toFixed(4)
+  return decode(bytes)
 }
 
-try {
+// Compare changes at fixed screen coordinates. This measures differences in
+// frame deltas, which also reflect camera motion, spatial errors and sampling noise.
+function score(pixels, target, lastPixels, lastTarget) {
+  const n = width * height * 3
+  let error = 0, change = 0
+  for (let j = 0; j < target.length; j += 4) {
+    for (let k = j; k < j + 3; k++) {
+      const delta = pixels[k] - target[k]
+      error += Math.abs(delta)
+      if (lastPixels) change += Math.abs(delta - (lastPixels[k] - lastTarget[k]))
+    }
+  }
+  return { mae: +(error / n).toFixed(4), change: lastPixels ? +(change / n).toFixed(4) : null }
+}
+async function compare() {
   const original = await prepare(before)
   const revised = await prepare(after)
   assert.deepEqual(original.settings, revised.settings)
   const pages = { before: original.page, after: revised.page }
   const rows = []
+  let last
   for (const [i, { key, xCm, yCm, zCm }] of poses.entries()) {
-    const expected = decode(readFileSync(join(dir, 'cycles-' + key + '.png')))
-    rows.push({ xCm, yCm, zCm,
-      before: await mae(pages.before, i, 'before', expected),
-      after: await mae(pages.after, i, 'after', expected) })
+    const cycle = decode(readFileSync(join(dir, 'cycles-' + key + '.png')))
+    const pair = {
+      before: await capture(pages.before, i, 'before'),
+      after: await capture(pages.after, i, 'after'),
+      cycle,
+    }
+    const a = score(pair.before, cycle, last?.before, last?.cycle)
+    const b = score(pair.after, cycle, last?.after, last?.cycle)
+    const row = { xCm, yCm, zCm, before: a.mae, after: b.mae }
+    if (sequence) {
+      Object.assign(row, { frame: i, changeBefore: a.change, changeAfter: b.change })
+      last = pair
+    }
+    rows.push(row)
+  }
+  if (sequence) {
+    const average = (key, omitFirst = false) => +mean(rows.slice(omitFirst ? 1 : 0).map(r => r[key])).toFixed(5)
+    const report = {
+      reference, browser: { chrome: browser.version(), ...original.settings },
+      description: 'Camera motion only. X, Y and Z offsets in cm are positive right, up, back. Mean absolute RGB error and absolute error in signed RGB frame changes at fixed pixels, measured before compression. The first frame has no previous image. These are not perceptual scores.',
+      frameCount: rows.length,
+      error: { before: average('before'), after: average('after') },
+      change: { before: average('changeBefore', true), after: average('changeAfter', true) },
+      rows,
+    }
+    writeFileSync(join(dir, 'motion.json'), JSON.stringify(report, null, 2) + '\n')
+    console.log('Frame error', report.error, 'Change error', report.change)
+    return
   }
   const framesPerBatch = 64
   const timings = { before: [], after: [] }
@@ -118,6 +157,10 @@ try {
   writeFileSync(join(dir, 'validation.json'), JSON.stringify(report, null, 2) + '\n')
   console.table(rows)
   console.log(report.error.meanBefore, report.error.meanAfter, report.error.reductionPercent, report.time)
+}
+
+try {
+  await compare()
 } finally {
   await browser.close()
 }

@@ -32,4 +32,5 @@ const result = {
   },
 }
 writeFileSync(dest, JSON.stringify(result, null, 2) + '\n')
-console.log('Mean RGB error fell by %s%%. Median ms/draw fell by %s%%.', error.reductionPercent, result.timing.reductionPercent)
+const change = value => (value < 0 ? 'rose by ' : 'fell by ') + Math.abs(value) + '%'
+console.log('Mean RGB error %s. Median ms/draw %s.', change(error.reductionPercent), change(result.timing.reductionPercent))

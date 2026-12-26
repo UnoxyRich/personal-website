@@ -52,16 +52,50 @@ test('the validation cameras differ from the development positions and preserve 
   assert.equal(data.reference.height, sweep.height)
 })
 
-test('all timing batches contribute to the pooled wall-time medians', () => {
-  const { timing } = JSON.parse(readFileSync('public/data/validation.json', 'utf8'))
-  for (const side of ['before', 'after'] as const) {
-    const values: number[] = timing.runs.flatMap((run: Record<string, number[]>) => run[side])
-    assert.equal(values.length, timing.batchesPerVersion)
-    assert.ok(values.every(value => Number.isFinite(value) && value > 0))
-    values.sort((a, b) => a - b)
-    const middle = values.length / 2
-    const reported = side === 'before' ? timing.medianBefore : timing.medianAfter
-    assert.equal(+((values[middle - 1] + values[middle]) / 2).toFixed(5), reported)
+for (const [filename, count] of [['validation', 6], ['validation-busy', 1]] as const)
+  test(filename + ' includes all timing batches in the pooled wall-time medians', () => {
+    const { timing } = JSON.parse(readFileSync('public/data/' + filename + '.json', 'utf8'))
+    assert.equal(timing.runs.length, count)
+    assert.equal(timing.batchesPerVersion, 16 * count)
+    for (const side of ['before', 'after'] as const) {
+      const values: number[] = timing.runs.flatMap((run: Record<string, number[]>) => run[side])
+      assert.equal(values.length, timing.batchesPerVersion)
+      assert.ok(values.every(value => Number.isFinite(value) && value > 0))
+      values.sort((a, b) => a - b)
+      const middle = values.length / 2
+      const reported = side === 'before' ? timing.medianBefore : timing.medianAfter
+      assert.equal(+((values[middle - 1] + values[middle]) / 2).toFixed(5), reported)
+    }
+    assert.equal(+((1 - timing.medianAfter / timing.medianBefore) * 100).toFixed(4), timing.reductionPercent)
+  })
+
+test('the moving comparison uses a distinct path, matched poses and signed frame changes', () => {
+  const report = JSON.parse(readFileSync('public/data/motion.json', 'utf8'))
+  assert.equal(report.frameCount, 48)
+  assert.equal(report.rows.length, report.frameCount)
+  assert.equal(report.reference.fps, 24)
+  assert.equal(report.reference.width, sweep.width)
+  assert.equal(report.reference.height, sweep.height)
+  assert.equal(report.browser.triangles, sweep.browser.triangles)
+  const fields = ['before', 'after', 'changeBefore', 'changeAfter']
+  const sums: number[] = [0, 0, 0, 0]
+  for (const [index, row] of report.rows.entries()) {
+    assert.equal(row.frame, index)
+    const t = Math.PI * index / (report.frameCount - 1)
+    assert.ok(Math.abs(row.xCm + 24 * Math.cos(t)) < 1e-5)
+    assert.ok(Math.abs(row.yCm - 4 * Math.sin(2 * t)) < 1e-5)
+    assert.ok(Math.abs(row.zCm + 8 * Math.sin(t)) < 1e-5)
+    for (const [j, key] of fields.entries()) {
+      if (!index && j > 1) {
+        assert.equal(row[key], null)
+        continue
+      }
+      assert.ok(Number.isFinite(row[key]) && row[key] > 0 && row[key] < 255)
+      sums[j] += row[key]
+    }
   }
-  assert.equal(+((1 - timing.medianAfter / timing.medianBefore) * 100).toFixed(4), timing.reductionPercent)
+  assert.deepEqual(sums.map((sum, i) => +(sum / (report.frameCount - Number(i > 1))).toFixed(5)),
+    [report.error.before, report.error.after, report.change.before, report.change.after])
+  assert.equal(readFileSync('public/method/camera-move.mp4').toString('ascii', 4, 8), 'ftyp')
+  assert.equal(readFileSync('public/method/camera-move.jpg').readUInt16BE(), 0xffd8)
 })

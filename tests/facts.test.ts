@@ -22,6 +22,8 @@ const learn = (value: unknown): void => {
 learn(facts)
 const camera = JSON.parse(readFileSync('public/data/sweep.json', 'utf8'))
 learn(camera)
+learn(JSON.parse(readFileSync('public/data/motion.json', 'utf8')))
+learn(JSON.parse(readFileSync('public/data/validation-busy.json', 'utf8')))
 learn(JSON.parse(readFileSync('public/data/sweep-baseline.json', 'utf8')))
 learn(JSON.parse(readFileSync('public/data/validation.json', 'utf8')))
 known.add(String(camera.width)).add(String(camera.height))
