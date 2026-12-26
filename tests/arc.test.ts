@@ -234,7 +234,8 @@ test('Both directions turn continuously with the same full-screen grayscale phas
     assert.ok(Math.abs(sweepAt(q) + sweepAt(1 - q) - 1) < 1e-10)
     if (i > 0) {
       const arc = sweepAt(q) - sweepAt(q - 0.001)
-      assert.ok(arc > 0 && arc < 0.00158)
+      assert.ok(arc > 0 && arc < 0.00122)
+      if (q > 0.14 && q <= 0.86) assert.ok(arc > 0.0011, 'Uneven response across the middle of the turn')
     }
     if (bodyAt(q) > 0 && bodyAt(q) < 1) assert.equal(traceAt(q), 1)
     if (q === 0 || q === 1) assert.equal(traceAt(q), 0)

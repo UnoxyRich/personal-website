@@ -1,4 +1,4 @@
-import { traceAt } from './scene/arc.ts'
+import { caption, traceAt } from './scene/arc.ts'
 import { finishAt, mix, ramp, openingFrame } from './timeline.ts'
 import { poses, rest } from './parts.ts'
 import { chapterAt, openingOffset, lastStop, loopEnd, nameOf, notes, route } from './tour.ts'
@@ -12,6 +12,7 @@ const body = document.body
 const field = $('#field')
 const noteArea = $('.field-note')
 const cue = $('#advance span')
+const finishLabel = $('#display span')
 let activeStop = -1
 body.style.setProperty('--length', String(loopEnd))
 const stage = $('#stage')
@@ -44,6 +45,8 @@ let last = 0
 let cycle = 0
 let override: { level: number; origin: number; from: number; strength: number } | null = null
 let light = 0
+let graphite = false
+let showGrid = true
 let angle = 0,
   angleTarget = 0
 
@@ -401,10 +404,15 @@ function setup() {
   })
   advance.addEventListener('click', () => {
     if (inspecting) study(false)
-    else if (activeStop >= lastStop) go(0)
-    else go(Math.floor(current + 0.078) + 1)
+    else if (current >= lastStop - caption) go(0)
+    else go(Math.floor(current + caption) + 1)
   })
-  display.addEventListener('click', () => lockFinish(light > 0.5 ? 0 : 1))
+  display.addEventListener('click', () => {
+    if (graphite) {
+      showGrid = !showGrid
+      wake()
+    } else lockFinish(light > 0.5 ? 0 : 1)
+  })
   addEventListener(
     'scroll',
     () => {
@@ -451,22 +459,27 @@ function render(now: number) {
     return
   }
   const frame = openingFrame(inspecting)
-  if (!inspecting) frame.copy[0] = 1 - ramp(0.078, 0.19, Math.abs(openingOffset(p)))
+  const trace = inspecting ? 0 : traceAt(p - Math.floor(p))
+  if (!inspecting) frame.copy[0] = Math.abs(openingOffset(p)) < 0.5 ? 1 - trace : 0
   const stop = chapterAt(p)
+  const returning = inspecting || p >= lastStop - caption
+  const action = inspecting
+    ? 'Back to the garden'
+    : returning
+      ? p >= loopEnd - caption
+        ? 'Back to start'
+        : 'Back to Kōyō'
+      : p <= caption
+        ? 'Scroll to explore'
+        : 'Next scene'
+  if (cue.textContent !== action) {
+    advance.classList.toggle('return', returning)
+    cue.textContent = action
+  }
   if (activeStop !== Math.round(p)) {
     activeStop = Math.round(p)
     body.classList.toggle('inspecting', inspecting)
     body.classList.toggle('touring', !inspecting && stop > 0)
-    advance.classList.toggle('return', inspecting || activeStop >= lastStop)
-    cue.textContent = inspecting
-      ? 'Back to the garden'
-      : activeStop >= lastStop
-        ? stop === 0
-          ? 'Back to start'
-          : 'Back to Kōyō'
-        : stop > 0
-          ? 'Next scene'
-          : 'Scroll to explore'
     field.hidden = inspecting || stop === 0
     if (!field.hidden) {
       const id = route[stop],
@@ -485,7 +498,7 @@ function render(now: number) {
     updateTotals(stop)
   }
   if (!field.hidden) {
-    const reveal = 1 - ramp(0.078, 0.205, Math.abs(shift))
+    const reveal = 1 - trace
     noteArea.style.translate = reduced ? '' : Math.sign(-shift) * 36 * (1 - reveal) + 'px 0'
     field.style.opacity = String(reveal)
     field.inert = reveal < 0.25
@@ -495,6 +508,10 @@ function render(now: number) {
     orbitTime += delta
   }
   const auto = mix(1, finishAt(elapsed), frame.copy[1])
+  graphite = trace >= 0.5
+  if (trace === 1) override = null
+  if (trace === 0) showGrid = true
+  engine.flight.grid(showGrid)
   if (override) {
     const release = ramp(0, 0.22, Math.abs(current - override.origin))
     if (release === 1) override = null
@@ -512,10 +529,10 @@ function render(now: number) {
   frame.pitch += pose.pitch * focus
   frame.yaw += (pose.yaw + 0.285 * Math.sin(0.415 * orbitTime)) * focus
   frame.distance *= 1 - (queries.portrait.matches ? 0.24 : 0.298) * frame.close
-  const color = light > 0.5
-  const title = color ? 'View wireframe' : 'Render in color'
+  const color = graphite ? !showGrid : light > 0.5
+  const title = color ? 'View wireframe' : graphite ? 'View solid shading' : 'Render in color'
   if (display.title !== title) {
-    $('#display span').textContent = color ? 'Wireframe' : 'Render'
+    finishLabel.textContent = color ? 'Wireframe' : graphite ? 'Solid' : 'Render'
     display.classList.toggle('is-color', color)
     display.setAttribute('aria-label', title)
     display.title = title
@@ -563,8 +580,7 @@ function render(now: number) {
   if (!body.classList.contains('ready')) body.classList.add('ready')
   // The unpainted geometry is a pure function of the scroll position
   // and pointer. Once stationary, leave the last frame on the canvas.
-  const still =
-    !inspecting && traceAt(p - Math.floor(p)) === 1 && tiltX === mouseX && tiltY === mouseY && !override
+  const still = trace === 1 && tiltX === mouseX && tiltY === mouseY
   if (!reduced && !still) wake()
   else last = 0
 }

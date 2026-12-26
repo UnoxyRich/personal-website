@@ -39,7 +39,9 @@ export class Print {
       depthWrite: false,
     }),
   )
+  readonly grid = { value: true }
   private graphite = {
+    uGrid: this.grid,
     uSurface: { value: this.surface.texture },
     uRelief: { value: this.surface.depthTexture },
     uTexel: this.uniforms.uTexel,

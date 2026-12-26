@@ -128,6 +128,9 @@ export class Flight {
     this.crossing.retry()
     this.failed.clear()
   }
+  grid(visible: boolean) {
+    this.print.grid.value = visible
+  }
   // Hold on the last live scene on slow networks. Never show an empty canvas.
   prepare(p: number, low: boolean, aspect: number) {
     this.low = low

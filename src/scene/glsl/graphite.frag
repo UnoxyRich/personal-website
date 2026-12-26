@@ -3,6 +3,7 @@
 // phase is a separate program with no input for a rendered garden.
 uniform sampler2D uSurface;
 uniform sampler2D uRelief;
+uniform bool uGrid;
 #ifndef PIGMENT
   uniform vec2 uTexel;
   uniform bool uLow;
@@ -53,7 +54,8 @@ void main(){
   ink+=.023*beam+.21*beam*form.r;
   ink+=blade*(.256*form.r-.052);
   ink+=paper*(.125+.244*form.r);
-  ink+=pow(form.g,1.20)*(.372+.072*paper-.15*wood);
+  if(uGrid)ink+=pow(form.g,1.20)*(.372+.072*paper-.15*wood);
+  else ink+=.21*form.r+.041*edge;
   ink*=1.-.87*dust;
   ink+=(.172*light+.285*ridge+.13*pow(light,2.))*(1.-blade*(.47-.36*beam)-twig*.82);
   float fog=.038+.05*uv.y+.164*beam;
