@@ -228,7 +228,7 @@ export class Flight {
       const last = shot(b, trace < 1 && live === b)
       print.surface.setSize(w, h)
       renderer.setRenderTarget(print.surface)
-      mesh.draw(renderer, first, last, aspect, bodyAt(q), a, time, this.low)
+      mesh.draw(renderer, first, last, aspect, bodyAt(q), a, this.low)
     } else shot(live, true)
     print.resolve(renderer, live % loopEnd, trace)
   }

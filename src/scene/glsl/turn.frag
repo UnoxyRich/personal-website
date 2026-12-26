@@ -19,7 +19,7 @@ void main(){
     // Luminance measured in each original grove carries into the grey
     // material. The leaf normal changes with both wind and camera.
     float sheen=.052+back+min(.78,shade*.86);
-    gl_FragColor=vec4(sheen,.58*vein,rim,.4);
+    gl_FragColor=shade<0.?vec4(.088+.51*light,.0,rim,.105):vec4(sheen,.58*vein,rim,.4);
   #else
     vec3 delta=max(fwidth(bary),vec3(.000001));
     vec3 d=bary/delta;
@@ -29,6 +29,6 @@ void main(){
     float model=smoothstep(1.3,2.,shade)*(1.-smoothstep(2.,2.5,shade));
     float masonry=step(3.5,shade);
     float wire=edge*(.14+.86*coverage);
-    gl_FragColor=vec4(light,wire,rim,.2+.4*masonry+.65*model);
+    gl_FragColor=shade>8.5?vec4(.073+.64*light,.0,rim,.105):vec4(light,wire,rim,.2+.4*masonry+.65*model);
   #endif
 }

@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import type { Pair, Pose, Solid } from './pair.ts'
 import { components } from './components.ts'
 import { connect } from './lathe.ts'
+import { joint, span, type Joint } from './joints.ts'
 
 // The Blender trees are made of individually connected limbs. Use the
 // silhouette area inside each wide camera to select the principal trunks.
@@ -33,17 +34,7 @@ function survey(tree: Solid, camera: Pose) {
     })
     .sort((a, b) => b.area - a.area)
   const main = limbs.filter((s) => s.faces.length >= 135 && s.area > 0.009)
-  function rest(chosen: Limb[]) {
-    let count = 0
-    const index = new Uint16Array(tree.index.length)
-    for (const limb of limbs)
-      if (!chosen.includes(limb)) {
-        index.set(limb.faces, count)
-        count += limb.faces.length
-      }
-    return { ...tree, index: index.subarray(0, count) }
-  }
-  return { verts, projected, rest, main, camera }
+  return { verts, projected, main, camera }
 }
 
 type Scan = ReturnType<typeof survey>
@@ -96,8 +87,12 @@ function geodesic(verts: Vector3[], faces: number[]) {
   return a.arrival
 }
 
-const sides = 20
-const rows = 57
+const sides = 16
+const rows = 53
+const base = 9
+const tip = 5
+const stride = sides * 3
+export const limbFaces = (base + rows + tip - 1) * sides * 2
 function tube(scan: Scan, { faces }: Limb) {
   const { verts, projected } = scan
   const distance = geodesic(verts, faces)
@@ -166,25 +161,76 @@ function tube(scan: Scan, { faces }: Limb) {
       v.lerpVectors(a.point, b.point, weight).toArray(out, (i * sides + j) * 3)
     }
   }
-  return out
+  // Smooth the small changes in radius caused by irregular remeshing
+  // while retaining the sweep and section of the original branch.
+  const smooth = out.slice()
+  for (let i = stride; i < out.length - stride; i++)
+    smooth[i] = 0.25 * (out[i - stride] + 2 * out[i] + out[i + stride])
+  return smooth
+}
+
+function center(points: Float32Array, row: number) {
+  const sum = new Vector3(),
+    v = new Vector3()
+  for (let k = 0; k < stride; k += 3) sum.add(v.fromArray(points, row * stride + k))
+  return sum.multiplyScalar(1 / sides)
+}
+
+// A closed end cap collapses the geodesic section to a point. A rooted
+// limb continues below the authored crop. Carry its first complete ring
+// back to the base so that the extension has the same width and seam.
+function uncap(shape: Float32Array) {
+  const delta = new Vector3()
+  const width = (i: number) => {
+    const c = center(shape, i)
+    let r = 0
+    for (let j = 0; j < stride; j += 3) r += delta.fromArray(shape, i * stride + j).distanceToSquared(c)
+    return r
+  }
+  let row = 0,
+    radius = width(0)
+  for (let i = 1; i <= 8; i++) {
+    const r = width(i)
+    if (r > radius) {
+      radius = r
+      row = i
+    }
+  }
+  if (!row || width(0) > 0.55 * radius) return
+  const ref = center(shape, row)
+  for (let i = 0; i < row; i++) {
+    const base = center(shape, i)
+    const amount = Math.min(1, (2 * (row - i)) / row)
+    const p = new Vector3()
+    for (let j = 0; j < stride; j += 3) {
+      const k = i * stride + j
+      delta
+        .fromArray(shape, row * stride + j)
+        .sub(ref)
+        .add(base)
+      p.fromArray(shape, k).lerp(delta, amount).toArray(shape, k)
+    }
+  }
 }
 
 type Stem = { limb: Limb; shape: Float32Array; foot: number; rooted: boolean }
-function stems(scan: Scan) {
+function stems(scan: Scan, forest: boolean) {
   const m = scan.camera.clip
   const list: Stem[] = []
   for (const limb of scan.main.slice(0, 11)) {
     const shape = tube(scan, limb)
     if (!shape) continue
-    const foot = new Vector3()
-    for (let j = 0; j < sides; j++) foot.add(new Vector3().fromArray(shape, 3 * j))
-    const { x, y, z } = foot.multiplyScalar(1 / sides)
+    const { x, y, z } = center(shape, 0)
     const d = m[3] * x + m[7] * y + m[11] * z + m[15]
     const u = (m[0] * x + m[4] * y + m[8] * z + m[12]) / d
     const v = (m[1] * x + m[5] * y + m[9] * z + m[13]) / d
-    const rooted = v < -0.88 || (Math.abs(u) > 1 && v < -0.17)
+    // The distant trees in Nightfall stop at the bank in the source
+    // file. Their feet are still part of the forest floor.
+    const rooted = v < -0.9 || (Math.abs(u) > 1 && v < -0.17) || (forest && limb.area > 0.039)
     list.push({ limb, shape, foot: 0.4 * u + 0.6 * limb.x, rooted })
   }
+  if (list.length && !list.some((s) => s.rooted)) list[0].rooted = true
+  for (const s of list) if (s.rooted) uncap(s.shape)
   return list.sort((a, b) => a.foot - b.foot)
 }
 
@@ -205,35 +251,166 @@ function axis(stem: Stem) {
   return line
 }
 
+// Follow a lower stem beyond the source framing, or grow a fork from an
+// existing vertex of the parent. The first ring of a fork is welded at that
+// exact vertex. The other end narrows along the measured tangent.
+function extend(shape: Float32Array, camera: Pose, parent?: Vector3) {
+  const out = new Float32Array(stride * (base + rows + tip))
+  out.set(shape, base * stride)
+  const bottom = center(shape, 0),
+    top = center(shape, rows - 1)
+  const { x, z } = bottom,
+    m = camera.clip
+  const floor = -(m[1] * x + m[9] * z + m[13] + 1.58 * (m[3] * x + m[11] * z + m[15])) / (m[5] + 1.58 * m[7])
+  const origin = parent ?? new Vector3(x, Math.min(bottom.y, floor), z)
+  const tangent = bottom.clone().sub(center(shape, 4))
+  const length = bottom.distanceTo(origin)
+  const control = bottom.clone().addScaledVector(tangent.normalize(), 0.34 * length)
+  if (!parent) control.lerp(origin, 0.21)
+  if (!parent) origin.addScaledVector(tangent, 0.19 * length)
+  const end = top
+    .clone()
+    .sub(center(shape, rows - 4))
+    .multiplyScalar(0.68)
+  const p = new Vector3(),
+    v = new Vector3()
+  for (let row = 0; row < base; row++) {
+    const t = row / base
+    p.copy(origin)
+      .multiplyScalar((1 - t) ** 2)
+      .addScaledVector(control, 2 * t * (1 - t))
+      .addScaledVector(bottom, t * t)
+    const scale = parent ? Math.min(1, t * 3.3) : 1 + 0.37 * (1 - t)
+    for (let j = 0; j < stride; j += 3) {
+      v.fromArray(shape, j)
+        .sub(bottom)
+        .multiplyScalar(scale)
+        .add(p)
+        .toArray(out, row * stride + j)
+    }
+  }
+  // A cropped base and the measured limb need a common tangent. Fair
+  // the intervening rings while leaving the root and the crown in place.
+  const seam = (base + 9) * stride
+  const previous = new Float32Array(seam + stride)
+  for (let pass = 0; pass < 15; pass++) {
+    previous.set(out.subarray(0, seam + stride))
+    for (let i = stride; i < seam; i++)
+      out[i] = 0.25 * (previous[i - stride] + previous[i + stride]) + 0.5 * previous[i]
+  }
+  // A cut crown can enter the camera during the rotation even when it
+  // began outside the crop. Let the last rings narrow smoothly into it.
+  for (let i = 1; i <= 8; i++) {
+    const c = center(shape, rows - i)
+    const k = (base + rows - i) * stride
+    const weight = 1 - 0.82 * (1 - i / 9) ** 2
+    for (let j = 0; j < stride; j += 3)
+      v.fromArray(out, k + j)
+        .sub(c)
+        .multiplyScalar(weight)
+        .add(c)
+        .toArray(out, k + j)
+  }
+  for (let row = 1; row <= tip; row++) {
+    const t = row / tip
+    p.copy(top).addScaledVector(end, t)
+    for (let j = 0; j < stride; j += 3)
+      v.fromArray(shape, (rows - 1) * stride + j)
+        .sub(top)
+        .multiplyScalar(0.352 * (1 - t))
+        .add(p)
+        .toArray(out, (base + rows - 1 + row) * stride + j)
+  }
+  return out
+}
+
+// A branch can point in quite different directions in successive cameras.
+// Register the seams before joining sections to avoid pinching the tube.
+function align(a: Float32Array, b: Float32Array) {
+  const cost = new Float64Array(sides)
+  const x = new Vector3(),
+    y = new Vector3()
+  for (let row = base; row < base + rows; row += 4) {
+    const ca = center(a, row),
+      cb = center(b, row)
+    for (let i = 0; i < sides; i += 4) {
+      x.fromArray(a, row * stride + i * 3).sub(ca)
+      for (let j = 0; j < sides; j++) {
+        y.fromArray(b, row * stride + 3 * ((i + j) % sides)).sub(cb)
+        cost[j] += x.dot(y)
+      }
+    }
+  }
+  const shift = 3 * cost.indexOf(Math.max(...cost))
+  if (!shift) return b
+  const out = new Float32Array(b.length)
+  for (let i = 0; i < b.length; i += stride)
+    for (let j = 0; j < stride; j++) out[i + j] = b[i + ((j + shift) % stride)]
+  return out
+}
+
 export function trunks(pair: Pair, detail: Float32Array[]) {
   const find = (solids: Solid[]) => solids.find((s) => s.name === 'bark' || s.name === 'boughs')!
-  const left = find(pair.a.solids),
-    right = find(pair.b.solids)
-  const a = survey(left, pair.start),
-    b = survey(right, pair.end)
-  const first = stems(a),
-    last = stems(b)
-  const usedA: Limb[] = [],
-    usedB: Limb[] = []
-  function join(l: Stem[], r: Stem[]) {
+  const first = stems(survey(find(pair.a.solids), pair.start), pair.a.id === '09')
+  const last = stems(survey(find(pair.b.solids), pair.end), pair.b.id === '09')
+  const joints: Joint[] = []
+  function grow(l: Float32Array, r: Float32Array, rooted: boolean) {
+    let parent: Joint | undefined
+    if (!rooted && joints.length) {
+      const foot = joint(pair, center(l, 0), center(r, 0))
+      let best = Infinity
+      for (const contact of joints) {
+        const d = span(foot.key, contact.key)
+        if (d < best) {
+          best = d
+          parent = contact
+        }
+      }
+    }
+    const a = extend(l, pair.start, parent?.a)
+    const b = align(a, extend(r, pair.end, parent?.b))
+    detail.push(connect(a, b, sides, 3))
+    // Retain physical bark vertices rather than a second drifting skeleton.
+    for (let row = base; row < base + rows; row += 3) {
+      for (let side = 0; side < sides; side += sides / 2) {
+        const i = row * stride + side * 3
+        joints.push(joint(pair, new Vector3().fromArray(a, i), new Vector3().fromArray(b, i)))
+      }
+    }
+  }
+  function join(l: Stem[], r: Stem[], rooted: boolean) {
     if (!l.length || !r.length) return
     const n = Math.max(l.length, r.length)
-    function next(stems: Stem[], used: Limb[], i: number) {
-      const f = stems[Math.floor((i * stems.length) / n)]
-      if (used.includes(f.limb)) return axis(f)
-      used.push(f.limb)
-      return f.shape
+    function next(stems: Stem[], other: Stem[], i: number) {
+      const k = Math.floor((i * stems.length) / n)
+      const first = Math.ceil((k * n) / stems.length)
+      const last = Math.ceil(((k + 1) * n) / stems.length) - 1
+      // Keep the most substantial member of the group paired with a
+      // similar trunk, even when several smaller branches grow beside it.
+      let trunk = first,
+        score = Infinity
+      if (first !== last)
+        for (let j = first; j <= last; j++) {
+          const size = Math.abs(Math.log(stems[k].limb.area / other[j].limb.area))
+          const value = 0.66 * size + Math.abs(stems[k].foot - other[j].foot)
+          if (value < score) {
+            trunk = j
+            score = value
+          }
+        }
+      return i === trunk ? stems[k].shape : axis(stems[k])
     }
-    for (let i = 0; i < n; i++) detail.push(connect(next(l, usedA, i), next(r, usedB, i), sides, 3))
+    for (let i = 0; i < n; i++) grow(next(l, r, i), next(r, l, i), rooted)
   }
-  const root = (s: Stem) => s.rooted
-  if (first.some(root) && last.some(root)) {
-    join(first.filter(root), last.filter(root))
-    join(
-      first.filter((f) => !f.rooted),
-      last.filter((f) => !f.rooted),
-    )
-  } else join(first, last)
-  pair.a.solids = pair.a.solids.map((s) => (s === left ? a.rest(usedA) : s))
-  pair.b.solids = pair.b.solids.map((s) => (s === right ? b.rest(usedB) : s))
+  join(
+    first.filter((s) => s.rooted),
+    last.filter((s) => s.rooted),
+    true,
+  )
+  join(
+    first.filter((s) => !s.rooted),
+    last.filter((s) => !s.rooted),
+    false,
+  )
+  return joints
 }

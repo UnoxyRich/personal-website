@@ -6,6 +6,7 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { unpackSpace } from '../src/scene/space.ts'
 import { wideView } from '../src/scene/garden-rail.ts'
 import { unpack } from '../src/scene/geometry.ts'
+import { limbFaces } from '../src/scene/morph/trunks.ts'
 import { pairMeshes } from '../src/scene/morph/pair.ts'
 import { openingGarden, neutralCamera } from '../src/scene/morph/garden.ts'
 import { bodyAt, traceAt, sweepAt, fieldOfView, spanOf } from '../src/scene/arc.ts'
@@ -40,11 +41,108 @@ function mesh(step: number, aspect: number) {
   })
 }
 
-test('Each turn pairs Blender faces and leaf instances at both ends, including the portrait crop', () => {
+// Identity includes both 3D endpoints. Neighbours that merely touch in
+// a still frame and separate during rotation cannot satisfy this check.
+function topology(faces: Float32Array, leaves: Float32Array, links: Float32Array) {
+  const bytes = Buffer.alloc(24)
+  const coords = new Float32Array(bytes.buffer, bytes.byteOffset, 6)
+  const point = (data: Float32Array, k: number, step = 10, round = false) => {
+    for (let i = 0; i < 6; i++) {
+      const x = data[k + (i % 3) + (i >= 3 ? step : 0)]
+      coords[i] = round ? Math.round(x * 1e5) : x
+    }
+    return bytes.toString('latin1')
+  }
+  const graph = new Map<string, number>()
+  const roots: number[] = [0]
+  const vertex = (key: string) => {
+    const existing = graph.get(key)
+    if (existing !== undefined) return existing
+    const id = roots.length
+    roots.push(id)
+    graph.set(key, id)
+    return id
+  }
+  const root = (id: number) => {
+    while (roots[id] !== id) {
+      roots[id] = roots[roots[id]]
+      id = roots[id]
+    }
+    return id
+  }
+  function join(i: number, j: number) {
+    const a = root(i),
+      b = root(j)
+    roots[Math.max(a, b)] = Math.min(a, b)
+  }
+  const edges = new Map<number, number>()
+  const trim: number[] = []
+  const edge = (a: number, b: number) => {
+    const key = Math.min(a, b) * 2 ** 24 + Math.max(a, b)
+    edges.set(key, (edges.get(key) ?? 0) + 1)
+    trim.push(key)
+  }
+  const cross = [0, 1, 2, 10, 11, 12]
+  let solid = 0,
+    panels = 0
+  for (let k = 0; k < faces.length; k += 20) {
+    const tag = Math.floor(faces[k + 9])
+    if (faces[k + 9] !== faces[k + 19] || tag < 2 || tag === 5 || tag > 9)
+      assert.fail('Unpaired or scattered triangle')
+    if (tag === 3) join(0, vertex(point(faces, k)))
+    if (tag === 6 || tag === 7 || tag === 8) {
+      // The millwork clips original bevels at the same beam planes. Allow
+      // the precision of the 16-bit input along independently clipped edges.
+      const a = vertex(point(faces, k, 10, true)),
+        b = vertex(point(faces, k + 3, 10, true)),
+        c = vertex(point(faces, k + 6, 10, true))
+      edge(a, b)
+      edge(b, c)
+      edge(c, a)
+      continue
+    }
+    // Both triangles of every structural panel share the same diagonal
+    // in both poses. Includes each ring of the crown and its curved twigs.
+    if (tag === 4) panels++
+    if (solid++ % 2)
+      for (const d of cross) {
+        if (faces[k - 20 + d + 6] !== faces[k + d + 3] || faces[k - 20 + d + 3] !== faces[k + d + 6])
+          assert.fail('Detached panel at ' + k + ' in group ' + tag)
+      }
+    if (tag === 9) {
+      const a = vertex(point(faces, k)),
+        b = vertex(point(faces, k + 3)),
+        c = vertex(point(faces, k + 6))
+      join(a, b)
+      join(a, c)
+    }
+  }
+  assert.ok(panels > 0 && panels % 2 === 0 && solid % 2 === 0)
+  for (let j = 0; j < trim.length; j += 3) {
+    if (edges.get(trim[j]) === 1 && edges.get(trim[j + 1]) === 1 && edges.get(trim[j + 2]) === 1)
+      assert.fail('Detached timber triangle at ' + j)
+  }
+  // The prism for each short stem and the actual swept geometry for
+  // each long one must give every blade a path to the bark.
+  assert.equal(links.length, (leaves.length / 20) * 8)
+  for (let i = 0; i < links.length; i += 8) {
+    const r = links[i + 3],
+      s = links[i + 7]
+    if (!(r * s > 0)) assert.fail('Inconsistent stem type at ' + i)
+    const bud = vertex(point(leaves, (i / 8) * 20))
+    const parent = vertex(point(links, i, 4))
+    if (r > 0) join(bud, parent)
+    else if (root(bud) !== root(parent)) assert.fail('Curved branch detached from a joint')
+  }
+  for (let i = 0; i < leaves.length; i += 20)
+    if (root(vertex(point(leaves, i))) !== 0) assert.fail('Unrooted leaf at ' + i)
+}
+
+test('Every turn keeps connected panels, branches and leaves on desktop and portrait', () => {
   for (const aspect of [1.6, 390 / 844])
     for (let i = 0; i < route.length; i++) {
-      const { faces, branches, matched, sprouts } = mesh(i, aspect)
-      assert.ok(matched > 0 && sprouts > 0, 'Missing pair ' + i + ' at ' + aspect)
+      const { faces, branches, links } = mesh(i, aspect)
+      topology(faces, branches, links)
       for (const data of [faces, branches]) {
         assert.equal(data.length % 20, 0)
         assert.ok(data.length > 20000)
@@ -56,7 +154,6 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
       }
       // Every growing leaf has a real partner, and only one end of a
       // sprout may be collapsed. No duplicate full-sized fan at rest.
-      assert.equal(sprouts * 20, branches.length)
       const planted = (offset: number) => {
         for (let k = offset + 3; k < offset + 9; k++) if (branches[k] !== 0) return true
         return false
@@ -83,7 +180,7 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
           if (faces[j + 19] !== 3) assert.fail('Disconnected bough')
           trunks++
         }
-      assert.ok(trunks > 0 && trunks % (56 * 20 * 2) === 0)
+      assert.ok(trunks > 0 && trunks % limbFaces === 0)
       {
         // Each pair has one continuous prop surface. Every corner belongs to
         // both models, including when they start on opposite sides of the room.
@@ -96,8 +193,8 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
             if (i === 0) assert.ok(Math.abs(faces[j]) < 0.17 && faces[j + 10] < -1.2)
             if (count % 2 === 1)
               for (const d of [0, 1, 2, 10, 11, 12]) {
-                assert.equal(faces[last + d + 6], faces[j + d])
-                assert.equal(faces[last + d + 3], faces[j + d + 3])
+                assert.equal(faces[last + d + 6], faces[j + d + 3])
+                assert.equal(faces[last + d + 3], faces[j + d + 6])
               }
             last = j
             count++

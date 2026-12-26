@@ -421,6 +421,10 @@ async function morphs() {
         focal: projection && projection[0],
         depth: gl.isEnabled(gl.DEPTH_TEST) && gl.getParameter(gl.DEPTH_WRITEMASK),
         blending: gl.isEnabled(gl.BLEND),
+        stems: ['stemA', 'stemB'].every((key) => {
+          const loc = gl.getAttribLocation(program, key)
+          return loc >= 0 && gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_ENABLED)
+        }),
         attributes: ['baseA', 'oneA', 'twoA', 'baseB', 'oneB', 'twoB'].every((key) => {
           const loc = gl.getAttribLocation(program, key)
           return loc >= 0 && gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_ENABLED)
@@ -474,7 +478,7 @@ async function morphs() {
         'Missing Blender geometry',
       )
       assert.ok(
-        geometry.some((d) => d.instances > 5000 && d.count >= 42),
+        geometry.some((d) => d.instances > 5000 && d.count >= 42 && d.stems),
         'Missing leaf instances',
       )
       for (const d of geometry) {

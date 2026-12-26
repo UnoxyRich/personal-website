@@ -123,7 +123,7 @@ export function connect(first: Float32Array, second: Float32Array, n = 64, tag =
       const l = i * n + j,
         r = i * n + ((j + 1) % n)
       append(l, l + n, r)
-      append(r, l + n, r + n)
+      append(r + n, r, l + n)
     }
   return out
 }

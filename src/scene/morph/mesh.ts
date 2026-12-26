@@ -18,14 +18,12 @@ import vertexShader from '../glsl/turn.vert?raw'
 import fragmentShader from '../glsl/turn.frag?raw'
 import type { Transport, Pose } from './pair.ts'
 
-function batch(values: Float32Array, canopy: boolean) {
+function batch(values: Float32Array, links?: Float32Array) {
   const g = new InstancedBufferGeometry()
   const leaf = maple(4)
-  const src = canopy ? leaf.points : [1, 0, 0, 0, 1, 0, 0, 0, 1]
-  g.setAttribute('position', new BufferAttribute(new Float32Array(src), 3))
-  if (canopy) {
+  const src = links ? leaf.points : [1, 0, 0, 0, 1, 0, 0, 0, 1]
+  if (links) {
     const dest = evergreen().points
-    g.setAttribute('rib', new BufferAttribute(new Float32Array(leaf.veins), 2))
     // Both leaf templates share a centre and a complete closed rim.
     // Interpolate the shorter rim along its edges, keeping the stem fixed.
     const alternate = src.map((_, i) => {
@@ -35,18 +33,39 @@ function batch(values: Float32Array, canopy: boolean) {
         b = dest[3 * Math.ceil(p) + (i % 3)]
       return a + (p - Math.floor(p)) * (b - a)
     })
+    const joints = new InstancedInterleavedBuffer(links, 8)
+    g.setAttribute('stemA', new InterleavedBufferAttribute(joints, 4, 0))
+    g.setAttribute('stemB', new InterleavedBufferAttribute(joints, 4, 4))
+    // One closed, tapered shoot per leaf in the same instanced draw.
+    // The two rings use z=2 and z=3, well outside either leaf template.
+    const count = src.length / 3
+    const support: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const theta = (i * 2 * Math.PI) / 3
+      src.push(Math.cos(theta), Math.sin(theta), i < 3 ? 2 : 3)
+      alternate.push(0, 0, 0)
+      leaf.veins.push(0, 0)
+      if (i < 3) {
+        const a = count + i,
+          b = count + ((i + 1) % 3)
+        support.push(a, b, b + 3, a, b + 3, a + 3)
+      }
+    }
+    support.push(count, count + 2, count + 1, count + 3, count + 4, count + 5)
+    g.setAttribute('rib', new BufferAttribute(new Float32Array(leaf.veins), 2))
     g.setAttribute('sprig', new BufferAttribute(new Float32Array(alternate), 3))
     // A shorter draw range alone would cut the maple in half. Keep every
     // second point around its entire outline at the lower budget.
     const rim = (stride: number) => {
       const indices = []
-      for (let i = 1; i < src.length / 3 - 1; i += stride) indices.push(0, i, i + stride)
-      return new BufferAttribute(new Uint16Array(indices), 1)
+      for (let i = 1; i < count - 1; i += stride) indices.push(0, i, i + stride)
+      return new BufferAttribute(new Uint16Array([...indices, ...support]), 1)
     }
     g.userData.full = rim(1)
     g.userData.low = rim(2)
     g.setIndex(g.userData.full)
   } else g.setIndex([0, 1, 2])
+  g.setAttribute('position', new BufferAttribute(new Float32Array(src), 3))
   const data = new InstancedInterleavedBuffer(values, 20)
   for (const [d, k] of [
     [0, 'A'],
@@ -72,7 +91,6 @@ export class EvolvingMesh {
     uEnd: { value: new Matrix4() },
     uStep: { value: 0 },
     uTurn: { value: 0 },
-    uClock: { value: 0 },
     uGate: { value: new Vector2() },
     uRange: { value: new Vector2() },
   }
@@ -81,7 +99,7 @@ export class EvolvingMesh {
   constructor(data: Transport) {
     const add = (values: Float32Array, canopy: boolean) => {
       const model = new Mesh(
-        batch(values, canopy),
+        batch(values, canopy ? data.links : undefined),
         new ShaderMaterial({
           uniforms: this.uniforms,
           side: DoubleSide,
@@ -97,16 +115,7 @@ export class EvolvingMesh {
     this.stone = add(data.faces, false)
     this.trees = add(data.branches, true)
   }
-  draw(
-    renderer: WebGLRenderer,
-    a: Pose,
-    b: Pose,
-    aspect: number,
-    q: number,
-    step: number,
-    time: number,
-    low: boolean,
-  ) {
+  draw(renderer: WebGLRenderer, a: Pose, b: Pose, aspect: number, q: number, step: number, low: boolean) {
     const lens = this.lens,
       u = this.uniforms
     const arc = fieldOfView(aspect),
@@ -123,7 +132,6 @@ export class EvolvingMesh {
     u.uStart.value.fromArray(a.clip)
     u.uEnd.value.fromArray(b.clip)
     u.uTurn.value = angle
-    u.uClock.value = time
     u.uRange.value.set(a.range, b.range)
     u.uGate.value.set(k, k / aspect)
     u.uStep.value = t

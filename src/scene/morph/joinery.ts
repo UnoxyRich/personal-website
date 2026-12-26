@@ -124,6 +124,9 @@ export function screens(door: Solid, veranda: Solid) {
   const center = -0.794
   const groups = pieces(door)
   for (const { lo, hi, faces } of groups) {
+    // The baked fern silhouette contains a few isolated clipped tips.
+    // Only transport whole fronds along with the sliding screens.
+    if (door.name === 'fern' && faces.length === 3) continue
     if (hi[1] < -0.48 || lo[2] > 4.74) continue
     if (lo[2] < 0.55 || hi[2] > 1.4 || (lo[0] < center && hi[0] > center)) {
       remaining.push(...faces)

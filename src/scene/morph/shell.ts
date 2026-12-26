@@ -1,10 +1,8 @@
-import Delaunator from 'delaunator'
 import type { Pair, Pose, Solid } from './pair.ts'
 
-// The two gardens have unrelated topology. Use the vertices and edge
-// samples of both solids as knots in a common angular parameterisation.
-// Each knot is evaluated on a real face of each mesh, independently of
-// textures, device pixel density and camera movement.
+// A shared framework of rows and columns passes through the Blender
+// buildings. Each corner has one trajectory, reused by every adjacent
+// panel. There are no per-face destinations or loose edge samples.
 type Side = { x: number; y: number; z: number }
 type Triangle = { a: Side; b: Side; c: Side; z: number; px: number; py: number; rx: number; ry: number }
 const cells = 96
@@ -20,18 +18,12 @@ const side = (m: number[], v: Float32Array, i: number): Side => {
     z: 1 / w,
   }
 }
-function index(shapes: Solid[], pose: Pose, step: (u: number, v: number) => void) {
+function index(shapes: Solid[], pose: Pose) {
   const buckets: Triangle[][] = Array.from({ length: cells * cells }, () => [])
   for (const shape of shapes) {
     const cloud: Side[] = []
     for (let h = 0; h < shape.position.length; h += 3) cloud.push(side(pose.clip, shape.position, h))
     const ids = shape.index
-    const segment = (a: Side, b: Side) => {
-      const dx = b.x - a.x,
-        dy = b.y - a.y
-      const count = Math.min(75, Math.ceil(89 * Math.hypot(dx, dy)))
-      for (let j = 0; j < count; j++) step(a.x + (dx * j) / count, a.y + (dy * j) / count)
-    }
     for (let h = 0; h < ids.length; h += 3) {
       const a = cloud[ids[h]],
         b = cloud[ids[h + 1]],
@@ -63,9 +55,6 @@ function index(shapes: Solid[], pose: Pose, step: (u: number, v: number) => void
         y0 = cell(v0),
         y1 = cell(v1)
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) buckets[y * cells + x].push(face)
-      segment(a, b)
-      segment(b, c)
-      segment(c, a)
     }
   }
   for (const bucket of buckets) bucket.sort((a, b) => b.z - a.z)
@@ -119,89 +108,90 @@ function unproject(pose: Pose) {
     out[l + 2] = s * (z0 * x + z1 * y + z2 * z)
   }
 }
+// Remove isolated hits (a finial, the tip of a tile, or a gap in a wall)
+// that would pull a single joint several metres out of an otherwise
+// planar surface. Leave supported corners, beams and rooflines in place.
+function fit(depths: Float32Array, nx: number, ny: number) {
+  const original = depths.slice()
+  for (let y = 1; y < ny - 1; y++) {
+    for (let x = 1; x < nx - 1; x++) {
+      const i = y * nx + x
+      const a = original[i - 1],
+        b = original[i + 1]
+      const c = original[i - nx],
+        d = original[i + nx]
+      const z = original[i]
+      const lo = Math.min(a, b, c, d)
+      const hi = Math.max(a, b, c, d)
+      if (z < lo * 0.94 || z > hi * 1.06) depths[i] = (a + b + c + d - lo - hi) * 0.5
+    }
+  }
+}
+
 export function architecture(pair: Pair, A: Solid[], B: Solid[]) {
   const { arc, turn, start, end, aspect } = pair
   const k = 2 * Math.tan(0.5 * arc)
-  const points: number[] = []
-  // At the end of the return turn the near edge of the water sits less
-  // than a metre from the eye. Allow the full lateral pointer excursion.
+  // Extend the chart smoothly into the parts rotating out of view. The
+  // return to the very near water plane needs a larger parallax margin.
   const water = pair.b.id === '03'
   const width = water ? 0.708 : 0.585
   const bottom = water ? -0.758 : -0.605
-  const occupied = new Set<number>()
-  const add = (x: number, y: number) => {
-    if (y < bottom || y > 0.605 || x < -width || x > turn + width) return
-    const density = water && y < -0.115 ? 94 : 206
-    const key = Math.round(((y + 0.7) * density) / aspect) * 4096 + Math.round((x + 0.6) * density)
-    if (occupied.has(key)) return
-    occupied.add(key)
-    points.push(x, y / aspect)
-  }
-  const angle = (u: number) => Math.atan(u * k) / arc
-  const back = (x: number) => Math.tan(arc * x) / k
-  // Extend the chart smoothly into the parts rotating out of view. Avoid
-  // a cut line where the two cameras' original viewing cones intersect.
   const edge = 0.245,
     extent = water ? 0.607 : 0.359
-  const contract = (x: number) => (x < edge ? x : edge + extent * (1 - Math.exp((edge - x) / extent)))
-  const expand = (x: number) =>
-    x < edge ? x : edge - extent * Math.log(Math.max(0.001, 1 - (x - edge) / extent))
-  const first = index(A, start, (u, v) => add(expand(angle(u)), v))
-  const last = index(B, end, (u, v) => add(turn - expand(-angle(u)), v))
-  let seed = 33133
-  const random = () => {
-    seed = (1664525 * seed + 1013904223) >>> 0
-    return seed / 4294967296
-  }
-  for (let y = bottom + 0.005; y <= 0.6; y += 0.021 * aspect) {
-    for (let x = -width + 0.015; x <= width - 0.015 + turn; x += 0.021) {
-      add(x + 0.016 * random(), y + 0.016 * aspect * random())
-    }
-  }
-  const coords = new Float64Array(points)
-  const tri = new Delaunator(coords).triangles
-  const xyzA = unproject(start),
-    xyzB = unproject(end)
-  const out = new Float32Array((coords.length / 2) * 8)
-  for (let j = 0; j < coords.length; j += 2) {
-    const x = coords[j],
-      y = coords[j + 1] * aspect
-    const ua = back(contract(x)),
-      ub = back(-contract(turn - x))
-    const l = 4 * j
-    const a = first(ua, y),
-      b = last(ub, y)
-    xyzA(ua, y, a || start.range * 6, out, l)
-    xyzB(ub, y, b || end.range * 6, out, l + 4)
-    out[l + 3] = a ? 0 : 1
-    out[l + 7] = b ? 0 : 1
-  }
-  const data = new Float32Array(Math.ceil(tri.length / 3) * 20)
-  let count = 0
-  for (let j = 0; j < tri.length; j += 3) {
-    const a = tri[j] * 8,
-      b = tri[j + 1] * 8,
-      c = tri[j + 2] * 8
-    if (
-      out[a + 3] !== 0 &&
-      out[a + 7] !== 0 &&
-      out[b + 3] !== 0 &&
-      out[b + 7] !== 0 &&
-      out[c + 3] !== 0 &&
-      out[c + 7] !== 0
-    )
-      continue
-    const o = count++ * 20
-    for (let d = 0; d < 2; d++) {
-      const f = d * 4,
-        h = o + d * 10
-      data[h + 9] = 4 + (out[a + f + 3] + out[b + f + 3] + out[c + f + 3]) / 3
-      for (let n = 0; n < 3; n++) {
-        data[h + n] = out[a + f + n]
-        data[h + 3 + n] = out[b + f + n]
-        data[h + 6 + n] = out[c + f + n]
+  const azimuth = (x: number) =>
+    Math.tan(arc * (x < edge ? x : edge + extent * (1 - Math.exp((edge - x) / extent)))) / k
+  const samples = Math.min(152, Math.round(135 * Math.sqrt(aspect)))
+  const nx = Math.ceil((2 * width + turn) * samples) + 1
+  const ny = Math.ceil(((0.605 - bottom) * samples) / aspect) + 1
+  const grid = (shapes: Solid[], pose: Pose, right: boolean) => {
+    const sample = index(shapes, pose)
+    const xyz = unproject(pose)
+    const far = pose.range * 6.4
+    const depths = new Float32Array(nx * ny)
+    const u = Float64Array.from({ length: nx }, (_, i) => {
+      const x = (i / (nx - 1)) * (2 * width + turn) - width
+      return right ? -azimuth(turn - x) : azimuth(x)
+    })
+    const v = Float64Array.from({ length: ny }, (_, i) => bottom + (i * (0.605 - bottom)) / (ny - 1))
+    for (let y = 0; y < ny; y++)
+      for (let x = 0; x < nx; x++) {
+        const d = sample(u[x], v[y])
+        depths[y * nx + x] = d > 0 ? Math.min(far, d) : far
       }
+    fit(depths, nx, ny)
+    const points = new Float32Array(nx * ny * 3)
+    for (let y = 0; y < ny; y++)
+      for (let x = 0; x < nx; x++) {
+        const i = y * nx + x
+        xyz(u[x], v[y], depths[i], points, 3 * i)
+      }
+    return { points, depths, far }
+  }
+  const a = grid(A, start, false)
+  const b = grid(B, end, true)
+  const panels = new Float32Array((nx - 1) * (ny - 1) * 40)
+  let at = 0
+  const sky = (i: number) => a.depths[i] >= a.far * 0.999 && b.depths[i] >= b.far * 0.999
+  function face(j: number, l: number, r: number, x: number, y: number) {
+    // Keep closely spaced samples for the geometry while exposing the
+    // coarser construction grid. Both faces share the same hidden diagonal.
+    const code = 4 + (x % 2) * 0.125 + (y % 2) * 0.25
+    for (const { points } of [a, b]) {
+      for (let d = 0; d < 3; d++) {
+        panels[at + d] = points[3 * j + d]
+        panels[at + d + 3] = points[3 * l + d]
+        panels[at + d + 6] = points[3 * r + d]
+      }
+      panels[at + 9] = code
+      at += 10
     }
   }
-  return data.slice(0, count * 20)
+  for (let y = 0; y < ny - 1; y++)
+    for (let x = 0; x < nx - 1; x++) {
+      const i = y * nx + x
+      if (sky(i) && sky(i + 1) && sky(i + nx) && sky(i + nx + 1)) continue
+      face(i, i + nx, i + 1, x, y)
+      face(i + nx + 1, i + 1, i + nx, x + 1, y + 1)
+    }
+  return panels.slice(0, at)
 }

@@ -22,6 +22,7 @@ void main(){
   float dust=.0;
   float light=.0;
   float ridge=.0;
+  float twig=1.-smoothstep(.12,.18,form.a);
   float paper=smoothstep(.7,.8,form.a);
   float wood=smoothstep(.5,.6,form.a)-paper;
   float blade=smoothstep(.3,.39,form.a)-wood-paper;
@@ -54,7 +55,7 @@ void main(){
   ink+=paper*(.126+.28*form.r);
   ink+=pow(form.g,1.34)*(.371+.105*paper-.125*wood);
   ink*=1.-.96*dust;
-  ink+=(.172*light+.285*ridge+.13*pow(light,2.))*(1.-blade*(.47-.36*beam));
+  ink+=(.172*light+.285*ridge+.13*pow(light,2.))*(1.-blade*(.47-.36*beam)-twig*.82);
   float fog=.045+.046*uv.y+.2*beam;
   ink=mix(fog,ink,depth);
   ink*=1.-.48*smoothstep(.28,.72,length(uv-.5));
