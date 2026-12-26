@@ -111,6 +111,19 @@ void main(){
       if(!alongTimber(a-b))bary.z=1.;
     }
   #endif
+  #ifndef CANOPY
+  if(kindA==1.125){
+    // Along the free end of the writing table the slab rolls into a
+    // tapered bough. Leave all joints and the seat of the cup fixed.
+    vec3 along=vec3(.99837,.009,-.057);
+    vec3 offset=va-vec3(.373,-.4856,-4.085);
+    float u=max(0.,dot(offset,along));
+    vec3 width=offset-u*along;
+    float narrowing=smoothstep(.09,.82,u)*smoothstep(.03,.84,uStep);
+    va-=width*.96*narrowing;
+    va.y+=.086*sin(4.6*u)*smoothstep(.09,.65,u)*uStep;
+  }
+  #endif
   vec3 a=registerVertex(uStart,va,uRange.x,0.);
   vec3 b=registerVertex(uEnd,vb,uRange.y,uTurn);
   float t=uStep;

@@ -355,6 +355,7 @@ export function trunks(pair: Pair, detail: Float32Array[]) {
   const first = stems(survey(find(pair.a.solids), pair.start), pair.a.id === '09')
   const last = stems(survey(find(pair.b.solids), pair.end), pair.b.id === '09')
   const joints: Joint[] = []
+  const roots: Joint[] = []
   function grow(l: Float32Array, r: Float32Array, rooted: boolean) {
     let parent: Joint | undefined
     if (!rooted && joints.length) {
@@ -371,6 +372,7 @@ export function trunks(pair: Pair, detail: Float32Array[]) {
     const a = extend(l, pair.start, parent?.a)
     const b = align(a, extend(r, pair.end, parent?.b))
     detail.push(connect(a, b, sides, 3))
+    if (rooted) roots.push(joint(pair, new Vector3().fromArray(a), new Vector3().fromArray(b)))
     // Retain physical bark vertices rather than a second drifting skeleton.
     for (let row = base; row < base + rows; row += 3) {
       for (let side = 0; side < sides; side += sides / 2) {
@@ -413,5 +415,5 @@ export function trunks(pair: Pair, detail: Float32Array[]) {
     last.filter((s) => !s.rooted),
     false,
   )
-  return joints
+  return { joints, roots }
 }

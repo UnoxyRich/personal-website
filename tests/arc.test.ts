@@ -43,7 +43,7 @@ function mesh(step: number, aspect: number) {
 
 // Identity includes both 3D endpoints. Neighbours that merely touch in
 // a still frame and separate during rotation cannot satisfy this check.
-function topology(faces: Float32Array, leaves: Float32Array, links: Float32Array) {
+function topology(step: number, faces: Float32Array, leaves: Float32Array, links: Float32Array) {
   const bytes = Buffer.alloc(24)
   const coords = new Float32Array(bytes.buffer, bytes.byteOffset, 6)
   const point = (data: Float32Array, k: number, step = 10, round = false) => {
@@ -77,6 +77,8 @@ function topology(faces: Float32Array, leaves: Float32Array, links: Float32Array
   }
   const edges = new Map<number, number>()
   const trim: number[] = []
+  const table: number[] = []
+  let foot = -1
   const edge = (a: number, b: number) => {
     const key = Math.min(a, b) * 2 ** 24 + Math.max(a, b)
     edges.set(key, (edges.get(key) ?? 0) + 1)
@@ -87,8 +89,9 @@ function topology(faces: Float32Array, leaves: Float32Array, links: Float32Array
     panels = 0
   for (let k = 0; k < faces.length; k += 20) {
     const tag = Math.floor(faces[k + 9])
-    if (faces[k + 9] !== faces[k + 19] || tag < 2 || tag === 5 || tag > 9)
+    if (faces[k + 9] !== faces[k + 19] || tag < 1 || tag === 5 || tag > 9)
       assert.fail('Unpaired or scattered triangle')
+    if (tag === 2 && foot === -1) foot = vertex(point(faces, k))
     if (tag === 3) join(0, vertex(point(faces, k)))
     if (tag === 6 || tag === 7 || tag === 8) {
       // The millwork clips original bevels at the same beam planes. Allow
@@ -109,15 +112,21 @@ function topology(faces: Float32Array, leaves: Float32Array, links: Float32Array
         if (faces[k - 20 + d + 6] !== faces[k + d + 3] || faces[k - 20 + d + 3] !== faces[k + d + 6])
           assert.fail('Detached panel at ' + k + ' in group ' + tag)
       }
-    if (tag === 9) {
+    if (tag === 1 || tag === 9) {
       const a = vertex(point(faces, k)),
         b = vertex(point(faces, k + 3)),
         c = vertex(point(faces, k + 6))
       join(a, b)
       join(a, c)
+      if (tag === 1) table.push(a)
     }
   }
   assert.ok(panels > 0 && panels % 2 === 0 && solid % 2 === 0)
+  if (step === 4 || step === 5) {
+    assert.ok(table.length > 3000)
+    for (const id of table) if (root(id) !== root(foot)) assert.fail('Saucer or leg separated from tabletop')
+    if (step === 5) assert.equal(root(foot), 0, 'Tabletop must meet the same trunk in both poses')
+  } else assert.equal(table.length, 0)
   for (let j = 0; j < trim.length; j += 3) {
     if (edges.get(trim[j]) === 1 && edges.get(trim[j + 1]) === 1 && edges.get(trim[j + 2]) === 1)
       assert.fail('Detached timber triangle at ' + j)
@@ -144,7 +153,7 @@ test('Every turn keeps connected panels, branches and leaves on desktop and port
       const { faces, branches, links, center } = mesh(i, aspect)
       assert.equal(center.length, 6)
       assert.ok(center.every(Number.isFinite))
-      topology(faces, branches, links)
+      topology(i, faces, branches, links)
       for (const data of [faces, branches]) {
         assert.equal(data.length % 20, 0)
         assert.ok(data.length > 20000)

@@ -5,6 +5,7 @@ import { balustrade, railing, screens } from './joinery.ts'
 // Build shared surfaces in the two original Blender coordinate systems.
 // The renderer can move either camera after the worker finishes.
 import { ornaments, pendants } from './lathe.ts'
+import { support, withoutTable } from './bench.ts'
 import { architecture } from './shell.ts'
 import type { Grove } from '../space.ts'
 export type Solid = { name: string; position: Float32Array; index: Uint16Array }
@@ -84,8 +85,13 @@ export function pairMeshes(pair: Pair): Transport {
     buildingsA = buildingsA.map((s) => (s.name === 'veranda' ? joint.a : s))
     buildingsB = buildingsB.map((s) => (s.name === 'rail' ? joint.b : s))
   }
+  const { joints, roots } = trunks(pair, detail)
+  if (a.id === '04' || b.id === '04') {
+    if (a.id === '04') buildingsA = buildingsA.map(withoutTable)
+    else buildingsB = buildingsB.map(withoutTable)
+    detail.push(...support(lights, roots, a.id === '04'))
+  }
   const shell = architecture(pair, buildingsA, buildingsB)
-  const joints = trunks(pair, detail)
   const { branches, patches } = canopy(pair)
   const links = shoots(pair, branches, joints, patches, detail)
   // The lamp is part of this same surface, so its centre can illuminate
