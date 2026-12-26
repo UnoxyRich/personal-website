@@ -166,7 +166,7 @@ footer {
   padding: 1.4rem var(--edge) max(1.6rem, env(safe-area-inset-bottom));
   font-size: 0.9375rem;
 }
-footer span {
+footer > span {
   flex-basis: 100%;
   text-align: center;
   color: var(--soft);

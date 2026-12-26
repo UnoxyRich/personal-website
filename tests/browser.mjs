@@ -108,11 +108,11 @@ await check('the comparison line can be dragged and moved with keys', async (pag
   assert.ok(Math.abs(box.x + box.width / 2 - 1440 * 0.23) < 12)
 })
 
-await check('the page ends on the open source scene, with its text and links in view', async (page) => {
+await check('the page ends on our goal, with its text and contact in view', async (page) => {
   await open(page)
   await page.evaluate(() => scrollTo({ top: 1e9, behavior: 'instant' }))
   await page.waitForFunction(() => document.getElementById('play').classList.contains('on'), null, { timeout: 9000 })
-  for (const name of ['Get the code', 'Open source we use']) assert.ok(await page.getByRole('link', { name }).isVisible(), name)
+  for (const name of ['contact@unoxyrich.ccwu.cc', 'Open source we use']) assert.ok(await page.getByRole('link', { name }).isVisible(), name)
   const lead = await page.evaluate(() => [...document.querySelectorAll('.lead')].map((n) => n.offsetWidth))
   assert.ok(lead.every((w) => w > 400), `lead text is ${lead} wide`)
 })

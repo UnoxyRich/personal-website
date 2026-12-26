@@ -5,6 +5,7 @@ in vec4 across;
 uniform vec3 uLow;
 uniform vec3 uStep;
 uniform float uReach;
+uniform float uGrow;
 uniform float uTime;
 uniform float uStill;
 uniform float uCull;
@@ -18,7 +19,7 @@ out float vSeed;
 #include <leaving>
 void main() {
   vec3 root = uLow + uStep * place.xyz;
-  vec3 a = along.xyz * uReach, b = across.xyz * uReach;
+  vec3 a = along.xyz * uReach * uGrow, b = across.xyz * uReach * uGrow;
   float size = length(a);
   vec3 n = normalize(cross(a, b));
   vSeed = fract(sin(dot(root, vec3(42.67, 149.13, 71.7))) * 1752.33);

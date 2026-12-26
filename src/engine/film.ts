@@ -19,6 +19,8 @@ export class Film {
   readonly echo = new WebGLRenderTarget(8, 8, { minFilter: LinearFilter, magFilter: LinearFilter, samples: 4 })
   readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   readonly finish: ShaderMaterial
+  // Size of the reflection, as a share of the picture.
+  share = 0.4
   private levels = Array.from({ length: LEVELS }, () => target())
   private ups = Array.from({ length: LEVELS - 1 }, () => target())
   private quad = new Mesh(new PlaneGeometry(2, 2))
@@ -103,8 +105,8 @@ export class Film {
     this.frame.setSize(width, height)
     // The lacquer blurs its reflection, so a smaller picture is enough. The name is not
     // blurred and gets a sharper one of its own.
-    this.mirror.setSize(Math.ceil(width * 0.4), Math.ceil(height * 0.4))
-    this.glaze.setSize(Math.ceil(width * 0.4), Math.ceil(height * 0.4))
+    this.mirror.setSize(Math.ceil(width * this.share), Math.ceil(height * this.share))
+    this.glaze.setSize(Math.ceil(width * this.share), Math.ceil(height * this.share))
     this.echo.setSize(Math.ceil(width * 0.6), Math.ceil(height * 0.6))
     // Glow starts at a quarter of the size.
     let [w, h] = [width / 2, height / 2]

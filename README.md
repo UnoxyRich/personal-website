@@ -1,6 +1,6 @@
 # UnoxyRich
 
-UnoxyRich uses AI to optimize 3D rendering, so games run smoother with no loss in quality. We are not doing this to earn money. Our goal is to make the methods open source, so any game studio can use our code and projects.
+UnoxyRich uses AI to optimize 3D rendering, so games run smoother with no loss in quality. We are not doing this to earn money. Our goal is to make the methods open source, so any game studio can use our code and projects. The project is in early development. Contact: contact@unoxyrich.ccwu.cc
 
 This repository holds the website and every tool behind its numbers. The page is one continuous shot through a real Blender scene, Kōyō 03, drawn live in the browser with WebGL 2.
 
@@ -24,7 +24,7 @@ npm run dev
 - `src/story.ts` turns the scroll position into one number. It decides the camera, the lights and everything else you see.
 - `src/engine/` draws the scene. The original render is projected onto the geometry from the player's seat. Four more renders fill in what it cannot show. Water, reflections, lanterns and the network run live.
 - `src/ui/follow.ts` makes scrolling smooth. A touchpad is followed closely. The steps of a mouse wheel become one glide. The page itself always scrolls natively.
-- `src/ui/pace.ts` measures the graphics card at the start and lowers the picture size only when frames arrive late.
+- `src/ui/pace.ts` keeps every device at 60 frames a second. It measures the graphics card at the start and picks one of three levels (`LEVELS` in `src/engine/stage.ts`) and a picture size. If frames still arrive late, it lowers the size first and the level second.
 - Without WebGL 2 or JavaScript the page is a plain, readable document. With reduced motion it shows one still picture per chapter.
 
 ## The methods

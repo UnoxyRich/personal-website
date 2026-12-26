@@ -54,3 +54,12 @@ test('the lantern sky really is cheaper than eight originals', () => {
 test('no page uses long dashes', () => {
   for (const file of ['index.html', 'method.html', 'src/ui/labels.ts', 'src/ui/compare.ts']) assert.doesNotMatch(readFileSync(file, 'utf8'), /[\u2013\u2014]/)
 })
+
+test('the pages offer one contact address, no code download, and say it is early', () => {
+  for (const file of ['index.html', 'method.html']) {
+    const page = readFileSync(file, 'utf8')
+    assert.doesNotMatch(page, /github\.com|Get the code/i)
+    for (const [, address] of page.matchAll(/mailto:([^"]+)/g)) assert.equal(address, 'contact@unoxyrich.ccwu.cc')
+    assert.match(page, /in early development/)
+  }
+})

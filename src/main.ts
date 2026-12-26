@@ -31,7 +31,7 @@ async function start() {
   const follow = new Follow()
   const stage = new Stage($('#stage'), await loadAssets((share) => (curtain.firstElementChild!.textContent = `Loading the scene, ${Math.round(share * 100)}%`)))
   const labels = new Labels($('#labels'), stage)
-  const compare = new Compare($('#stage'), stage.drawn)
+  const compare = new Compare($('#stage'))
   const meter = $('#meter')
   const digits = meter.querySelector('b')!,
     unit = meter.querySelector('span')!
@@ -50,6 +50,9 @@ async function start() {
     scroll.measure()
     stage.resize(innerWidth, touch.matches ? $('#stage').clientHeight : innerHeight, Math.min(2, devicePixelRatio) * pace.scale)
     labels.measure()
+    // The numbers on the page follow what this device really draws.
+    compare.count(stage.drawn)
+    $('#sky').textContent = String(stage.flight.shown)
     // On phones the counter stands on top of the words.
     const tall = innerWidth / innerHeight < 0.9 || innerWidth <= 768
     lifts = [...document.querySelectorAll('.words')].map((w) => (tall ? innerHeight - w.getBoundingClientRect().top + 14 : 0))
@@ -143,7 +146,11 @@ async function start() {
     if (document.hidden || debug.hold) return
     const seconds = Math.min(0.05, (now - last) / 1000)
     compare.tick(now - last)
-    if (debug.t < 0 && pace.tick(now - last, seconds)) measure()
+    if (debug.t < 0) {
+      const change = pace.tick(now - last, seconds, stage.level)
+      if (change === 'level') stage.use(stage.level - 1)
+      if (change !== 'none') measure()
+    }
     last = now
     const still = calm.matches
     const target = debug.t >= 0 ? debug.t : still ? poses[Math.floor(scroll.time + 0.35)] ?? poses[poses.length - 1] : scroll.time
@@ -194,7 +201,17 @@ async function start() {
   // Everything the story will need, prepared while the curtain is still closed.
   const still = { x: 0, y: 0, spin: 0, line: 0.5, loose: 1, still: false }
   const at0 = (time: number) => look(time, { ...still, width: stage.width, height: stage.height, ratio: stage.ratio })
-  pace.start(await stage.warm([0.01, 0.6, 2.7, 3.42, 4.7, 5.5, 6.6, 7.5, 8.6, 9.3, 9.9].map(at0)))
+  await stage.warm([0.01, 0.6, 2.7, 3.42, 4.7, 5.5, 6.6, 7.5, 8.6, 9.3, 9.9].map(at0))
+  // Pick the best quality this device can hold, judged by its most demanding views.
+  const heavy = () => Pace.fit(stage.cost([0.01, 1.4, 9.3].map(at0)))
+  let fit = heavy()
+  for (const least of [0.62, 0.58]) {
+    if (fit >= least || stage.level === 0) break
+    stage.use(stage.level - 1)
+    measure()
+    fit = heavy()
+  }
+  pace.start(fit)
   measure()
   requestAnimationFrame(frame)
   // Later pictures are handed to the graphics card only while nothing moves.

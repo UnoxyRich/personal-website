@@ -74,6 +74,7 @@ export const MOON = new Vector3(-0.46678, 0.42262, -0.77687)
 export class Flight {
   readonly mesh: Mesh
   readonly uniforms: Shared
+  shown = 0
   constructor(file: SceneFile<LanternHeader>, shared: Shared, readonly count = 668) {
     const { far } = file.header
     const geometry = new InstancedBufferGeometry()
@@ -108,7 +109,7 @@ export class Flight {
     }
     geometry.setAttribute('berth', new InstancedBufferAttribute(berth, 4))
     geometry.setAttribute('drift', new InstancedBufferAttribute(drift, 4))
-    geometry.instanceCount = count
+    geometry.instanceCount = this.shown = count
     this.uniforms = { ...shared, uLow: { value: new Vector3(...far.low) }, uStep: { value: new Vector3(...far.step) }, uLift: { value: 0 }, uKeep: { value: new Vector4(0, 0, 0.5, 0.3) } }
     this.mesh = new Mesh(
       geometry,
@@ -116,5 +117,9 @@ export class Flight {
     )
     this.mesh.frustumCulled = false
     this.mesh.visible = false
+  }
+  show(count: number) {
+    this.shown = Math.min(count, this.count)
+    ;(this.mesh.geometry as InstancedBufferGeometry).instanceCount = this.shown
   }
 }

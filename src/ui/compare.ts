@@ -17,8 +17,10 @@ export class Compare {
   private pointer = -1
   private intervals: number[] = []
 
-  constructor(stage: HTMLElement, triangles: number) {
+  count(triangles: number) {
     document.getElementById('ours')!.textContent = triangles.toLocaleString('en-US') + ' triangles'
+  }
+  constructor(stage: HTMLElement) {
     const start = (event: PointerEvent) => {
       if (!this.active || event.button) return
       this.pointer = event.pointerId

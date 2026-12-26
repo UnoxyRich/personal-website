@@ -134,6 +134,18 @@ function shell(shared: Shared) {
   )
 }
 
+// Mix the order of the leaves, so drawing only the first part thins every branch evenly.
+function mixed<T extends Uint16Array | Int8Array>(source: T, from: number, to: number, size: number): T {
+  const count = to - from,
+    result = source.slice(from * size, to * size) as T
+  const step = count % 7919 ? 7919 : 7927
+  for (let i = 0; i < count; i++) {
+    const at = (from + ((i * step) % count)) * size
+    for (let k = 0; k < size; k++) result[i * size + k] = source[at + k]
+  }
+  return result
+}
+
 function leafGeometry(proto: number[][], faces: number[][]) {
   const corners = new Float32Array(faces.length * 12)
   faces.flat().forEach((v, i) => corners.set([...proto[v], 0], i * 4))
@@ -172,8 +184,8 @@ export class World {
         const geometry = new InstancedBufferGeometry()
         geometry.setAttribute('position', shapes[1])
         geometry.setAttribute('proto', shapes[1])
-        geometry.setAttribute('place', new InstancedBufferAttribute(where.slice(from * 4, to * 4), 4))
-        const axes = new InstancedInterleavedBuffer(frame.slice(from * 8, to * 8), 8)
+        geometry.setAttribute('place', new InstancedBufferAttribute(mixed(where, from, to, 4), 4))
+        const axes = new InstancedInterleavedBuffer(mixed(frame, from, to, 8), 8)
         geometry.setAttribute('along', new InterleavedBufferAttribute(axes, 4, 0, true))
         geometry.setAttribute('across', new InterleavedBufferAttribute(axes, 4, 4, true))
         geometry.instanceCount = to - from
@@ -244,9 +256,13 @@ export class World {
       geometry.setAttribute('proto', shapes[level])
     }
   }
+  // Draw a share of the leaves, a little larger, so the crowns stay full.
+  thin(share: number) {
+    for (const { geometry, count } of this.leaves) geometry.instanceCount = Math.ceil(count * share)
+  }
   get leafTriangles() {
     let seen = 0
-    for (const { geometry, count } of this.leaves.filter((_, i) => i % 2 === 0)) seen += (geometry.getAttribute('proto').count / 3) * count
+    for (const { geometry } of this.leaves.filter((_, i) => i % 2 === 0)) seen += (geometry.getAttribute('proto').count / 3) * geometry.instanceCount
     return seen
   }
 }

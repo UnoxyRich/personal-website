@@ -53,6 +53,14 @@ ColorManagement.enabled = false
 
 const LAKE = -2.9
 
+// What each class of device draws. Samples are for dense and for ordinary screens. The
+// original picture is projected onto whatever is drawn, so it stays complete from the seat.
+export const LEVELS = [
+  { name: 'light', leaves: 0.35, lanterns: 240, mirror: 0.24, samples: [0, 2] },
+  { name: 'medium', leaves: 0.65, lanterns: 440, mirror: 0.32, samples: [2, 2] },
+  { name: 'full', leaves: 1, lanterns: 668, mirror: 0.4, samples: [2, 4] },
+] as const
+
 export type Look = {
   lens: Lens
   near: number
@@ -150,6 +158,7 @@ export class Stage {
   height = 1
   ratio = 1
   time = 0
+  level: number = LEVELS.length - 1
   // Hold every leaf still. Used when frames are measured.
   still = 0
   readonly watcher = SEAT.clone()
@@ -216,6 +225,7 @@ export class Stage {
       uDeep: { value: null },
       uSeen: { value: this.blank },
       uStill: { value: 0 },
+      uGrow: { value: 1 },
       uTime: { value: 0 },
       uMask: { value: 0 },
       uFlip: { value: 0 },
@@ -507,7 +517,7 @@ export class Stage {
       h = Math.max(2, 2 * Math.round((height * ratio) / 2))
     this.renderer.setSize(w, h, false)
     // Dense screens need fewer samples for the same smooth edge.
-    this.film.resize(w, h, devicePixelRatio >= 1.4 ? 2 : 4)
+    this.film.resize(w, h, LEVELS[this.level].samples[devicePixelRatio >= 1.4 ? 0 : 1])
     this.shared.uPixel.value = ratio
     // The name fills half of a wide screen and most of a narrow one.
     const aspect = width / height
@@ -602,7 +612,7 @@ export class Stage {
   }
 
   // Compile every shader and upload every mesh before the page opens, at a tiny size, so
-  // nothing has to happen in the middle of a scroll. Returns what one full frame costs.
+  // nothing has to happen in the middle of a scroll.
   async warm(looks: Look[]) {
     const { renderer, width, height, ratio } = this
     renderer.setRenderTarget(this.film.frame)
@@ -610,18 +620,35 @@ export class Stage {
     this.resize(48, 30, ratio)
     for (const look of looks) this.draw(look, 0)
     this.resize(width, height, ratio)
-    const gl = renderer.getContext(),
+  }
+
+  // Choose what to draw. Takes effect with the next resize.
+  use(level: number) {
+    const { leaves, lanterns, mirror } = LEVELS[level]
+    this.level = level
+    this.world.thin(leaves)
+    this.shared.uGrow.value = Math.pow(leaves, -0.42)
+    this.flight.show(lanterns)
+    this.film.share = mirror
+    this.measured = false
+  }
+
+  // Milliseconds the graphics card needs for one frame of the most demanding view.
+  cost(looks: Look[]) {
+    const gl = this.renderer.getContext(),
       pixel = new Uint8Array(4)
-    const frames = (n: number) => {
+    const run = (look: Look, frames: number) => {
       const begin = performance.now()
-      for (let i = 0; i < n; i++) this.draw(looks[0], 0)
+      for (let i = 0; i < frames; i++) this.draw(look, 0)
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
-      renderer.resetState()
-      return (performance.now() - begin) / n
+      this.renderer.resetState()
+      return (performance.now() - begin) / frames
     }
-    frames(4)
-    return frames(6)
+    // Slow cards get fewer test frames, so the wait stays short.
+    const first = run(looks[0], 2),
+      frames = first > 60 ? 1 : first > 25 ? 3 : 6
+    return Math.max(...looks.map((look) => run(look, frames)))
   }
 
   // Triangles in one frame from the seat: solids, twigs, leaves, lantern and name.

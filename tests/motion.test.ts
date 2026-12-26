@@ -41,21 +41,28 @@ test('scrolling feels the same at 60 and 120 frames a second', () => {
   assert.ok(Math.abs(slow - fast) < 45, `${slow} and ${fast}`)
 })
 
-test('slow screens get fewer pixels, calm ones get them back, up to what was measured', () => {
-  const pace = new Pace()
-  const run = (gap: number, seconds: number) => {
-    for (let s = 0; s < seconds; s += gap / 1000) pace.tick(gap, gap / 1000)
+test('late frames lower the size, then the level, and calm brings the size back', () => {
+  const run = (pace: Pace, gap: number, seconds: number, levels = 2) => {
+    const changes: string[] = []
+    for (let s = 0; s < seconds; s += gap / 1000) changes.push(pace.tick(gap, gap / 1000, levels))
+    return changes.filter((c) => c !== 'none')
   }
-  run(33, 1.4)
-  assert.equal(pace.scale, 1, 'loading does not count')
-  run(33, 4)
-  assert.ok(pace.scale < 0.85 && pace.scale >= 0.5)
-  run(16.7, 60)
+  const pace = new Pace()
+  assert.deepEqual(run(pace, 33, 1.4), [], 'loading does not count')
+  assert.ok(run(pace, 33, 5).includes('size'))
+  assert.ok(pace.scale < 0.85)
+  run(pace, 16.7, 60)
   assert.equal(pace.scale, 1)
-  const weak = new Pace()
-  weak.start(19)
-  assert.ok(weak.scale > 0.7 && weak.scale < 0.85)
-  const first = weak.scale
-  for (let s = 0; s < 60; s += 0.0167) weak.tick(16.7, 0.0167)
-  assert.equal(weak.scale, first)
+  assert.ok(run(new Pace(), 50, 30).includes('level'))
+  assert.ok(!run(new Pace(), 50, 30, 0).includes('level'), 'nothing below the lightest level')
+})
+
+test('the size never grows past what the first measurement allowed', () => {
+  const pace = new Pace()
+  pace.start(Pace.fit(19))
+  const first = pace.scale
+  assert.ok(first > 0.7 && first < 0.85)
+  for (let s = 0; s < 60; s += 0.0167) pace.tick(16.7, 0.0167, 2)
+  assert.equal(pace.scale, first)
+  assert.equal(Pace.fit(4), 1)
 })
