@@ -4,13 +4,15 @@ import { Follow } from '../src/ui/follow.ts'
 import { Pace } from '../src/ui/pace.ts'
 
 // Replay a list of page movements, one per frame, and watch the camera.
-function replay(moves: number[], rate = 60) {
+function replay(moves: number[], rate = 60, events = false) {
   const follow = new Follow()
   let page = 0
   const at = [0, 0],
     lag: number[] = []
   for (const move of [...moves, ...new Array(rate * 2).fill(0)]) {
     page += move
+    // A Mac reports the notches of a mouse in multiples of 4.000244.
+    if (events && move) follow.wheel({ deltaY: (move / 4) * 4.000244140625, deltaMode: 0 })
     at.push(follow.step(page, 1 / rate))
     lag.push(page - at[at.length - 1])
   }
@@ -29,10 +31,32 @@ test('a touchpad stays under the fingers', () => {
 
 test('wheel steps become one glide', () => {
   const { jerk, at, page, end } = replay(wheel)
-  // The page jumps by 100. The camera never changes its speed by more than a tenth of that.
-  assert.ok(jerk < 10, `speed changes by ${jerk.toFixed(1)} px in one frame`)
+  assert.ok(jerk < 3, `speed changes by ${jerk.toFixed(1)} px in one frame`)
   for (let i = 1; i < at.length; i++) assert.ok(at[i] >= at[i - 1] - 0.01, 'never runs backwards')
   assert.equal(end.at, page)
+})
+
+// Notches as real mice send them: strong ones, slow ones, and the tiny first ones of a Mac.
+const notched = { strong: [100, 5], slow: [100, 20], 'small on a Mac': [12, 14], 'tiny on a Mac': [4, 18] } as const
+for (const [name, [size, every]] of Object.entries(notched))
+  test(`a notched wheel does not jolt: ${name}`, () => {
+    const { at, jerk, page, end } = replay(Array.from({ length: 160 }, (_, k) => (k % every === 0 ? size : 0)), 60, name.includes('Mac'))
+    assert.ok(jerk < size * 0.022, `speed changes by ${((100 * jerk) / size).toFixed(1)}% of a notch in one frame`)
+    // While the wheel keeps turning the camera never comes to a stop between two notches.
+    const speeds = at.slice(1).map((v, i) => v - at[i]).slice(60, 150)
+    assert.ok(Math.min(...speeds) > 0.25 * Math.max(...speeds), `slows from ${Math.max(...speeds).toFixed(2)} to ${Math.min(...speeds).toFixed(2)}`)
+    assert.equal(end.at, page)
+  })
+
+test('a touchpad is never taken for a mouse, a notched wheel always is', () => {
+  const touchpad = new Follow(),
+    mouse = new Follow()
+  for (const deltaY of [1, 3, 8, 22, 41, 17]) touchpad.wheel({ deltaY, deltaMode: 0 })
+  mouse.wheel({ deltaY: 12.000732421875, deltaMode: 0 })
+  // The stiff spring covers most of a move within six frames, the loose one starts gently.
+  const reach = (follow: Follow) => Array.from({ length: 6 }, (_, k) => follow.step((k + 1) * 10, 1 / 60)).at(-1)!
+  assert.ok(reach(touchpad) > 25)
+  assert.ok(reach(mouse) < 16)
 })
 
 test('scrolling feels the same at 60 and 120 frames a second', () => {

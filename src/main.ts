@@ -99,6 +99,7 @@ async function start() {
   })
   addEventListener('popstate', () => go(at[(location.hash.slice(1) || 'top') as keyof typeof at] ?? 0))
 
+  addEventListener('wheel', (event) => follow.wheel(event), { passive: true })
   addEventListener('pointermove', (event) => {
     if (event.pointerType === 'mouse') {
       pointer.x = (event.clientX / innerWidth) * 2 - 1
