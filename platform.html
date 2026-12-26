@@ -8,14 +8,14 @@
     <title>Platform | UnoxyRich</title>
     <meta
       name="description"
-      content="Explore the UnoxyRich platform for optimizing 3D assets and rendering code. Compare wireframe geometry and see our plans for Blender, Unity, and Unreal Engine."
+      content="UnoxyRich is building AI tools to trace slow frames from source edits to GPU work, test competing explanations, and verify fixes across Blender, Unity, and Unreal Engine."
     />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Platform | UnoxyRich" />
     <meta
       property="og:description"
-      content="Explore the UnoxyRich platform for optimizing 3D assets and rendering code. Compare wireframe geometry and see our plans for Blender, Unity, and Unreal Engine."
+      content="UnoxyRich is building AI tools to trace slow frames from source edits to GPU work, test competing explanations, and verify fixes across Blender, Unity, and Unreal Engine."
     />
     <link rel="canonical" href="https://unoxyrich.ccwu.cc/platform.html" />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/platform.html" />
@@ -57,17 +57,17 @@
     <main id="main">
       <section id="top" class="opening wrap" aria-labelledby="title">
         <div class="main-copy">
-          <h1 id="title">Where should<br />we optimize?</h1>
+          <h1 id="title">What slowed<br />this frame?</h1>
           <p class="lead">
-            A slow frame can start in a source asset, an import setting, or a shader. We’re building an
-            open-source platform to trace that cost across Blender, Unity, and Unreal Engine.
+            Was it the cost of moving every leaf or redrawing its shadow? We’re building open-source tools for
+            Blender, Unity, and Unreal Engine to trace slow frames back to the edit.
           </p>
           <div class="actions">
-            <a class="button" href="#integrations"
-              >Planned integrations
+            <a class="button" href="#evaluation"
+              >Our first test
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7" /></svg
             ></a>
-            <a class="link" href="#evaluation">How we test</a>
+            <a class="link" href="#integrations">Planned integrations</a>
           </div>
         </div>
         <figure
@@ -141,6 +141,7 @@
               </fieldset>
               <output aria-live="polite">127,194 triangles</output>
             </div>
+            <p class="geometry-note">The same mesh can cost more to shade when it moves.</p>
           </figcaption>
         </figure>
       </section>
@@ -148,7 +149,8 @@
         <div class="section-heading">
           <h2 id="tools">Planned integrations</h2>
           <p>
-            Fewer triangles can still mean a slower frame. Each tool gives us a different way to test why.
+            An artist changes how a maple bends in the wind. We want to trace that edit from Blender through
+            each engine’s importer to the draw calls that got slower. Can we cut the cost and keep the motion?
           </p>
         </div>
         <div class="tracks">
@@ -168,14 +170,15 @@
             </div>
             <h4>Blender add-ons</h4>
             <p>
-              Trace the time between an edit and the next preview. Separate the cost of evaluating modifiers
-              and simulation from the time Cycles spends on lighting.
+              Track the time from an edit to a clean preview. Separate modifier evaluation and simulation from
+              the cost of sampling light through the canopy.
             </p>
             <details>
-              <summary>A test we’d run</summary>
+              <summary>Separate motion and rendering</summary>
               <p>
-                Compare sample settings on the noisiest leaves, then render a moving camera path. Check
-                whether a faster still produces distracting noise in motion.
+                Replay identical motion from a cache and from the live modifier stack. Time evaluation and
+                Cycles rendering separately. Compare moving leaf edges with a high-sample reference across
+                multiple sampling seeds.
               </p>
               <a
                 class="link"
@@ -199,14 +202,15 @@
             </div>
             <h4>Unity packages</h4>
             <p>
-              Follow an asset through import and into a running build. When Unity cross-fades between levels
-              of detail, it can draw both meshes at once.
+              Trace a source mesh through import to a running build. During a level of detail (LOD)
+              cross-fade, Unity can draw two versions of the tree in one frame.
             </p>
             <details>
-              <summary>A test we’d run</summary>
+              <summary>Measure LOD overlap</summary>
               <p>
-                Replay the same camera move with different transition widths. Watch for a GPU spike when the
-                two meshes overlap and a visible jump when the transition is too short.
+                Replay one camera path with wind on and off. Compare a hard switch with distance-based
+                cross-fades of different widths. Does the extra GPU cost appear only when both meshes draw?
+                Check for jumps in the silhouette.
               </p>
               <a
                 class="link"
@@ -232,24 +236,25 @@
                 class="study"
                 width="1080"
                 height="720"
-                src="./terrain/banks.webp"
-                alt="A view between pines along the riverbank."
+                src="./terrain/canopy.webp"
+                alt="The same maple from below, showing layers of leaves above the trunk."
               />
             </div>
             <h4>Unreal Engine plugins</h4>
             <p>
-              Link a costly GPU pass to the material or engine code behind it. Wind that deforms foliage can
-              force the engine to redraw cached shadows.
+              Wind can force the engine to redraw cached shadows. We want to separate the cost of moving
+              vertices from the cost of updating the shadow map.
             </p>
             <details>
-              <summary>A test we’d run</summary>
+              <summary>Check shadow invalidation</summary>
               <p>
-                Hold the camera still and switch the wind off. If shadow work drops, test a cheaper way to
-                animate distant trees and inspect the shadows at sunset.
+                Fix the camera and sun. Warm the Virtual Shadow Map cache. Compare wind, zero wind with World
+                Position Offset active, and a material without displacement. Count invalidated pages and time
+                the base and shadow passes separately.
               </p>
               <a
                 class="link"
-                href="https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine"
+                href="https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?application_version=5.9"
                 >Virtual shadow maps
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
               ></a>
@@ -257,56 +262,95 @@
           </article>
         </div>
         <p class="status">
-          The platform is in early development. We plan to use source forks where a change needs deeper access
-          to a renderer or engine. No plugin release is available yet.
+          The platform is in early development. We plan to use source forks where licensing permits and a fix
+          requires changes to the renderer itself. No plugin release is available yet.
         </p>
       </section>
       <section class="wrap division" id="evaluation" aria-labelledby="research">
         <div class="editorial">
-          <h2 id="research">Can a model find a flaw in its own fix?</h2>
+          <div>
+            <h2 id="research">What did the test miss?</h2>
+            <a class="link evidence" href="./method.html#coverage"
+              >Explore the four shader variants
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></a>
+          </div>
           <div class="essay">
             <p class="lead">
-              A simpler mesh might match the artist’s reference and cast a jagged shadow as the sun moves. The
-              revealing test could be a change in lighting that nobody thought to try.
+              Our WebGL shader fills tiny gaps between leaves. After a revision, image error fell in all 48
+              frames we checked against Blender. None showed what happened while the correction was fading.
             </p>
             <p>
-              We need advanced models that can read an engine’s source code, interpret a GPU trace, and
-              examine a sequence of frames together. The hard part is deciding which explanation to test and
-              what evidence would rule it out.
+              The original correction reached zero at 30 cm. We shortened that distance to 6.9 cm. The nearest
+              sampled frame was 8.04 cm away, where the revised correction was already off.
             </p>
             <p>
-              We want the model to patch a copy of the project, look for a camera path or edit that breaks the
-              result, and return a short replay an engineer can inspect.
+              We tested 13 positions with two glow settings. With the extra glow off, the earlier fade reduced
+              error nearly twice as much at +8.1 cm as at −8.1 cm. Even at the same distance, direction
+              mattered.
+            </p>
+            <p>
+              A script can check a known threshold. Can a model find the relevant condition in unfamiliar
+              code, trace a GPU spike through a compiled shader to an imported asset, and pick a test that
+              rules out one cause before the render budget runs out?
             </p>
           </div>
         </div>
         <div class="editorial protocol" id="criteria">
-          <h3>What we measure</h3>
+          <div>
+            <h3>How we’ll evaluate the search</h3>
+            <p class="acceptance">
+              Before the search, we’ll use repeated baseline runs to set a minimum gain above normal
+              variation. A fix must clear that threshold and pass independent checks.
+            </p>
+          </div>
           <div class="essay">
             <p>
-              We plan to start with projects tuned by experts and compare model-guided experiments with a
-              scripted search. Each gets the same hardware, time limit, and GPU budget.
+              On projects tuned by experts and held out for evaluation, we’ll compare a scripted search, a
+              baseline model, and a candidate model. Each gets the same available edits, diagnostic tests,
+              hardware, time limit, and GPU budget.
             </p>
             <dl>
               <div>
-                <dt>Research time</dt>
+                <dt>Was the diagnosis right?</dt>
                 <dd>
-                  How long until the first change passes every check? Count failed builds, imports, and
-                  reference renders too.
+                  Before each diagnostic test, record two possible causes and the result each predicts. On
+                  projects with a known triggering edit, score whether the test separates those causes and
+                  whether the system identifies the edit. A faster setting alone earns no credit for
+                  diagnosis.
                 </dd>
               </div>
               <div>
-                <dt>Rendering cost</dt>
+                <dt>Time to a verified improvement</dt>
                 <dd>
-                  Compare 95th-percentile GPU frame time in Unity and Unreal Engine, and total offline render
-                  time in Blender. Keep resolution and hardware fixed.
+                  Log each candidate and elapsed time, including model calls, builds, imports, reference
+                  renders, and failed attempts. After the run, an independent evaluator replays the candidates
+                  in order. Report time to the first passing fix and how often the budget expires without one.
                 </dd>
               </div>
               <div>
-                <dt>Visual quality</dt>
+                <dt>Cost to the artist and the player</dt>
                 <dd>
-                  Reserve camera paths and lighting changes for a separate test. Reject changes that exceed
-                  memory limits, break a simulation, or fail blind visual review.
+                  Choose the primary measure up front. Use edit-to-preview time or offline render time in
+                  Blender, and 95th-percentile GPU frame time in Unity and Unreal Engine. Keep hardware and
+                  resolution fixed. Track the time to rebuild after another edit so a faster frame can’t hide
+                  hours of baking.
+                </dd>
+              </div>
+              <div>
+                <dt>Independent checks</dt>
+                <dd>
+                  Hold back new camera paths, follow-up edits, and lighting changes. Reject fixes that prevent
+                  further editing, exceed peak memory limits, alter simulation beyond tolerance, or fail blind
+                  visual review.
+                </dd>
+              </div>
+              <div>
+                <dt>Changes to engine code</dt>
+                <dd>
+                  Test open-ended patch generation separately. Require a reversible change. Where licenses
+                  allow, we plan to release paired traces and the shortest replay we can find for each
+                  failure.
                 </dd>
               </div>
             </dl>
@@ -319,11 +363,11 @@
       </section>
       <section class="wrap closer" aria-labelledby="open">
         <div class="editorial">
-          <h2 id="open">Where do you lose time?</h2>
+          <h2 id="open">Can you reproduce a slow frame?</h2>
           <div class="essay">
             <p class="lead">
-              Tell us about a scene you can’t iterate on quickly enough, or a slow frame your team has
-              struggled to explain.
+              Tell us which tool and device you use, the edit or camera move that triggers the slowdown, and
+              what you measured.
             </p>
             <a class="button" href="mailto:contact@unoxyrich.ccwu.cc"
               >Contact us <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg

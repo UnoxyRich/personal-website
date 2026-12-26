@@ -35,11 +35,10 @@ try {
       pose: { focus: [0, 2.25, 0.21], distance: 6.87, yaw: -0.07, tilt: 0.19, fov: 28 },
     },
     {
-      name: 'banks',
-      scene: 'basin',
+      name: 'canopy',
       w: 1080,
       h: 720,
-      pose: { center: 0.54, focus: [0.46, 1.61, 4.8], tilt: 0.26, yaw: -0.45, distance: 11.21, fov: 38 },
+      pose: { center: 0.4, focus: [-0.05, 1.96, 0], tilt: -0.21, yaw: 0.89, distance: 8.55, fov: 34 },
     },
   ]
   for (const shot of shots) {

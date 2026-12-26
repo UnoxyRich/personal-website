@@ -31,6 +31,9 @@
 .lod label:has(:focus-visible){outline:2px solid var(--ember);outline-offset:1px;}
 .lod input { opacity:0; position:absolute; cursor:pointer; inset:0 -.3rem; width:calc(100% + .6rem); height:100%; margin:0;}
 .lod output {font-variant-numeric:tabular-nums; color:#ddd;}
+.geometry-note {font-size:.925rem;color:#aeaeae;line-height:1.45;margin:.1rem .7rem 0;text-wrap:pretty;}
+.evidence {margin-top:1.6rem;font-size:1.12rem;}
+.acceptance {margin-top:1.32rem;max-width:35ch;}
 .integrations .section-heading {padding-top:var(--air);border-top:1px solid var(--line);}
 .integrations .section-heading p {max-width:38ch;}
 .tracks {
