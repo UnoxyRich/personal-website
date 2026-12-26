@@ -217,11 +217,11 @@ await check('on phones the comparison stops before its caption and works from th
 for (const width of [1440, 390, 320])
   await check('the camera test works at ' + width, async (page, problems) => {
     await page.goto(url + 'method.html#motion')
-    const line = page.getByRole('slider')
+    const line = page.locator('#camera').getByRole('slider')
     await line.waitFor()
     await line.press('ArrowLeft')
     assert.equal(await line.inputValue(), '49')
-    assert.equal(await line.getAttribute('aria-valuetext'), '49% Blender, 51% WebGL')
+    assert.equal(await line.getAttribute('aria-valuetext'), '49% Blender, 51% revised WebGL')
     for (const x of [-10, 0, 40, 10]) {
       await page.locator('.positions input[value="' + x + '"]').click()
       await page.waitForFunction(n => {
@@ -240,7 +240,7 @@ for (const width of [1440, 390, 320])
     await line.waitFor()
     assert.equal(await line.inputValue(), '49')
     await page.locator('#motion summary').first().click()
-    assert.equal(await page.locator('table tbody tr').count(), 9)
+    assert.equal(await page.locator('#measurements table tbody tr').count(), 9)
     await page.locator('#validation summary').first().click()
     for (const img of await page.locator('img[loading=lazy]').all()) {
       await img.scrollIntoViewIfNeeded()
@@ -249,6 +249,10 @@ for (const width of [1440, 390, 320])
     }
     await page.evaluate(() => Promise.all(Array.from(document.images, img => img.decode())))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    const locator = page.locator('#regions .locator')
+    const reference = await locator.locator('img').boundingBox()
+    const overlay = await locator.locator('svg').boundingBox()
+    for (const axis of ['width','height','x','y']) assert.ok(Math.abs(reference[axis]-overlay[axis])<1)
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href^="./"]')].map(a => a.href.split('#')[0]))
     for (const link of new Set(links)) assert.ok((await page.request.get(link)).ok(), link)
     assert.deepEqual(problems, [])
@@ -309,9 +313,9 @@ for (const width of [1440, 390, 320]) {
     assert.equal(await page.locator('.tracks article').count(),3)
     await page.getByRole('link',{name:'Planned integrations'}).click()
     assert.match(page.url(),/#integrations$/)
-    await page.getByRole('link',{name:'How we test'}).click()
+    await page.getByRole('link',{name:'Our first test'}).click()
     assert.match(page.url(),/#evaluation$/)
-    assert.ok(await page.getByRole('heading', {name:'What we measure'}).isVisible())
+    assert.ok(await page.getByRole('heading', {name:'How we’ll evaluate the search'}).isVisible())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.deepEqual(problems, [])
   }, options)
@@ -324,14 +328,14 @@ for (const disabled of ['scripts','WebGL']) {
     for (const id of ['landscape','maple']) {
       const root = page.locator('#'+id)
       await root.locator('.fallback').waitFor()
-      await root.locator('.fallback').evaluate(img=>img.decode())
+      assert.ok(await root.locator('.fallback').evaluate(img=>img.complete && img.naturalWidth > 0))
       assert.ok(await root.locator('figcaption').isHidden())
       if (disabled === 'WebGL') await page.getByRole('button', {name:'Open navigation'}).click()
       assert.ok(await page.locator('nav a').first().isVisible())
       if (disabled === 'WebGL') await page.keyboard.press('Escape')
       if(id === 'landscape') await page.getByRole('link',{name:'Explore the platform'}).click()
     }
-    assert.ok(await page.getByRole('heading',{name:'What we measure'}).isVisible())
+    assert.ok(await page.getByRole('heading',{name:'How we’ll evaluate the search'}).isVisible())
     assert.deepEqual(problems, [])
   }, {javaScriptEnabled:disabled !== 'scripts',viewport:{width:390,height:844}})
 }
@@ -409,6 +413,7 @@ await check(
         }),
       )
       await panel.locator('summary').click()
+      await panel.locator('details[open] p').waitFor({state:'visible'})
       assert.ok(await panel.locator('details p').isVisible())
     }
     assert.deepEqual(problems, [])
@@ -513,6 +518,12 @@ await check('each validation position and workload shows the recorded numbers', 
     ['Test alone', data],
   ]) {
     await page.getByRole('radio', { name }).check()
+    const effect = source.timing.reductionPercent
+    assert.equal(await page.locator('.draw-result').textContent(),
+      Math.abs(effect).toFixed(1) + '% ' + (effect>0?'less':'more') + ' time per draw')
+    const description = await page.locator('.draw-summary').innerText()
+    assert.ok(description.includes(source.timing.medianBefore.toFixed(2)))
+    assert.ok(description.includes(source.timing.medianAfter.toFixed(2)))
     assert.deepEqual(
       await page.locator('.timing b').allTextContents(),
       [source.timing.medianBefore, source.timing.medianAfter].map((v) => v.toFixed(2) + ' ms'),
@@ -564,8 +575,34 @@ await check(
   { viewport: { width: 390, height: 844 } },
 )
 
+await check('the headline opens the largest increase with the movie visible and all spacings usable', async (page,problems)=>{
+  await page.goto(url+'method.html')
+  const movie=page.locator('#travel')
+  if(!await movie.locator('video').evaluate(el=>el.canPlayType('video/mp4'))) return
+  await page.getByRole('link',{name:'12 of 47 transitions'}).click()
+  await movie.locator('.spacing select').waitFor()
+  await page.waitForFunction(()=>{
+    const v=document.querySelector('#travel .movie').getBoundingClientRect()
+    const b=document.querySelector('#travel .delta-info').getBoundingClientRect()
+    return v.y>0 && b.bottom<innerHeight && document.querySelector('#travel .playback input').value==='48'
+  })
+  const data = await (await page.request.get(url+'data/spacing.json')).json()
+  assert.match(await movie.locator('.delta-info output').textContent(),/47 → 48 +\+0\.0279$/)
+  for(const {gap,pairs,increases} of data.reports) {
+    await movie.locator('.spacing select').selectOption(String(gap))
+    assert.equal(await movie.locator('rect.rise').count(),increases)
+    assert.equal(await movie.locator('rect.drop').count(),pairs.length-increases)
+    assert.equal(await movie.locator('.delta-info button').isVisible(),increases>0)
+    const pair=pairs.at(-1)
+    assert.deepEqual(await movie.locator('.trace dd').allTextContents(),[pair.original.toFixed(4),pair.revised.toFixed(4)])
+  }
+  await movie.getByRole('radio',{name:'Per frame'}).check()
+  assert.ok(await movie.locator('.spacing').isHidden())
+  assert.deepEqual(problems,[])
+}, {viewport:{width:390,height:844}})
+
 await check('missing secondary data keeps the report and player usable', async (page) => {
-  for (const file of ['motion.json', 'validation.json', 'validation-busy.json']) {
+  for (const file of ['motion.json', 'validation.json', 'validation-busy.json', 'boundary.json']) {
     await page.route('**/data/' + file, (r) => r.fulfill({ status: 503 }))
   }
   await page.goto(url + 'method.html#travel')
@@ -575,6 +612,54 @@ await check('missing secondary data keeps the report and player usable', async (
   assert.ok(await page.locator('.workload').isHidden())
   assert.ok(await page.locator('.trace').isHidden())
   assert.ok(await page.locator('#travel video').isVisible())
+  assert.ok(await page.locator('.contribution').isHidden())
+  assert.deepEqual(await page.locator('.matrix td').allTextContents(), ['4.1418','4.0149','4.0015','3.8752'])
+})
+
+await check('all thirteen positions and both seeds match the lossless diagnostic at phone width', async (page, problems) => {
+  await page.goto(url + 'method.html#coverage')
+  const report = await (await page.request.get(url + 'data/boundary.json')).json()
+  const matrix = page.locator('.matrix')
+  const seed = matrix.locator('select.seed')
+  const position = matrix.locator('select.location')
+  await seed.waitFor()
+  const arms = ['original','skipGlowOnly','fadeOnly','both']
+  const average = xs => xs.reduce((s,x)=>s+x,0)/xs.length
+  for (const target of ['0','1','mean']) {
+    await seed.selectOption(target)
+    for (const row of [...report.rows, null]) {
+      await position.selectOption(row ? String(row.signedCm) : 'all')
+      const rows = row ? [row] : report.rows
+      const scores = arms.map(arm => average(rows.map(r => target === 'mean' ? average(r.errors[arm]) : r.errors[arm][+target])))
+      assert.deepEqual(await matrix.locator('td').allTextContents(), scores.map(x=>x.toFixed(4)))
+      const [original,off,fade,both] = scores
+      assert.deepEqual(await matrix.locator('.effects b').allTextContents(), [original-fade,off-both,original-off,fade-both].map(v=>v.toFixed(4)))
+      assert.equal(await matrix.locator('.tie').isVisible(), original===fade)
+      assert.equal(await matrix.locator('.best').count(), scores.filter(v=>v===Math.min(...scores)).length)
+    }
+  }
+  const inputs = page.locator('.gain-bars input')
+  await inputs.first().check()
+  assert.equal(await position.inputValue(), '-8.1')
+  await inputs.first().press('ArrowRight')
+  assert.equal(await position.inputValue(), '-6.9')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(problems, [])
+}, { viewport: {width:320,height:710}, hasTouch:true, reducedMotion:'reduce' })
+
+await check('rapid model changes release the outgoing image and respect reduced motion', async (page,problems) => {
+  await page.goto(url+'platform.html')
+  await page.locator('#maple.live').waitFor()
+  const root = page.locator('#maple')
+  const test = () => root.evaluate(el=>{
+    for (const i of [0,1,2]) el.querySelector('input[value="' + i + '"]').click()
+    return el.querySelectorAll('canvas.outgoing').length
+  })
+  assert.equal(await test(),1)
+  await root.locator('.outgoing').waitFor({ state: 'detached' })
+  await page.emulateMedia({reducedMotion:'reduce'})
+  assert.equal(await test(),0)
+  assert.deepEqual(problems,[])
 })
 
 await browser.close()

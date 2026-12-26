@@ -39,7 +39,7 @@ fieldset { padding:0; border:0; min-inline-size:0; }
 legend { padding:0; }
 .skip { position:fixed;z-index:99; background:white; color:black; padding:.75rem 1rem;left:1rem;top:1rem; }
 .skip:not(:focus),.sr { position:absolute; overflow:hidden; width:1px; height:1px; padding:0; clip-path:inset(50%); white-space:nowrap; }
-svg:not(.brand svg, .chart) {
+svg:not(.brand svg, .chart, .locator svg) {
   width:1.18em; height:1.18em;
   fill:none; stroke:currentColor; stroke-width:1.65;
   stroke-linejoin:round;stroke-linecap:round;flex:none;

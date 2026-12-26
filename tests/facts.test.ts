@@ -1,3 +1,4 @@
+import { effects } from '../src/boundary.ts'
 import { grove } from '../src/terrain/grove.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -15,7 +16,7 @@ const known = new Set<string>()
 const learn = (value: unknown): void => {
   if (typeof value === 'number') {
     const plain = value.toLocaleString('en-US', { maximumFractionDigits: 4 })
-    known.add(plain).add(value.toFixed(0)).add(value.toFixed(1)).add(value.toFixed(2))
+    known.add(plain).add(value.toFixed(0)).add(value.toFixed(1)).add(value.toFixed(2)).add(value.toFixed(4))
     known.add(Math.round(value).toLocaleString('en-US'))
     if (value > 1e6) known.add((value / 1e6).toFixed(1)).add((value / 1e6).toFixed(0))
   } else if (value && typeof value === 'object') Object.values(value).forEach(learn)
@@ -23,16 +24,42 @@ const learn = (value: unknown): void => {
 learn(facts)
 const camera = JSON.parse(readFileSync('public/data/sweep.json', 'utf8'))
 learn(camera)
+const boundary = JSON.parse(readFileSync('public/data/boundary.json', 'utf8'))
+learn([boundary, boundary.rows.length, effects(boundary.average)])
 const motion = JSON.parse(readFileSync('public/data/motion.json', 'utf8'))
 learn(motion)
+const spacing = JSON.parse(readFileSync('public/data/spacing.json', 'utf8'))
+learn(spacing.reports.map((r: { pairs: unknown[]; increases: number }) => [r.pairs.length, r.increases]))
 const transitions = motion.rows.slice(1)
 const losses = transitions.filter(
   (row: { changeBefore: number; changeAfter: number }) => row.changeAfter > row.changeBefore,
 )
-learn([transitions.length, losses.length])
+type Offset = { xCm: number; yCm: number; zCm: number }
+const distance = (row: Offset) => Math.hypot(row.xCm, row.yCm, row.zCm)
+const validation = JSON.parse(readFileSync('public/data/validation.json', 'utf8'))
+const nearestValidation = Math.min(...validation.error.rows.map(distance))
+const nearestMotion = Math.min(...motion.rows.map(distance))
+const maximumRise = Math.max(
+  ...transitions.map((r: { changeBefore: number; changeAfter: number }) => r.changeAfter - r.changeBefore),
+)
+const stageCode = readFileSync('src/engine/stage.ts', 'utf8')
+const shaderCode = readFileSync('src/engine/glsl/paint.glsl', 'utf8')
+const scaleCm = 100 * Number(stageCode.match(/distanceTo\(SEAT\) \/ ([\d.]+)/)![1])
+const band = shaderCode
+  .match(/smoothstep\(([\d.]+), ([\d.]+), uStray\)/)!
+  .slice(1)
+  .map((n) => Number(n) * scaleCm)
+const sideGains = boundary.rows
+  .filter((r: { signedCm: number }) => Math.abs(r.signedCm) === 8.1)
+  .map(
+    (r: { errors: { skipGlowOnly: number[]; both: number[] } }) =>
+      r.errors.skipGlowOnly.reduce((sum: number, n: number, i: number) => sum + n - r.errors.both[i], 0) / 2,
+  )
+learn([scaleCm, 100 * (1 - 8.1 / scaleCm), sideGains])
+learn([transitions.length, losses.length, maximumRise, nearestMotion, nearestValidation, band])
 learn(JSON.parse(readFileSync('public/data/validation-busy.json', 'utf8')))
 learn(JSON.parse(readFileSync('public/data/sweep-baseline.json', 'utf8')))
-learn(JSON.parse(readFileSync('public/data/validation.json', 'utf8')))
+learn(validation)
 known.add(String(camera.width)).add(String(camera.height))
 for (const resolution of [facts.visible.fromSeat, facts.visible.fromSeat4K, facts.picture]) {
   known.add(String(resolution.width)).add(String(resolution.height))
@@ -106,11 +133,15 @@ test('the platform distinguishes planned integrations from released software', (
     assert.ok(site.includes(term), term)
   }
   assert.match(site, /Planned integrations/)
-  assert.match(site, /What we measure/)
+  assert.match(site, /How we’ll evaluate the search/)
   assert.match(site, /No plugin release is available yet/)
   const pages = ['index.html', 'garden.html', 'method.html', 'platform.html'].map(text)
   assert.ok(pages.every((page) => page.includes('Research')))
-  for (const page of pages) assert.doesNotMatch(page, /25% (lower|less)|for AI labs/i)
+  for (const page of pages)
+    assert.doesNotMatch(
+      page,
+      /25% (lower|less)|for AI labs|we need (?:access to )?[^.]{0,30}AI models?/i,
+    )
 })
 
 test('the home and rendering pages distinguish frame errors from transition errors', () => {
@@ -120,6 +151,19 @@ test('the home and rendering pages distinguish frame errors from transition erro
   assert.ok(text('index.html').includes('all ' + motion.rows.length + ' frames'))
   assert.ok(text('index.html').includes(losses.length + ' of the ' + transitions.length + ' steps'))
   assert.ok(text('method.html').includes(losses.length + ' of ' + transitions.length + ' transitions'))
+})
+
+test('the motion errors cluster at the ends and the camera path misses the fade', () => {
+  assert.deepEqual(
+    losses.map((r: { frame: number }) => r.frame),
+    [1, 2, 3, 4, 5, 6, 42, 43, 44, 45, 46, 47],
+  )
+  assert.ok(nearestMotion > band[1] && nearestValidation > band[1])
+  for (const n of [nearestMotion, nearestValidation])
+    assert.ok(text('method.html').includes(n.toFixed(2) + ' cm'))
+  assert.ok(text('method.html').includes(band.map((n) => n.toFixed(1)).join(' and ') + ' cm'))
+  assert.ok(text('method.html').includes(maximumRise.toFixed(4)))
+  assert.ok(text('platform.html').includes(nearestMotion.toFixed(2) + ' cm'))
 })
 
 test('the tree starts with the measured full geometry and the fallback artwork is present', () => {

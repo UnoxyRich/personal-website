@@ -8,14 +8,14 @@
     <title>Rendering tests | UnoxyRich</title>
     <meta
       name="description"
-      content="Compare Blender and WebGL across a moving camera. Inspect rendering errors, GPU timings, and geometry imports in Blender, Unity, and Unreal Engine."
+      content="Compare a WebGL shader revision against Blender, inspect camera coverage, and see when its timing advantage disappeared."
     />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Rendering tests | UnoxyRich" />
     <meta
       property="og:description"
-      content="Compare Blender and WebGL across a moving camera. Inspect rendering errors, GPU timings, and geometry imports in Blender, Unity, and Unreal Engine."
+      content="Compare a WebGL shader revision against Blender, inspect camera coverage, and see when its timing advantage disappeared."
     />
     <link rel="canonical" href="https://unoxyrich.ccwu.cc/method.html" />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/method.html" />
@@ -59,14 +59,15 @@
         <div class="section-heading">
           <h1 id="camera-heading">Rendering tests</h1>
           <p>
-            Moving the camera just 10 cm revealed a duplicate window frame in the trees. Drag the divider to
-            compare the revised WebGL render with Blender.
+            Our WebGL revision came closer to Blender in all 48 frames of one camera move. It reproduced the
+            changes between frames less accurately in <a href="#transitions">12 of 47 transitions</a>.
           </p>
         </div>
         <div class="jump" role="navigation" aria-label="Rendering test sections">
           <a href="#camera">Camera</a>
           <a href="#validation">Validation</a>
           <a href="#travel">Motion</a>
+          <a href="#coverage">Coverage</a>
           <a href="#geometry">Geometry</a>
           <a href="#results">Timing</a>
           <a href="#pixels">Detail</a>
@@ -96,11 +97,12 @@
         </figure>
 
         <div class="annotation">
-          <h2>A shift of just 10 cm</h2>
+          <h2>What the camera revealed</h2>
           <p>
-            Even after our fix, mean RGB error rose from <b>3.20</b> at the center to <b>4.48</b> out of 255,
-            averaging the views 10 cm left and right. A difference in pixel values doesn’t tell us what a
-            player will notice.
+            We project Blender’s lighting onto the geometry. When the camera moved, a shader meant to fill
+            tiny gaps between leaves sometimes put the window frame on a branch. After our fix, mean absolute
+            RGB error was <b>3.20</b> out of 255 at the center. It reached <b>4.55</b> at 10 cm right and
+            <b>4.41</b> at 10 cm left.
           </p>
         </div>
         <details>
@@ -126,10 +128,11 @@
       <section class="experiment" id="validation" aria-labelledby="changes">
         <div class="wrap">
           <div class="section-heading">
-            <h2 id="changes">Testing the fix</h2>
+            <h2 id="changes">Two changes, one comparison</h2>
             <p>
-              As the camera moved, our shader sometimes painted the window frame onto the leaves. We faded out
-              that correction with distance and skipped a glow effect where Blender had already supplied it.
+              We made the correction fade sooner as the camera moved away and skipped a glow pass where
+              Blender had already supplied the light. The geometry stayed fixed. This comparison measures the
+              combined effect.
             </p>
           </div>
           <div class="findings">
@@ -140,7 +143,7 @@
                 All eight views improved against fresh Cycles renders.
               </p>
               <figure class="errors" hidden>
-                <figcaption>Mean RGB error at each new position</figcaption>
+                <figcaption>Mean absolute RGB error at each new position</figcaption>
                 <div
                   class="bars"
                   role="radiogroup"
@@ -150,10 +153,10 @@
               </figure>
             </div>
             <div>
-              <h3><span>9.3%</span> less time per draw</h3>
-              <p>
-                In Chrome on an M4 Max, median time per draw fell from 1.49 to 1.35 ms. These runs used
-                identical geometry at 1068 × 720, with no other benchmark running.
+              <h3 class="draw-result"><span>9.3%</span> less time per draw</h3>
+              <p class="draw-summary">
+                The revision was faster in all six runs with no other benchmark active. Median wall time per
+                WebGL draw fell from 1.49 to 1.35 ms.
               </p>
               <fieldset class="workload" hidden>
                 <legend>What else was running?</legend>
@@ -165,12 +168,22 @@
               </fieldset>
             </div>
           </div>
+          <div class="qualifier">
+            <h3>When the ranking reversed</h3>
+            <p>
+              On the same M4 Max, a separate run with Blender and browser tests sharing the GPU favored the
+              original. The other work varied, so we can’t attribute the reversal to a specific cause. These
+              are batch averages in Chrome, including JavaScript and synchronization. Game frame latency
+              remains untested.
+            </p>
+          </div>
           <details>
             <summary>Timing method and raw results</summary>
             <p>
-              We alternated renderers for six runs of 16 batches per version. Each version drew 64 frames per
-              batch after warming up, then read one pixel to wait for the GPU. We divided each batch time by
-              64 and took the median of 96 values per version. Percentages use the unrounded times.
+              In Chrome on an M4 Max, we held geometry and resolution fixed at 1068 × 720. We alternated
+              renderers for six runs of 16 batches per version. Each version drew 64 frames per batch after
+              warming up, then read one pixel to wait for the GPU. We divided each batch time by 64 and took
+              the median of 96 values per version. Percentages use the unrounded times.
             </p>
             <p>
               This measures JavaScript, rendering and synchronization in one WebGL scene. A game also has to
@@ -187,7 +200,7 @@
             </p>
           </details>
           <details id="travel">
-            <summary>
+            <summary id="transitions">
               <span class="thumb" aria-hidden="true"
                 ><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" /></svg
               ></span>
@@ -219,6 +232,10 @@
                   <input type="range" min="1" max="48" value="1" aria-label="Camera frame" />
                   <output aria-live="off">1 / 48</output>
                 </div>
+                <div class="delta-info" hidden>
+                  <output aria-live="off"></output>
+                  <button class="link" type="button">Show largest increase</button>
+                </div>
               </div>
               <div class="frame-data">
                 <h3>What changes between frames?</h3>
@@ -232,7 +249,15 @@
                     <label><input type="radio" name="metric" value="frame" checked />Per frame</label>
                     <label><input type="radio" name="metric" value="step" />Between frames</label>
                   </fieldset>
-                  <p>Mean RGB error by frame</p>
+                  <label class="spacing" hidden
+                    >Compare frames
+                    <select>
+                      <option value="1">1 frame apart</option>
+                      <option value="2">2 frames apart</option>
+                      <option value="3">3 frames apart</option>
+                    </select>
+                  </label>
+                  <p>Mean absolute RGB error by frame</p>
                   <svg
                     class="chart"
                     role="img"
@@ -250,10 +275,6 @@
                       <dd class="after"></dd>
                     </div>
                   </dl>
-                  <div class="delta-info" hidden>
-                    <output aria-live="off"></output>
-                    <button class="link" type="button">Show largest increase</button>
-                  </div>
                 </div>
                 <p class="movie-note">
                   Pause and switch renders at the same instant. Watch the window frame and the edges of the
@@ -271,18 +292,220 @@
               <b>3.84</b> to <b>3.78</b>, but it rose in <b>12 of 47 transitions</b>.
             </p>
             <p>
-              We calculated both scores before compressing the video. Small differences can come from camera
-              motion, misalignment, or sampling noise. A visual review would tell us whether people notice
-              flicker.
+              All 12 increases occurred in the first six and last six steps. Those were also the 12 shortest
+              camera moves. The largest increase was 0.0279 RGB levels, measured before video compression.
+              These scores alone cannot establish visible flicker.
+            </p>
+            <p>
+              We then changed only the spacing between the images we compared. Error rose in
+              <b>2 of 46</b> pairs two frames apart and in <b>0 of 45</b> pairs three frames apart. These
+              pairs overlap and come from the same camera move.
+            </p>
+            <p>
+              Did the position or the step size matter? We’d extend the path beyond both ends, vary the
+              distance between samples through the same views, and repeat with new sampling seeds.
             </p>
             <p class="downloads">
               <a class="link" href="./data/motion.json" download>Frame measurements</a>
+              <a class="link" href="./data/spacing.json" download>All frame pairs</a>
               <a class="link" href="./method/camera-move.mp4" download>Three views side by side</a>
             </p>
           </details>
         </div>
       </section>
 
+      <section id="coverage" class="wrap coverage" aria-labelledby="coverage-heading">
+        <div class="editorial">
+          <div>
+            <h2 id="coverage-heading">The range we missed</h2>
+            <a class="link" href="./data/boundary.json" download>Download all four variants’ scores</a>
+          </div>
+          <div class="essay">
+            <p class="lead">
+              The original shader reduced its gap correction to zero over 30 cm. The revision adds a faster
+              fade between 0.3 and 6.9 cm from the original camera. None of the eight validation views or 48
+              motion frames fell inside that range.
+            </p>
+            <p>
+              The closest validation view was 7.87 cm away. The nearest sampled motion frame was 8.04 cm away.
+              Two development stills at 5 cm showed only one point in the fade.
+            </p>
+            <p>
+              We checked the shader against the recorded camera positions, then tested 13 positions along a
+              diagonal through the original camera. At each stop, we varied the fade and the glow
+              independently and compared all four combinations with two fresh Blender renders.
+            </p>
+          </div>
+        </div>
+        <div class="diagnostic">
+          <div>
+            <h3>Which change helped?</h3>
+            <p>
+              The earlier fade reduced error at 10 positions and tied at three. Skipping the extra glow
+              reduced error at all 13. Both reference seeds agreed, whichever setting we used for the other
+              change.
+            </p>
+            <figure class="contribution" hidden>
+              <figcaption>Error reduction with the other change already applied</figcaption>
+              <div class="key"><span>Earlier fade</span><span>Skip glow</span></div>
+              <fieldset>
+                <legend class="sr">Position on the camera path in centimeters</legend>
+                <div class="gain-bars"></div>
+              </fieldset>
+              <p class="read-bars">Select a pair of bars to inspect that position. Offsets are in cm.</p>
+            </figure>
+          </div>
+          <div class="matrix">
+            <div class="matrix-controls" hidden>
+              <label
+                >Position
+                <select class="location">
+                  <option value="all">All positions</option>
+                </select></label
+              >
+              <label
+                >Reference
+                <select class="seed">
+                  <option value="mean">Both seeds</option>
+                  <option value="0">Seed 17</option>
+                  <option value="1">Seed 73</option>
+                </select>
+              </label>
+            </div>
+            <table>
+              <caption>
+                <strong aria-live="polite">Mean across 13 positions</strong
+                >Mean absolute RGB error out of 255. Lower is better.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Correction</th>
+                  <th scope="col">Glow on</th>
+                  <th scope="col">Glow off</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Original fade</th>
+                  <td>4.1418</td>
+                  <td>4.0149</td>
+                </tr>
+                <tr>
+                  <th scope="row">Earlier fade</th>
+                  <td>4.0015</td>
+                  <td class="best">3.8752</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="effects" aria-live="polite">
+              <p class="tie" hidden>
+                Both fades gave the same error at this position. Only the glow setting changed the score.
+              </p>
+              <p>
+                The earlier fade reduced error by <b>0.1404</b> with glow on and <b>0.1396</b> with glow off.
+              </p>
+              <p>
+                Skipping glow reduced error by <b>0.1270</b> with the original fade and <b>0.1262</b> with the
+                earlier fade.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="annotation">
+          <h3>Same distance, different result</h3>
+          <p>
+            At 8.1 cm, the original fade still gave the correction 73% of its starting weight. The revised
+            fade gave it zero. With glow off, the mean reduction across both seeds was 0.4296 at +8.1 cm and
+            0.2180 at −8.1 cm. Distance alone couldn’t predict the gain.
+          </p>
+        </div>
+        <div class="local-errors" id="regions">
+          <div>
+            <h3>What the average hides</h3>
+            <p>
+              At +8.1 cm, the earlier fade cleared a dark stripe at the window edge. In the same frame it made
+              one patch of leaves less accurate. The whole image scored better.
+            </p>
+            <p>
+              We searched the image for the two 80 × 80 regions with the largest gain and loss against seed
+              17. We then scored those same regions against seed 73. The window edge improved again and the
+              leaf patch still got worse.
+            </p>
+            <figure class="locator">
+              <img
+                src="./method/fade-locator.avif"
+                width="1068"
+                height="720"
+                loading="lazy"
+                alt="At +8.1 cm the window edge is on the left of the image and the patch of leaves is just right of center."
+              />
+              <svg viewBox="0 0 1068 720" aria-hidden="true">
+                <rect x="157" y="232" width="80" height="80" />
+                <rect x="535" y="137" width="80" height="80" />
+                <path d="M197 312v78h54 M575 217v82h60" />
+                <text x="265" y="403">Window</text>
+                <text x="650" y="312">Canopy</text>
+              </svg>
+            </figure>
+          </div>
+          <div class="patches">
+            <figure>
+              <img
+                src="./method/fade-gain.png"
+                width="240"
+                height="80"
+                loading="lazy"
+                alt="At the window edge a dark stripe appears with the original fade and clears with the earlier fade."
+              />
+              <figcaption>
+                <div class="patch-labels">
+                  <span>Blender</span><span>Original fade</span><span>Earlier fade</span>
+                </div>
+                Window edge. Error fell from <b>13.56</b> to <b>4.63</b>.
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                src="./method/fade-loss.png"
+                width="240"
+                height="80"
+                loading="lazy"
+                alt="Comparison of red maple leaves. Small gaps between the leaves differ from the reference in both WebGL versions."
+              />
+              <figcaption>
+                <div class="patch-labels">
+                  <span>Blender</span><span>Original fade</span><span>Earlier fade</span>
+                </div>
+                Canopy. Error rose from <b>8.83</b> to <b>9.78</b>.
+              </figcaption>
+            </figure>
+            <p>Seed 17, extra glow off. Both regions were selected for their extremes.</p>
+          </div>
+        </div>
+        <details>
+          <summary>Camera path, controls, and limits</summary>
+          <p>
+            We chose this path after finding the gap. Positive offsets go right, up, and forward. Negative
+            offsets reverse that direction. All 13 stills share a fixed lens, camera orientation, geometry,
+            and lighting. We froze wind and rendered each position in Cycles with seeds 17 and 73 at 1068 ×
+            720.
+          </p>
+          <p>
+            We measured each WebGL image against both lossless reference images. Every view and seed has equal
+            weight in the mean. We calculate the differences before rounding for display. The gray bars
+            compare the two fades with glow off. The orange bars compare glow on and off with the earlier
+            fade. Each pair represents one sampled position. The gaps between positions vary.
+          </p>
+          <p>
+            This follow-up measures image error on one path selected for diagnosis. It cannot establish a
+            speedup, visible improvement, or stability under motion. The next test would vary wind and run the
+            same path in both directions.
+          </p>
+          <p class="downloads">
+            <a class="link" href="./platform.html#criteria">How we plan to test model decisions</a>
+          </p>
+        </details>
+      </section>
       <section class="wrap scene" id="geometry" aria-labelledby="scene">
         <div class="section-heading">
           <h2 id="scene">What the player sees</h2>
@@ -306,8 +529,8 @@
 
         <div class="columns">
           <p>
-            We built Kōyō 03 in Blender with 15,878,640 triangles, 3,160 objects and 48 lights. In the
-            garden demo, your browser draws the geometry, water, reflections, and lanterns in real time.
+            We built Kōyō 03 in Blender with 15,878,640 triangles, 3,160 objects and 48 lights. In the garden
+            demo, your browser draws the geometry, water, reflections, and lanterns in real time.
           </p>
           <p>
             We project the original Blender render from the player’s seat onto the lighter geometry. Four
@@ -318,7 +541,7 @@
       </section>
 
       <section class="wrap results" id="performance" aria-labelledby="results">
-        <h2 id="results">Where we saved time</h2>
+        <h2 id="results">Geometry and render cost</h2>
         <div class="comparison">
           <div>
             <h3>Geometry in the main view</h3>
@@ -352,9 +575,10 @@
           <details>
             <summary>Fewer triangles</summary>
             <p>
-              An automatic loop ran 45,083 tests on 19,753 pieces. Each test drew a lighter version and
-              counted the pixels that changed. It kept 36,942 and threw out 8,141. At full detail our main
-              view uses
+              We tested 45,083 candidate meshes across 19,753 pieces. From five eye positions and a reflected
+              view, we counted gaps and newly occluded pixels. Of the candidates, 36,942 passed and 8,141
+              failed. We chose the smallest passing mesh for each piece or kept the original. Our main view
+              uses
               <b>634,463 triangles</b>, 96% fewer than the source scene. This count excludes extra passes for
               effects such as reflections.
             </p>
@@ -381,9 +605,9 @@
         </div>
       </section>
 
-      <section class="wrap pixels" aria-labelledby="pixels">
-        <div class="section-heading">
-          <h2 id="pixels">Look closer</h2>
+      <section class="wrap pixels" aria-labelledby="pixels-title">
+        <div class="section-heading" id="pixels">
+          <h2 id="pixels-title">Look closer</h2>
           <p>
             A small average error can hide a conspicuous edge. Here’s the same maple leaf in both renders,
             with the differences amplified.
@@ -430,20 +654,22 @@
           <details>
             <summary>Rebuilt pixels</summary>
             <p>
-              Our network has 9,148 weights. We trained it on 1,100 views of this scene around the seat, then
-              tested it on 36 views from the seat itself. It scores <b>37.8 dB</b>. Bilinear interpolation
-              scores 36.3 dB and bicubic interpolation 36.4 dB.
+              A network with 9,148 weights reconstructs four output pixels from each input sample. We trained
+              it on 1,100 views of this scene. Across 36 crops from one camera, it scored
+              <b>37.8 dB</b> against supersampled WebGL. Bilinear interpolation scored 36.3 dB and bicubic
+              interpolation scored 36.4 dB. Performance on other scenes is unknown.
             </p>
           </details>
         </div>
       </section>
 
-      <section class="wrap imports" aria-labelledby="imports">
-        <div class="section-heading">
-          <h2 id="imports">One mesh, three tools</h2>
+      <section class="wrap imports" aria-labelledby="imports-title">
+        <div class="section-heading" id="imports">
+          <h2 id="imports-title">One mesh, three tools</h2>
           <p>
-            We imported the same lighter lantern into each tool and read it back out. All three preserved the
-            triangle positions. This checks geometry only. We haven’t measured engine frame times.
+            Each tool reported 9,864 triangles after importing the same lantern mesh. The counts agree.
+            Material behavior, animation, memory use, and frame time in Unity and Unreal Engine remain
+            untested.
           </p>
         </div>
         <ul class="engine-checks">
@@ -520,12 +746,12 @@
 
       <section class="closer wrap" aria-labelledby="where">
         <div class="editorial">
-          <h2 id="where">Beyond the garden</h2>
+          <h2 id="where">Can the search transfer?</h2>
           <div class="essay">
             <p class="lead">
-              UnoxyRich is in early development. We’ve built nine Blender scenes with 467,255,694 triangles in
-              total. The next research question is whether a model can predict which changes to test on a
-              scene it has never seen.
+              UnoxyRich is in early development. These results cover one scene. We want to test whether an AI
+              model can find a verified improvement on an unfamiliar project before a scripted search does,
+              with the same budget of GPU hours.
             </p>
             <div class="actions">
               <a class="button" href="./platform.html"

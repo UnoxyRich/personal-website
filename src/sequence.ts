@@ -1,6 +1,7 @@
 export {}
 // The movie contains three matched views, side by side, so changing the
 // selected render leaves both the viewpoint and time unchanged.
+import { crossfade } from './crossfade.ts'
 import { traceFrames } from './frame-graph.ts'
 
 const test = document.querySelector<HTMLDetailsElement>('#travel')!
@@ -23,12 +24,23 @@ function setup() {
   }
   video.addEventListener('error', fallback)
   if (!video.canPlayType('video/mp4') || video.error) return fallback()
+  const transition = crossfade(player.querySelector('.movie')!)
+  let previous = -1
   const position = () => {
     const view = Array.from(labels).findIndex((input) => input.checked)
+    // When paused, blend the two renders at exactly the same frame.
+    if (previous >= 0 && previous !== view && video.paused && video.readyState >= 2) {
+      const w = video.videoWidth / 3,
+        h = video.videoHeight
+      transition.capture(w, h, (ctx) => ctx.drawImage(video, previous * w, 0, w, h, 0, 0, w, h))
+      transition.reveal()
+    }
+    previous = view
     video.style.setProperty('--offset', (-100 * view) / 3 + '%')
     video.setAttribute('aria-label', labels[view].value + ' moving camera preview')
   }
   let annotate: ((frame: number) => void) | undefined
+  let highlight: (() => void) | undefined
   let graphRequested = false
   const current = () => {
     if (!video.seeking) {
@@ -43,6 +55,7 @@ function setup() {
     if (!video.paused && !video.ended) requestAnimationFrame(update)
   }
   const scrub = () => {
+    transition.clear()
     video.pause()
     const number = seek.valueAsNumber
     video.currentTime = (number - 0.5) / fps
@@ -50,6 +63,7 @@ function setup() {
   }
   const start = async () => {
     if (!video.paused) return video.pause()
+    transition.clear()
     if (video.ended || seek.valueAsNumber === frameCount) video.currentTime = 0
     try {
       await video.play()
@@ -82,9 +96,12 @@ function setup() {
         seek.value = String(frame)
         scrub()
       })
-        .then((draw) => {
-          annotate = draw
-          annotate?.(seek.valueAsNumber)
+        .then((graph) => {
+          if (!graph) return
+          annotate = graph.draw
+          highlight = graph.highlight
+          annotate(seek.valueAsNumber)
+          if (location.hash === '#transitions') highlight()
         })
         .catch(() => {
           /* The video still works without the optional trace. */
@@ -93,8 +110,14 @@ function setup() {
   }
   test.addEventListener('toggle', sync)
   const followHash = () => {
-    if (location.hash === '#travel') test.open = true
+    if (location.hash === '#travel' || location.hash === '#transitions') test.open = true
+    if (location.hash === '#transitions') highlight?.()
   }
+  document.querySelector('a[href="#transitions"]')!.addEventListener('click', () => {
+    // Expand before the browser computes its native anchor destination.
+    test.open = true
+    if (location.hash === '#transitions') highlight?.()
+  })
   window.addEventListener('hashchange', followHash)
   followHash()
   if (test.open) sync()

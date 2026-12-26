@@ -1,8 +1,8 @@
-/* Keep navigation native, including immediate navigation with reduced motion. */
+/* Retain immediate native navigation, including hidden tabs and scriptless pages. */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation:auto; }
-  ::view-transition-old(root), ::view-transition-new(root) {
-    animation-duration: .26s;
-    animation-timing-function: cubic-bezier(.36,0,.2,1);
+  @keyframes arrive {
+    from {opacity:.42;}
+    to {opacity:1;}
   }
+  main { animation:arrive .32s cubic-bezier(.16,.58,.32,1); }
 }
