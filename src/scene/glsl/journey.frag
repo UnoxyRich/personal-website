@@ -1,4 +1,4 @@
-uniform sampler2D uA;
+uniform sampler2D uMaterial;
 uniform bool uLow;
 uniform float uIris;
 uniform vec2 uTexel;

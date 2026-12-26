@@ -23,7 +23,7 @@ export class Print {
   readonly surface = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1) })
   private screen = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private uniforms = {
-    uA: { value: this.source.texture },
+    uMaterial: { value: this.source.texture },
     uIris: { value: 0 },
     uTexel: { value: new Vector2() },
     uLow: { value: false },
@@ -34,7 +34,7 @@ export class Print {
       uniforms: this.uniforms,
       vertexShader: flatVertex,
       fragmentShader:
-        develop + '\nvarying vec2 coord;\nvoid main(){gl_FragColor=vec4(develop(uA,coord,uIris),1.);}',
+        develop + '\nvarying vec2 coord;\nvoid main(){gl_FragColor=vec4(develop(uMaterial,coord,uIris),1.);}',
       depthTest: false,
       depthWrite: false,
     }),

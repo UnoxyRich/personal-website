@@ -124,12 +124,17 @@ function sections(solid: Solid) {
   const rows = 81
   const xyz = new Float32Array(3 * n * rows)
   const ribs: number[][] = Array.from({ length: rows }, () => [])
-  const step = (top - bottom) / rows
+  // Most of the height of 07's paper lantern above its cap is cord.
+  // Give the cord its own final span so it does not become a broad
+  // column when the top of the roof crest takes its place.
+  const suspended = solid.name === 'paper'
+  const span = suspended ? rows - 1 : rows
+  const step = ((suspended ? 0.767 : top) - bottom) / span
   for (let i = 0; i < index.length; i += 3) {
     const v = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3].sort((a, b) => p[a + 1] - p[b + 1])
     const [a, b, c] = v
     const start = Math.ceil((p[a + 1] - bottom) / step - 0.5)
-    const end = Math.min(rows, Math.ceil((p[c + 1] - bottom) / step - 0.5))
+    const end = Math.min(span, Math.ceil((p[c + 1] - bottom) / step - 0.5))
     for (let row = start; row < end; row++) {
       const y = bottom + (row + 0.5) * step
       const f = (y - p[a + 1]) / (p[c + 1] - p[a + 1])
@@ -145,7 +150,7 @@ function sections(solid: Solid) {
       )
     }
   }
-  for (let j = 0; j < rows; j++) {
+  for (let j = 0; j < span; j++) {
     const segments = ribs[j]
     const y = bottom + (j + 0.5) * step
     if (!segments.length) {
@@ -182,9 +187,31 @@ function sections(solid: Solid) {
       xyz[s + 2] = Number.isFinite(z) ? z : alternate
     }
   }
+  if (suspended) {
+    const i = 3 * n * span
+    for (let j = 0; j < n; j++) {
+      xyz[i + 3 * j] = -1.496 + 0.0019 * dx[j]
+      xyz[i + 3 * j + 1] = top
+      xyz[i + 3 * j + 2] = -8.72 + 0.0019 * dz[j]
+    }
+  }
   return xyz
 }
 
 export function ornaments(a: Solid, b: Solid) {
-  return connect(sections(a), sections(b))
+  const start = sections(a),
+    end = sections(b)
+  if (a.name === 'paper') {
+    // Pin the cord to the summit instead of fanning the top ring across
+    // the crest. As the cord shortens it remains a narrow thread.
+    const p = b.position
+    let top = 0
+    for (let j = 3; j < p.length; j += 3) if (p[j + 1] > p[top + 1]) top = j
+    for (let k = end.length - 3 * n; k < end.length; k += 3) {
+      end[k] = p[top]
+      end[k + 1] = p[top + 1]
+      end[k + 2] = p[top + 2]
+    }
+  }
+  return connect(start, end)
 }

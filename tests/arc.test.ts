@@ -54,16 +54,16 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
           if (data[j + 9] < 0 && data[j + 19] < 0) assert.fail('No endpoint at ' + j)
         }
       }
-      if (i === 0) {
-        // One ring stack with a common vertex order, never both lamps drawn
-        // separately. Every endpoint contains non-coplanar measured vertices.
+      {
+        // Each pair has one continuous prop surface. Every corner belongs to
+        // both models, including when they start on opposite sides of the room.
         let count = 0,
           last = 0
         for (let j = 0; j < faces.length; j += 20)
           if (faces[j + 9] === 2 || faces[j + 19] === 2) {
             assert.equal(faces[j + 9], 2)
             assert.equal(faces[j + 19], 2)
-            assert.ok(Math.abs(faces[j]) < 0.17 && faces[j + 10] < -1.2)
+            if (i === 0) assert.ok(Math.abs(faces[j]) < 0.17 && faces[j + 10] < -1.2)
             if (count % 2 === 1)
               for (const d of [0, 1, 2, 10, 11, 12]) {
                 assert.equal(faces[last + d + 6], faces[j + d])
@@ -72,7 +72,26 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
             last = j
             count++
           }
-        assert.ok(count > 6000)
+        assert.equal(count, i === 0 ? 101 * 128 : 80 * 128)
+      }
+      if (i < 2) {
+        let rails = 0,
+          doors = 0
+        for (let j = 0; j < faces.length; j += 20) {
+          if (faces[j + 9] === 7) {
+            doors++
+            assert.equal(faces[j + 19], 7)
+            assert.ok(Math.abs(faces[j + 10]) > 2.4)
+          }
+          if (faces[j + 9] === (i === 0 ? 6 : 8)) {
+            rails++
+            assert.equal(faces[j + 19], faces[j + 9])
+            if (i === 0) assert.ok(Math.abs(faces[j + 1] + 0.453) < 1e-6)
+            else assert.ok(faces[j + 12] < -11.4 && faces[j + 2] > -10.2)
+          }
+        }
+        assert.ok(rails > 1200)
+        if (i === 0) assert.ok(doors > 1000)
       }
     }
 })

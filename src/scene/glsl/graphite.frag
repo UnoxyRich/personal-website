@@ -59,7 +59,7 @@ void main(){
   ink*=1.-.48*smoothstep(.28,.72,length(uv-.5));
   #ifdef PIGMENT
     // At rest both the albedo and the surface refer to this same camera.
-    vec3 paint=develop(uA,uv,uIris);
+    vec3 paint=develop(uMaterial,uv,uIris);
     float albedo=dot(paint,vec3(.298,.58,.122));
     float chroma=1.-smoothstep(.0,.77,uTrace);
     float value=albedo+(ink-albedo)*smoothstep(.13,1.,uTrace);

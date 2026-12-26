@@ -18,7 +18,6 @@ attribute float kindB;
 varying vec3 bary;
 varying vec3 site;
 varying float shade;
-varying float dist;
 #ifdef CANOPY
 attribute vec3 sprig;
 vec3 blade(vec3 root,vec3 along,vec3 across,float kind){
@@ -56,22 +55,27 @@ void main(){
   vec3 b=registerVertex(uEnd,vb,uRange.y,uTurn);
   float t=uStep;
   vec3 world=mix(a,b,t);
-  if(kindA>3.){
+  if(kindA>3.&&kindA<5.5){
     // Parameterise the two camera cones in polar coordinates so that
     // foreground edges cannot pull the entire facade closer to the eye.
     float ra=length(a),rb=length(b);
     float radius=exp(mix(log(ra),log(rb),t));
     world=normalize(mix(a/ra,b/rb,t))*radius;
   }
+  if(kindA==7.){
+    float side=sign(va.x+.794);
+    float close=1.-pow(1.-t,side>0.?2.47:1.45);
+    world=mix(a,b,close);
+    world.x+=side*.135*t*(1.-t);
+  }
+  if(kindA==6.){
+    float h=sin(va.x*27.+va.z*5.8+uClock*.86)+.58*sin(va.x*10.-va.z*13.-uClock*.8);
+    world.y+=length(a)*.00145*(1.-t)*h;
+  }
   if(kindB<0.)world=a;
   if(kindA<0.)world=b;
-  if(kindB< -1.5 || kindA< -1.5){
-    float swing=uTurn*(kindB< -1.5?-.69*t:.67*(1.-t));
-    world.xz=mat2(cos(swing),sin(swing),-sin(swing),cos(swing))*world.xz;
-  }
   vec4 projected=viewMatrix*vec4(world,1.);
   site=projected.xyz;
-  dist=-projected.z;
   shade=mix(kindA<0.?kindB:kindA,kindB<0.?kindA:kindB,t);
   gl_Position=projectionMatrix*projected;
 }

@@ -1,3 +1,4 @@
+import { balustrade, railing, screens } from './joinery.ts'
 // Match real triangle and instance buffers before a turn. All positions remain
 // in their original Blender coordinate systems, including the off-axis shots.
 // The renderer can move either eye after this work has finished.
@@ -303,39 +304,44 @@ function match(left: Field, right: Field, turn: number, leaves: boolean) {
   return { data: output.slice(0, at * 20), matched }
 }
 
-// When the outgoing object is already at the far left and its successor
-// is at the far right, keep its true geometry on the departing wing.
-// The moving room, canopy and trees still share the same world.
-function wing(s: Solid, right: boolean) {
-  const v = s.position,
-    f = s.index
-  const data = new Float32Array((f.length / 3) * 20)
-  for (let i = 0; i < f.length; i += 3) {
-    const j = (i / 3) * 20 + (right ? 10 : 0)
-    for (let k = 0; k < 3; k++) for (let d = 0; d < 3; d++) data[j + k * 3 + d] = v[f[i + k] * 3 + d]
-    data[j + 9] = 2
-    data[j + (right ? -1 : 19)] = -2
-  }
-  return data
-}
-
 export function pairMeshes(original: Pair): Transport {
   const { a, b } = original
   const pieces = (g: Garden) => g.solids.filter((s) => lamps[g.id].includes(s.name))
   const fa = pieces(a),
     fb = pieces(b)
-  const separate = ['07', '05', '01'].includes(a.id)
-  const lights =
-    a.id === '03'
-      ? [pendants(fa, fb)]
-      : separate
-        ? [wing(fa[0], false), wing(fb[0], true)]
-        : [ornaments(fa[0], fb[0])]
+  const lights = a.id === '03' ? pendants(fa, fb) : ornaments(fa[0], fb[0])
   const natural = (g: Garden) => ({ ...g, solids: g.solids.filter(({ name }) => trees.has(name)) })
   const built = (g: Garden) =>
     g.solids.filter(({ name }) => name !== 'steam' && !trees.has(name) && !lamps[g.id].includes(name))
-  const shell = architecture(original, built(a), built(b))
-  const pair = { ...original, a: natural(a), b: natural(b) }
+  const detail: Float32Array[] = []
+  let buildingsA = built(a),
+    buildingsB = built(b)
+  const treesA = natural(a)
+  if (a.id === '03') {
+    const veranda = b.solids.find((s) => s.name === 'veranda')!
+    const front = railing(veranda, a.solids.find((s) => s.name === 'water')!)
+    detail.push(front.facets)
+    buildingsB = buildingsB.map((s) => (s.name === 'veranda' ? front.eaves : s))
+    const doors = (s: Solid) => {
+      if (!['shoji', 'paper', 'fern', 'wood'].includes(s.name)) return s
+      const door = screens(s, veranda)
+      detail.push(door.facets)
+      return door.rear
+    }
+    buildingsA = buildingsA.filter((s) => s.name !== 'water').map(doors)
+    treesA.solids = treesA.solids.map(doors)
+  }
+  if (a.id === '07') {
+    const joint = balustrade(
+      buildingsA.find((s) => s.name === 'veranda')!,
+      buildingsB.find((s) => s.name === 'rail')!,
+    )
+    detail.push(joint.facets)
+    buildingsA = buildingsA.map((s) => (s.name === 'veranda' ? joint.a : s))
+    buildingsB = buildingsB.map((s) => (s.name === 'rail' ? joint.b : s))
+  }
+  const shell = architecture(original, buildingsA, buildingsB)
+  const pair = { ...original, a: treesA, b: natural(b) }
   const couple = (leaves: boolean) =>
     match(
       project(pair.a, pair.start, pair, false, leaves),
@@ -345,7 +351,7 @@ export function pairMeshes(original: Pair): Transport {
     )
   const faces = couple(false),
     branches = couple(true)
-  const buffers = [shell, faces.data, ...lights]
+  const buffers = [shell, faces.data, lights, ...detail]
   const combined = new Float32Array(buffers.reduce((n, v) => n + v.length, 0))
   let offset = 0
   for (const buffer of buffers) {
