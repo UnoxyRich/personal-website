@@ -686,3 +686,13 @@ tbody tr:hover { background: #131313; }
   .locator text {font-size:40px;}
   .patches figure {max-width:25rem;}
 }
+.imports .inline {text-decoration:underline;text-underline-offset:.21em;color:var(--ink);}
+#sampling {border-top:1px solid var(--line);padding-top:clamp(2rem,4.3vw,4.3rem);scroll-margin-top:1rem;}
+.budget {margin-block:1.9rem;}
+.budget label {display:flex;align-items:center;gap:1rem;justify-content:space-between;font-size:clamp(1rem,1.35vw,1.22rem);}
+.budget #subset-size {color:var(--ember);white-space:nowrap}
+.budget input {width:100%;height:2.8rem;margin:.25rem 0;cursor:pointer;accent-color:var(--ember);touch-action:pan-y;}
+.budget-line {height:.46rem;background:#303030;position:relative;margin-bottom:1rem;overflow:hidden;border-radius:.23rem;}
+.budget-line span {display:block;height:100%;background:var(--ember);transition:width .24s var(--pop);}
+.budget output {display:block;min-height:3em;line-height:1.5;}
+#sampling .scope {font-size:clamp(.95rem,1.14vw,1.11rem);color:#aaa;}

@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
-    <title>UnoxyRich | 3D optimization research</title>
+    <title>UnoxyRich | Faster 3D rendering and smoother games</title>
     <meta
       name="description"
-      content="Open-source 3D optimization for Blender, Unity, and Unreal Engine. UnoxyRich is building tools that connect artists’ edits to rendering and simulation costs."
+      content="UnoxyRich is building free, open-source tools for faster 3D rendering and smoother games on the hardware people already own. For Blender, Unity, and Unreal Engine."
     />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="UnoxyRich | 3D optimization research" />
+    <meta property="og:title" content="UnoxyRich | Faster 3D rendering and smoother games" />
     <meta
       property="og:description"
-      content="Open-source 3D optimization for Blender, Unity, and Unreal Engine. UnoxyRich is building tools that connect artists’ edits to rendering and simulation costs."
+      content="UnoxyRich is building free, open-source tools for faster 3D rendering and smoother games on the hardware people already own. For Blender, Unity, and Unreal Engine."
     />
     <link rel="canonical" href="https://unoxyrich.ccwu.cc/" />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/" />
@@ -67,10 +67,10 @@
     <main id="main">
       <section class="hero" id="top" aria-labelledby="title">
         <div class="wrap main-copy">
-          <h1 id="title">Making complex<br />3D run faster</h1>
+          <h1 id="title">Shorter renders.<br />Smoother games.</h1>
           <p class="lead">
-            UnoxyRich is building open-source AI tools to speed up modeling, simulation, and rendering in
-            Blender, Unity, and Unreal Engine.
+            We’re building free, open-source tools for Blender, Unity, and Unreal Engine. Our goal is to help
+            everyone render 3D scenes faster and play games smoothly on the hardware they own.
           </p>
           <div class="actions">
             <a class="button" href="./platform.html"
@@ -131,33 +131,85 @@
             ><img class="mark unreal" width="136" height="118" src="./marks/unreal.svg" alt="Unreal Engine"
           /></a>
         </section>
+      </div>
+      <section id="mission" class="mission" aria-labelledby="purpose">
+        <picture>
+          <source media="(max-width: 41rem)" srcset="./terrain/lanterns-tall.webp" />
+          <img
+            loading="lazy"
+            width="2160"
+            height="1070"
+            src="./terrain/lanterns.webp"
+            alt="Floating paper lanterns light up the night sky above the lake and garden rooftops."
+          />
+        </picture>
+        <div>
+          <h2 id="purpose">Open source for everyone.</h2>
+          <p>
+            From a first project on a laptop to a studio production, we want everyone to be able to use our
+            tools for free, see how they work, and share their improvements.
+          </p>
+          <a href="./garden.html#play" class="link"
+            >Explore the lantern scene
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+      </section>
+      <div class="wrap">
         <section class="research division" id="research" aria-labelledby="work">
           <div class="editorial">
             <div>
-              <h2 id="work">Which render should we run next?</h2>
+              <h2 id="work">Which render is worth running next?</h2>
             </div>
             <div class="essay">
               <p class="lead">
-                A lighting bake can save milliseconds in a game and add hours to an artist’s next edit. We
-                want to find the change that saves time across the whole project.
+                Baking the lighting can save milliseconds on every frame. It can also make an artist wait
+                hours after moving one light.
               </p>
               <p>
-                When a forest slows down in the wind, the cost could come from moving the leaves or redrawing
-                their shadows. Which short test would tell us where to look?
+                We’re building tools to trace a slow frame back to a change in a scene, material, or
+                simulation. The cost of the next edit matters as much as the cost of the final render.
               </p>
               <p>
-                A GPU trace can tell us which pass took longer. It won’t tell us which edit caused it or where
-                a fix might break. We want to test whether a model can follow that trail through engine code,
-                then pick the camera move most likely to reveal a flaw.
+                Each test takes time. Can an AI agent read the engine code and GPU trace, then decide whether
+                to try another fix or look for a camera move that breaks the current one?
               </p>
               <a class="link" href="./platform.html#criteria"
                 >How we plan to test this
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
-              ></a>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+              </a>
             </div>
           </div>
         </section>
       </div>
+      <section class="study native wrap" aria-labelledby="native-title">
+        <div class="pairing">
+          <a class="native-film" href="./wind.html" aria-label="Open the Unity camera comparison">
+            <img
+              src="./data/wind/sweep/036.png"
+              width="3840"
+              height="540"
+              loading="lazy"
+              alt="Three windblown maples in the Unity replay."
+            />
+          </a>
+          <div class="essay">
+            <h2 id="native-title">The faster fix we rejected</h2>
+            <p>
+              In Unity, switching instantly between two meshes matched every pixel at both ends of a camera
+              move. It failed our image check at 49 of 65 views in between.
+            </p>
+            <p>
+              On a second path, two changes cut GPU time for the camera. Both failed the image and motion
+              checks. The change that kept every sampled pixel intact missed the speed target.
+            </p>
+            <a class="link" href="./wind.html"
+              >Compare the Unity captures
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+            </a>
+          </div>
+        </div>
+      </section>
       <section class="study wrap" aria-labelledby="study-title">
         <div class="pairing">
           <a class="garden-film" href="./garden.html" aria-label="Live demo of the interactive garden">
@@ -181,14 +233,10 @@
           <div class="essay">
             <h2 id="study-title">What a still frame misses</h2>
             <p>
-              In a moving camera test, our revised renderer matched Blender more closely in all 48 frames. But
-              in 12 of the 47 steps between frames, it was less accurate at reproducing how the pixels
-              changed.
+              Our revised WebGL renderer matched Blender more closely in all 48 frames of a camera move. Yet
+              it reproduced the change in pixel values less accurately in 12 of the 47 steps between frames.
             </p>
-            <p>
-              Those differences are small. To understand whether anyone can see them, we need to look at the
-              sequence in motion.
-            </p>
+            <p>Play the sequence and step through the frames where the two measures disagree.</p>
             <a class="link" href="./method.html#travel"
               >Inspect the 48 frames
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
@@ -201,8 +249,8 @@
           <h2 id="talk">What slows your team down?</h2>
           <div class="essay">
             <p class="lead">
-              The platform is in early development. We’d like to hear from artists and engineers about the
-              edits, renders, and frames that take too long.
+              UnoxyRich is in early development. Tell us about an edit that made your scene slower, the
+              hardware you were using, and what you tried.
             </p>
             <a class="button" href="mailto:contact@unoxyrich.ccwu.cc"
               >Get in touch <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg

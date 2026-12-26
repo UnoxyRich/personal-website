@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <title>The faster fix we rejected | UnoxyRich</title>
+    <meta
+      name="description"
+      content="A Unity rendering experiment by UnoxyRich. Inspect the frames between two exact matches, compare three changes and replay the GPU measurements."
+    />
+    <meta property="og:site_name" content="UnoxyRich" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="The faster fix we rejected | UnoxyRich" />
+    <meta
+      property="og:description"
+      content="A Unity rendering experiment by UnoxyRich. Inspect the frames between two exact matches, compare three changes and replay the GPU measurements."
+    />
+    <link rel="canonical" href="https://unoxyrich.ccwu.cc/wind.html" />
+    <meta property="og:url" content="https://unoxyrich.ccwu.cc/wind.html" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/platform.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/wind.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <button
+        class="menu"
+        hidden
+        aria-label="Open navigation"
+        aria-controls="menu"
+        aria-expanded="false"
+        type="button"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20M2 16h20" /></svg>
+      </button>
+      <nav id="menu" aria-label="Main">
+        <a href="./">Overview</a>
+        <a href="./platform.html">Platform</a>
+        <a href="./#research">Research</a>
+        <a href="./method.html">Rendering tests</a>
+        <a class="contact" href="mailto:contact@unoxyrich.ccwu.cc"
+          >Contact <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <section class="case-intro" aria-labelledby="title">
+        <div class="main-copy">
+          <p class="byline">Unity on Apple Metal</p>
+          <h1 id="title">The faster fix we rejected</h1>
+          <p class="lead">
+            Switching instantly between two tree meshes matched the original at both ends of a camera move. It
+            failed our image check at 49 of 65 views in between.
+          </p>
+          <div class="actions">
+            <a class="button" href="#decision"
+              >See the results
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7" /></svg
+            ></a>
+            <a class="link" href="#replay">Data and code</a>
+          </div>
+        </div>
+        <figure id="inspector" aria-label="Compare captured Unity images">
+          <fieldset class="changes" hidden>
+            <legend class="sr">Renderer change</legend>
+            <label
+              ><input class="sr" type="radio" name="edit" value="windCut" checked /><span
+                >Instant switch</span
+              ></label
+            >
+            <label><input class="sr" type="radio" name="edit" value="narrow" /><span>Short fade</span></label>
+            <label
+              ><input class="sr" type="radio" name="edit" value="indexed" /><span>Reuse vertices</span></label
+            >
+          </fieldset>
+          <div class="capture">
+            <img
+              src="./data/wind/sweep/036.png"
+              alt="Three maples with orange leaves and dark rocks rendered by Unity. The first tree mesh fades into a simpler one as the camera pulls back."
+              width="3840"
+              height="540"
+              fetchpriority="high"
+            />
+            <canvas width="960" height="540" role="img" aria-label="Selected camera view" hidden></canvas>
+            <fieldset class="layers" hidden>
+              <legend class="sr">Image layer</legend>
+              <label
+                ><input class="sr" type="radio" name="layer" value="original" /><span>Original</span></label
+              >
+              <label><input class="sr" type="radio" name="layer" value="edit" /><span>Edited</span></label>
+              <label
+                ><input class="sr" type="radio" name="layer" value="diff" checked /><span
+                  >Differences</span
+                ></label
+              >
+            </fieldset>
+            <span class="distance" hidden></span>
+          </div>
+          <div class="scrub" hidden>
+            <div class="readout">
+              <span>Pixels changed by 16+ levels</span
+              ><output for="camera" aria-live="polite" aria-atomic="true"></output>
+            </div>
+            <div class="plot">
+              <div class="bars" aria-hidden="true"></div>
+              <input
+                id="camera"
+                type="range"
+                min="0"
+                max="66"
+                step="1"
+                value="35"
+                aria-label="Camera view, near to far"
+                aria-describedby="trace-help"
+              />
+            </div>
+            <div class="jumps">
+              <button type="button" data-jump="near">14 m</button
+              ><button type="button" data-jump="worst">Largest difference</button
+              ><button type="button" data-jump="far">36 m</button>
+            </div>
+          </div>
+          <figcaption id="trace-help">
+            The original at 28.4 m. At this distance, the instant switch changed 5.90% of the pixels by at
+            least 16 levels in one or more color channels.
+          </figcaption>
+          <p role="status" class="fallback-note"></p>
+        </figure>
+      </section>
+      <section class="editorial division question" aria-labelledby="cost">
+        <div>
+          <h2 id="cost">Was it the wind or the fade?</h2>
+          <a class="link" href="./platform.html#maple"
+            >Explore the maple mesh
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+        <div class="essay">
+          <p class="lead">
+            Wind moves thousands of leaves. But when a camera pulls back, Unity can draw two versions of every
+            tree at once to hide a change in detail.
+          </p>
+          <p>
+            We built a scene with three copies of the same maple. One test removed wind from the shader.
+            Another kept the wind and switched meshes instantly. We measured both changes at the same camera
+            positions.
+          </p>
+          <p>
+            Where all three trees drew both meshes, switching instantly lowered median GPU time in all 36
+            blocks. Turning off wind helped in 19. The switch also changes how the shader discards pixels. We
+            can’t separate that cost from the cost of the extra triangles.
+          </p>
+          <p>
+            Would the faster version still look right? We captured both endpoints, then sampled 65 views from
+            25.0 to 31.4 m at 10 cm intervals. We counted a pixel if any color channel changed by at least 16
+            levels out of 255. We rejected a view if more than 1% of its pixels met that condition.
+          </p>
+          <p>
+            The instant switch failed 49 views. Shortening the fade failed 33. A third change kept the
+            original fade and reused identical vertices. It matched every pixel in all 67 views.
+          </p>
+        </div>
+      </section>
+      <section id="decision" class="decision division" aria-labelledby="verdict">
+        <div class="section-heading">
+          <h2 id="verdict">Three changes.<br />None passed.</h2>
+          <p>
+            We chose the changes ourselves and kept them fixed for a second camera path. Both faster changes
+            failed our checks for still images and motion.
+          </p>
+        </div>
+        <table>
+          <caption class="sr">
+            Second path. Change in 95th-percentile GPU duration and worst image errors for each edit.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Change</th>
+              <th scope="col">GPU time <span>p95</span></th>
+              <th scope="col">Still error</th>
+              <th scope="col">Motion error</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Instant switch</th>
+              <td>54.04% lower</td>
+              <td>3.42</td>
+              <td>3.10</td>
+            </tr>
+            <tr>
+              <th scope="row">Short fade</th>
+              <td>36.69% lower</td>
+              <td>2.56</td>
+              <td>2.24</td>
+            </tr>
+            <tr>
+              <th scope="row">Reuse vertices</th>
+              <td>3.32% higher</td>
+              <td>0.00</td>
+              <td>0.00</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="limits">
+          To pass, a change had to lower GPU time by more than 19.96% and win at least three of four blocks.
+          Both mean errors had to stay at or below 1.00 intensity level per color channel.
+        </p>
+        <div class="editorial measurements">
+          <h3>What the numbers cover</h3>
+          <div class="essay">
+            <p>
+              We measured the Metal command buffer for one camera in a standalone Unity player on an Apple M4
+              Max. These times cover the GPU work for that camera. They can’t predict a game’s frame rate.
+            </p>
+            <p>
+              The instant switch reduced the 95th-percentile GPU time by 36.1% to 73.4% across four blocks.
+              The table reports the median reduction. Even identical runs varied, so we used twice the typical
+              difference between unchanged runs as a minimum gain.
+            </p>
+            <p>
+              We captured 36 images on this second path and compared 32 adjacent pairs. The errors measure
+              numerical differences. Whether players would see them during play is still an open question.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="editorial division sources" id="replay" aria-labelledby="replicate">
+        <div>
+          <h2 id="replicate">Replay the test</h2>
+          <p>
+            A script can catch this switch halfway through the sampled views. In a
+            <a class="related" href="./method.html#coverage">separate camera test</a>, all 48 frames missed a
+            shader transition. Could an agent spot that gap by reading the code?
+          </p>
+          <a class="link" href="./platform.html#criteria"
+            >How we’ll test that
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+        <div>
+          <details>
+            <summary>First path and controls</summary>
+            <p>
+              Unity 6000.5.0f1 drew at 960 × 540. Two launches each ran 18 blocks of six variants at 96
+              distances with two settling draws per pose. We crossed wind on and off with fade on and off,
+              then added a shorter fade and vertex reuse.
+            </p>
+            <p>
+              We compared within each block at the 48 positions where all six reference meshes were active.
+              The maple viewer’s Full mesh has 127,194 triangles. Its Reduced mesh has 46,972. We used those
+              two settings throughout. The first path’s images came from a separate run with endpoints at 14
+              and 36 m and samples from 25.0 to 31.4 m.
+            </p>
+          </details>
+          <details>
+            <summary>Second path and timing noise</summary>
+            <p>
+              The original framing would have clipped the outer trees. Before measuring, we widened the target
+              to 1,280 × 540. The camera approaches and retreats over 720 poses as the viewing angle and wind
+              change. Each block rotates the order of the original and three changes, then repeats the
+              original.
+            </p>
+            <p>
+              For each run we took the 95th percentile of the camera timings. Each block’s baseline was the
+              mean of the two original percentiles. We divided their absolute difference by that baseline to
+              estimate noise. We required the median relative gain to exceed both 5% and twice the median
+              noise.
+            </p>
+          </details>
+          <details>
+            <summary>Image and motion errors</summary>
+            <p>
+              We captured nine frames around each of four crossings for the center tree. The camera crossed
+              two thresholds in each direction. A fixed region covers both detail levels of all three trees
+              throughout the path. We measured mean absolute RGB error there and kept the worst result.
+            </p>
+            <p>
+              For motion we subtracted each frame from the next within its window, kept the sign and compared
+              those changes with the original. The unchanged repeat matched exactly. We allowed one extra
+              level of error for each check.
+            </p>
+          </details>
+          <div class="resources">
+            <a class="link" href="./data/wind/report.json">Full report (JSON)</a>
+            <a class="link" href="https://github.com/UnoxyRich/personal-website/tree/main/tools/wind"
+              >Source and instructions ↗</a
+            >
+            <a class="link" href="./data/wind/sweep-1.csv" download>First run (CSV)</a>
+            <a class="link" href="./data/wind/sweep-2.csv" download>Repeat (CSV)</a>
+            <a class="link" href="./data/wind/return.csv" download>Second path (CSV)</a>
+            <a class="link" id="strip" href="./data/wind/sweep/036.png" download>All four versions (PNG)</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="./" aria-label="UnoxyRich, home"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          /></svg
+        ><span>UnoxyRich</span></a
+      >
+      <a href="./garden.html">Live demo</a>
+      <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+      <a href="./credits.html">Credits and licenses</a>
+      <a href="#main" class="top-link" aria-label="Back to top"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+      ></a>
+    </footer>
+    <script type="module" src="./src/bench.ts"></script>
+    <script type="module" src="./src/wind.ts"></script>
+  </body>
+</html>

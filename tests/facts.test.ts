@@ -1,4 +1,4 @@
-import { effects } from '../src/boundary.ts'
+import { compareSubsets, effects } from '../src/boundary.ts'
 import { grove } from '../src/terrain/grove.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -65,6 +65,13 @@ for (const resolution of [facts.visible.fromSeat, facts.visible.fromSeat4K, fact
   known.add(String(resolution.width)).add(String(resolution.height))
 }
 const average = (list: number[]) => list.reduce((a, b) => a + b) / list.length
+const wind = JSON.parse(readFileSync('public/data/wind/report.json', 'utf8'))
+const subsets = compareSubsets(boundary.rows)
+learn(subsets)
+for (const { errors } of boundary.rows)
+  for (const values of Object.values(errors)) learn(average(values as number[]))
+learn(wind.images.sweep.frames - 2)
+learn(wind.images.sweep.summary.windCut.failures)
 const minutes = (seconds: number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)]
 for (const seconds of [average(facts.render.original.seconds), average(facts.render.found.seconds)]) {
   known.add(String(Math.round(seconds)))
@@ -111,6 +118,8 @@ test('no page uses long dashes', () => {
     'garden.html',
     'method.html',
     'platform.html',
+    'wind.html',
+    'credits.html',
     'src/ui/labels.ts',
     'src/ui/compare.ts',
   ])
@@ -138,10 +147,7 @@ test('the platform distinguishes planned integrations from released software', (
   const pages = ['index.html', 'garden.html', 'method.html', 'platform.html'].map(text)
   assert.ok(pages.every((page) => page.includes('Research')))
   for (const page of pages)
-    assert.doesNotMatch(
-      page,
-      /25% (lower|less)|for AI labs|we need (?:access to )?[^.]{0,30}AI models?/i,
-    )
+    assert.doesNotMatch(page, /25% (lower|less)|for AI labs|we need (?:access to )?[^.]{0,30}AI models?/i)
 })
 
 test('the home and rendering pages distinguish frame errors from transition errors', () => {
@@ -176,4 +182,83 @@ test('the tree starts with the measured full geometry and the fallback artwork i
     assert.ok(plates.length >= 2)
     for (const [, path] of plates) assert.ok(readFileSync('public/' + path).length > 5000, path)
   }
+})
+
+test('the camera budget comparison enumerates distinct sets and averages both references', () => {
+  assert.equal(
+    subsets.reduce((sum, bin) => sum + bin.total, 0),
+    2 ** boundary.rows.length - 1,
+  )
+  assert.deepEqual(subsets[3], { total: 286, reversed: 131, tied: 0 })
+  assert.equal(subsets[1].reversed, 7)
+  assert.equal(subsets.at(-1)!.reversed, 0)
+  const panel = text('method.html')
+  assert.ok(panel.includes(subsets[3].reversed + ' of ' + subsets[3].total + ' sets'))
+  assert.ok(text('platform.html').includes(subsets[3].reversed + ' of the ' + subsets[3].total + ' ways'))
+  for (const row of boundary.rows) {
+    const { fadeOnly, skipGlowOnly, both } = row.errors
+    assert.ok(average(both) <= Math.min(average(fadeOnly), average(skipGlowOnly)))
+    if (row.signedCm === 3.6 || row.signedCm === 5.7) {
+      const sign = row.signedCm === 3.6 ? 1 : -1
+      for (const i of [0, 1]) assert.equal(Math.sign(fadeOnly[i] - skipGlowOnly[i]), sign)
+      assert.ok(panel.includes(average(skipGlowOnly).toFixed(2) + ' versus ' + average(fadeOnly).toFixed(2)))
+    }
+  }
+})
+
+test('Unity conclusions keep the two paths, timing scope and rejections distinct', () => {
+  const report = text('wind.html')
+  assert.equal(wind.hardware, 'Apple M4 Max')
+  assert.equal(wind.samples, 35136)
+  assert.equal(wind.return.passes, 0)
+  assert.equal(wind.images.return.frames, 36)
+  const rows = wind.images.sweep.rows
+  const failures = rows
+    .slice(2)
+    .filter((r: { windCut: { changed: number } }) => r.windCut.changed > wind.images.sweep.pixels * 0.01)
+  assert.equal(failures.length, 49)
+  for (const page of ['index.html', 'platform.html', 'wind.html'])
+    assert.ok(text(page).includes(failures.length + ' of ' + (rows.length - 2) + ' views'))
+  for (const arm of ['windCut', 'narrow', 'indexed']) {
+    assert.equal(wind.images.sweep.summary[arm].endpointMatches, 2)
+    const result = wind.return.regions.full.results[arm]
+    assert.equal(result.pass, false)
+    const summary = wind.images.return.summary[arm]
+    assert.ok(
+      report.includes(
+        (100 * Math.abs(result.gain)).toFixed(2) +
+          '% ' +
+          (result.gain > 0 ? 'lower' : 'higher') +
+          ' ' +
+          summary.maxStill.toFixed(2) +
+          ' ' +
+          summary.maxMotion.toFixed(2),
+      ),
+    )
+  }
+  assert.ok(report.includes((100 * wind.return.gates.speed).toFixed(2) + '%'))
+  assert.ok(report.includes('command buffer'))
+  assert.ok(report.includes('We chose the changes ourselves'))
+  const trials = wind.sweep.map(
+    (trial: { stats: { overlap: { comparison: Record<string, number> } } }) => trial.stats.overlap.comparison,
+  )
+  const sum = (name: string) => trials.reduce((t: number, r: Record<string, number>) => t + r[name], 0)
+  assert.ok(report.includes('in all ' + sum('lowerOnSwitch') + ' blocks'))
+  assert.ok(report.includes('helped in ' + sum('lowerWithoutWind')))
+  const gains = wind.return.regions.full.results.windCut.gains
+  assert.ok(
+    report.includes(
+      (100 * Math.min(...gains)).toFixed(1) + '% to ' + (100 * Math.max(...gains)).toFixed(1) + '%',
+    ),
+  )
+})
+
+test('overview preserves the studio mission and links the real garden finale', () => {
+  const main = readFileSync('index.html', 'utf8')
+  assert.match(main, /Shorter renders\.<br \/>Smoother games\./)
+  assert.match(main, /free, open-source tools/)
+  assert.ok(text('index.html').includes('Open source for everyone.'))
+  assert.match(main, /href="\.\/garden\.html#play"/)
+  assert.match(main, /href="\.\/wind\.html"/)
+  assert.ok(text('index.html').includes('on the hardware they own'))
 })

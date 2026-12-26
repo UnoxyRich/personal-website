@@ -59,12 +59,12 @@
         <div class="main-copy">
           <h1 id="title">What slowed<br />this frame?</h1>
           <p class="lead">
-            Was it the cost of moving every leaf or redrawing its shadow? We’re building open-source tools for
-            Blender, Unity, and Unreal Engine to trace slow frames back to the edit.
+            An artist adds wind to a tree. Did the GPU spend longer moving its leaves, drawing two meshes, or
+            updating shadows? We’re building open-source tools to trace a slow frame back to the edit.
           </p>
           <div class="actions">
             <a class="button" href="#evaluation"
-              >Our first test
+              >See the evidence
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7" /></svg
             ></a>
             <a class="link" href="#integrations">Planned integrations</a>
@@ -149,8 +149,8 @@
         <div class="section-heading">
           <h2 id="tools">Planned integrations</h2>
           <p>
-            An artist changes how a maple bends in the wind. We want to trace that edit from Blender through
-            each engine’s importer to the draw calls that got slower. Can we cut the cost and keep the motion?
+            A change to a tree in Blender can affect the cost of drawing it in Unity or Unreal Engine. Each
+            integration would follow the asset from the artist’s edit to the work it triggers.
           </p>
         </div>
         <div class="tracks">
@@ -170,15 +170,15 @@
             </div>
             <h4>Blender add-ons</h4>
             <p>
-              Track the time from an edit to a clean preview. Separate modifier evaluation and simulation from
-              the cost of sampling light through the canopy.
+              When a preview slows down, how much time goes into evaluating the branches, simulating wind, and
+              tracing light through the leaves?
             </p>
             <details>
               <summary>Separate motion and rendering</summary>
               <p>
-                Replay identical motion from a cache and from the live modifier stack. Time evaluation and
-                Cycles rendering separately. Compare moving leaf edges with a high-sample reference across
-                multiple sampling seeds.
+                Replay the same motion from a cache and from the live modifier stack. Time scene evaluation
+                and Cycles separately. Check moving leaf edges against high-sample renders, then move a branch
+                and measure how long the cache takes to rebuild.
               </p>
               <a
                 class="link"
@@ -202,16 +202,22 @@
             </div>
             <h4>Unity packages</h4>
             <p>
-              Trace a source mesh through import to a running build. During a level of detail (LOD)
-              cross-fade, Unity can draw two versions of the tree in one frame.
+              As the camera pulls back, Unity can draw two levels of detail at once. We measured what happens
+              when that overlap disappears.
             </p>
             <details>
-              <summary>Measure LOD overlap</summary>
+              <summary>What we measured in Unity</summary>
               <p>
-                Replay one camera path with wind on and off. Compare a hard switch with distance-based
-                cross-fades of different widths. Does the extra GPU cost appear only when both meshes draw?
-                Check for jumps in the silhouette.
+                We switched wind and mesh fading on and off independently. In the overlap, removing the fade
+                lowered median GPU time in all 36 blocks. Removing wind helped in 19. Of the three edits we
+                tested for image quality, only vertex reuse matched every captured pixel. It missed the speed
+                threshold.
               </p>
+              <a class="link" href="./wind.html"
+                >Inspect the Unity replay
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+              ></a>
+              <br />
               <a
                 class="link"
                 href="https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/simplifying-distant-meshes-with-level-of-detail-lod/class-lodgroup"
@@ -242,15 +248,16 @@
             </div>
             <h4>Unreal Engine plugins</h4>
             <p>
-              Wind can force the engine to redraw cached shadows. We want to separate the cost of moving
-              vertices from the cost of updating the shadow map.
+              A material that bends leaves can also force the engine to redraw cached shadows. Which part of
+              the frame pays for a passing gust?
             </p>
             <details>
               <summary>Check shadow invalidation</summary>
               <p>
-                Fix the camera and sun. Warm the Virtual Shadow Map cache. Compare wind, zero wind with World
-                Position Offset active, and a material without displacement. Count invalidated pages and time
-                the base and shadow passes separately.
+                Hold the sun and camera still. Keep the World Position Offset shader active with wind
+                amplitude at zero. Warm the Virtual Shadow Map cache, then compare Auto and Rigid invalidation
+                with identical geometry. Time both passes and count invalidated pages. Restore wind and check
+                for stale shadows before treating any gain as usable.
               </p>
               <a
                 class="link"
@@ -262,95 +269,99 @@
           </article>
         </div>
         <p class="status">
-          The platform is in early development. We plan to use source forks where licensing permits and a fix
-          requires changes to the renderer itself. No plugin release is available yet.
+          The platform is in early development. Our goal is to share our plugins as free, open-source software
+          that anyone can use and improve. We plan to maintain source forks where licensing permits and the
+          renderer itself needs to change. No plugin release is available yet.
         </p>
       </section>
       <section class="wrap division" id="evaluation" aria-labelledby="research">
         <div class="editorial">
           <div>
-            <h2 id="research">What did the test miss?</h2>
-            <a class="link evidence" href="./method.html#coverage"
-              >Explore the four shader variants
+            <h2 id="research">Which test would catch the mistake?</h2>
+            <a class="link evidence" href="./wind.html"
+              >Compare the Unity captures
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
             ></a>
           </div>
           <div class="essay">
             <p class="lead">
-              Our WebGL shader fills tiny gaps between leaves. After a revision, image error fell in all 48
-              frames we checked against Blender. None showed what happened while the correction was fading.
+              An instant switch between meshes matched both ends of our Unity camera move exactly. It failed
+              the image check at 49 of 65 views in between.
             </p>
             <p>
-              The original correction reached zero at 30 cm. We shortened that distance to 6.9 cm. The nearest
-              sampled frame was 8.04 cm away, where the revised correction was already off.
+              A script can sample a known mesh transition. The harder case is a defect that appears only when
+              several things happen together. What if a shadow has to cross a moving branch during that
+              transition?
             </p>
             <p>
-              We tested 13 positions with two glow settings. With the extra glow off, the earlier fade reduced
-              error nearly twice as much at +8.1 cm as at −8.1 cm. Even at the same distance, direction
-              mattered.
+              In another test our WebGL renderer came closer to Blender in all 48 frames. The camera never
+              came closer than 8.04 cm to the reference viewpoint. A correction in the shader faded to zero at
+              6.9 cm. Every frame missed it.
             </p>
             <p>
-              A script can check a known threshold. Can a model find the relevant condition in unfamiliar
-              code, trace a GPU spike through a compiled shader to an imported asset, and pick a test that
-              rules out one cause before the render budget runs out?
+              We then tested 13 positions. In 131 of the 286 ways to pick three of them, the two individual
+              shader changes ranked in the opposite order from the full set.
             </p>
+            <a class="link" href="./method.html#sampling"
+              >Try a different camera budget
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></a>
           </div>
         </div>
         <div class="editorial protocol" id="criteria">
           <div>
             <h3>How we’ll evaluate the search</h3>
             <p class="acceptance">
-              Before the search, we’ll use repeated baseline runs to set a minimum gain above normal
-              variation. A fix must clear that threshold and pass independent checks.
+              Can an AI agent spend the same GPU budget more effectively by deciding when to search for
+              another fix and when to challenge its current choice?
             </p>
           </div>
           <div class="essay">
             <p>
-              On projects tuned by experts and held out for evaluation, we’ll compare a scripted search, a
-              baseline model, and a candidate model. Each gets the same available edits, diagnostic tests,
-              hardware, time limit, and GPU budget.
+              We’ll compare three ways to choose the next edit and view. A script targets known transitions
+              and samples more densely near errors. An agent uses GPU traces and images. The same agent also
+              gets renderer code in a third run. All three get the same unseen scenes, edits, hardware, and
+              time budget.
             </p>
             <dl>
               <div>
-                <dt>Was the diagnosis right?</dt>
+                <dt>Would an artist keep the change?</dt>
                 <dd>
-                  Before each diagnostic test, record two possible causes and the result each predicts. On
-                  projects with a known triggering edit, score whether the test separates those causes and
-                  whether the system identifies the edit. A faster setting alone earns no credit for
-                  diagnosis.
+                  Each run recommends one change or declines. We’ll count how often the agent finds a valid
+                  speedup and how often it recommends a harmful change. A better test strategy must raise the
+                  first rate without raising the second.
                 </dd>
               </div>
               <div>
-                <dt>Time to a verified improvement</dt>
+                <dt>What did the search miss?</dt>
                 <dd>
-                  Log each candidate and elapsed time, including model calls, builds, imports, reference
-                  renders, and failed attempts. After the run, an independent evaluator replays the candidates
-                  in order. Report time to the first passing fix and how often the budget expires without one.
+                  After the search, an independent evaluator will check every available change on hidden
+                  camera paths, lighting conditions, and later artist edits. That lets us count missed gains
+                  and distinguish them from scenes where every change fails.
                 </dd>
               </div>
               <div>
-                <dt>Cost to the artist and the player</dt>
+                <dt>How much time did it cost?</dt>
                 <dd>
-                  Choose the primary measure up front. Use edit-to-preview time or offline render time in
-                  Blender, and 95th-percentile GPU frame time in Unity and Unreal Engine. Keep hardware and
-                  resolution fixed. Track the time to rebuild after another edit so a faster frame can’t hide
-                  hours of baking.
+                  Charge model calls, imports, builds, renders, and failed trials to each run. Report the cost
+                  of independent verification separately. Measure edit-to-preview or offline render time in
+                  Blender and 95th-percentile GPU frame time in Unity and Unreal Engine.
                 </dd>
               </div>
               <div>
-                <dt>Independent checks</dt>
+                <dt>What counts as a valid speedup?</dt>
                 <dd>
-                  Hold back new camera paths, follow-up edits, and lighting changes. Reject fixes that prevent
-                  further editing, exceed peak memory limits, alter simulation beyond tolerance, or fail blind
-                  visual review.
+                  Set a minimum gain from repeated baseline runs on fixed hardware at the same resolution.
+                  Reject edits that break motion, change the appearance beyond preset limits, exceed memory or
+                  simulation budgets, or prevent further editing. Check how long the next rebuild takes.
                 </dd>
               </div>
               <div>
-                <dt>Changes to engine code</dt>
+                <dt>Did it find the cause?</dt>
                 <dd>
-                  Test open-ended patch generation separately. Require a reversible change. Where licenses
-                  allow, we plan to release paired traces and the shortest replay we can find for each
-                  failure.
+                  Before each test, record the failure the agent predicts. Compare it with the capture. Where
+                  the triggering edit is known, score the diagnosis separately. Where licenses permit, we plan
+                  to share paired traces and a short replay for each failure.
                 </dd>
               </div>
             </dl>

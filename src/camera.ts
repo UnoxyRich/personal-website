@@ -88,7 +88,12 @@ function enhance({ rows }: Results) {
     )
   }
   line.addEventListener('input', split)
-  new ResizeObserver(split).observe(frame)
+  // Keep layout writes out of the resize notification cycle on mobile WebKit.
+  let splitFrame = 0
+  new ResizeObserver(() => {
+    cancelAnimationFrame(splitFrame)
+    splitFrame = requestAnimationFrame(split)
+  }).observe(frame)
   const transition = crossfade(frame)
   line.addEventListener('input', transition.clear)
   zoom.addEventListener('change', transition.clear)

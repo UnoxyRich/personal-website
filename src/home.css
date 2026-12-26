@@ -14,8 +14,8 @@
   padding-block:4.35rem 7.25rem;
 }
 .hero .main-copy>* {pointer-events:auto;width:fit-content;}
-.hero .main-copy .lead {max-width:min(39vw,42ch);}
-.hero .main-copy h1 {font-size:clamp(3.7rem,6.33vw,6.75rem); }
+.hero .main-copy .lead {max-width:min(40.8vw,43ch);}
+.hero .main-copy h1 {font-size:clamp(3.15rem,5.52vw,5.92rem); }
 #landscape {
   grid-area:1/1;
   position:absolute; inset:0;
@@ -38,7 +38,7 @@
 .views{ display:flex;align-items:center;gap:.57rem; pointer-events:auto; }
 .views output{padding-right:.76rem;font-size:.97rem;letter-spacing:-.008em;text-shadow:0 1px 5px #000;}
 .tool-row {
-  border-block:1px solid var(--line);
+  border-top:1px solid var(--line);
   display:flex;justify-content:space-between;align-items:center;
   padding:1.65rem clamp(0rem,5.2vw,7rem) 1.65rem 0;
 }
@@ -66,16 +66,14 @@
 }
 @media(max-width:75rem){
   .hero{min-height:clamp(34.8rem,59vw,42rem);}
-  .hero .main-copy .lead{max-width:41.5vw;}
-  .hero .main-copy h1{font-size:6.43vw;}
   .pairing{grid-template-columns:1fr 1fr; gap:5%;}
   .garden-film img { aspect-ratio:1.1;object-fit:cover; }
 }
 @media(max-width:50rem){
   .hero {display:block; min-height:0;}
+  .hero .main-copy h1 {font-size:clamp(2.12rem,10.49vw,5rem);}
+  .hero .main-copy .lead {max-width:46ch;}
   .hero .main-copy {position:relative;padding-block:clamp(2.5rem,6.5vw,4rem) .86rem;}
-  .hero .main-copy h1 {font-size:clamp(2.4rem,12.12vw,5rem);}
-  .hero .main-copy .lead {max-width:47ch;}
   #landscape {position:relative;}
   #landscape .viewport {height:clamp(16rem,78vw,29rem);}
   #landscape .viewport::after {background:linear-gradient(0deg,#000,transparent 15%);}
@@ -98,3 +96,42 @@
   .hero .actions{gap:.86rem}
 }
 @media(max-width:23.4rem){#landscape .drag{display:none}#landscape figcaption{justify-content:flex-end;}}
+
+/* Keep the landscape interactive and let the garden carry the studio mission. */
+.mission {
+  position:relative;display:grid;isolation:isolate;align-items:center;justify-items:center;text-align:center;
+  width:min(100%,130rem);margin-inline:auto;overflow:hidden;
+  min-height:clamp(27rem,44vw,48rem);padding:4rem var(--pad) clamp(6rem,12vw,12rem);
+}
+.mission picture,.mission::before {position:absolute;inset:0;z-index:-1;}
+.mission img {width:100%;height:100%;object-fit:cover;display:block;}
+.mission::before {content:'';z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 32% 42% at 50% 39%,#051424e0,#07162787 60%,transparent 100%),
+             linear-gradient(to bottom,#000 0%,transparent 17%,transparent 80%,#000 100%);}
+.mission div {position:relative;text-shadow:0 2px 12px #000,0 1px 4px #000;}
+.mission h2 {font-size:clamp(2.7rem,4.76vw,5.25rem);}
+.mission p {max-width:49ch;margin:1.35rem auto 1.1rem;color:white;
+  font-size:clamp(1.12rem,1.46vw,1.55rem);text-wrap:balance;}
+.mission a {text-decoration-color:#eee;}
+.native {padding-bottom:var(--air);}
+.native .pairing {grid-template-columns:.87fr 1.13fr;}
+.native .native-film {grid-column:2;grid-row:1;display:block;position:relative;overflow:hidden;aspect-ratio:1.55;background:#030405;}
+.native-film img {display:block;position:absolute;top:50%;left:50%;transform:translate(-12.5%,-50%);width:524%;height:auto;max-width:none;transition:width .95s var(--pop);}
+.native-film:hover img {width:540%;}
+.native .essay {grid-area:1/1;}
+@media(max-width:75rem) {
+  .native .pairing {grid-template-columns:1fr 1fr;}
+  .native .native-film {aspect-ratio:1.12;}
+}
+@media(max-width:50rem) {
+  .mission p {max-width:38ch;}
+  .mission::before {background:radial-gradient(ellipse 58% 49% at 50% 43%,#040d1ce6,#06121eb0 58%,transparent),linear-gradient(#000,transparent 15%,transparent 85%,#000);}
+  .native .pairing {grid-template-columns:1fr;}
+  .native .essay {grid-area:auto;}
+  .native .native-film {grid-area:auto;aspect-ratio:1.66;}
+}
+@media(max-width:41rem) {
+  .mission {min-height:clamp(30rem,115vw,42rem);padding-block:4.5rem 7.75rem;}
+  .mission h2 {font-size:clamp(2.12rem,9.65vw,3.68rem);max-width:12.2ch;margin-inline:auto;}
+  .mission p {font-size:1.075rem;}
+}

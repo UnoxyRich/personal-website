@@ -95,4 +95,61 @@ export function boundary({ rows }: { rows: Position[] }) {
   seed.addEventListener('change', refresh)
   refresh()
   controls.hidden = graph.hidden = false
+  sampling(rows)
+}
+
+// Enumerate subsets of the 13 measured positions. Weight both Blender references
+// equally. Integer millionths preserve ties at the published precision.
+export function compareSubsets(rows: Position[]) {
+  if (!rows.length || rows.length > 16) throw Error('Expected a short measured camera path')
+  const delta = rows.map(({ errors }) =>
+    errors.fadeOnly.reduce(
+      (d, n, i) => d + Math.round(n * 1e6) - Math.round(errors.skipGlowOnly[i] * 1e6),
+      0,
+    ),
+  )
+  const direction = Math.sign(delta.reduce((sum, d) => sum + d, 0))
+  if (!direction) throw Error('No full-path preference')
+  const sizes = Array.from({ length: rows.length + 1 }, () => ({ total: 0, reversed: 0, tied: 0 }))
+  const visit = (from: number, count: number, sum: number) => {
+    if (count) {
+      const bin = sizes[count]
+      bin.total++
+      if (sum === 0) bin.tied++
+      else if (sum * direction < 0) bin.reversed++
+    }
+    for (let i = from; i < delta.length; i++) visit(i + 1, count + 1, sum + delta[i])
+  }
+  visit(0, 0, 0)
+  return sizes
+}
+
+function sampling(rows: Position[]) {
+  const block = document.querySelector<HTMLElement>('.budget')!
+  const seek = block.querySelector<HTMLInputElement>('input')!
+  const size = block.querySelector('#subset-size')!
+  const bar = block.querySelector<HTMLElement>('.budget-line span')!
+  const caption = block.querySelector('output')!
+  const results = compareSubsets(rows)
+  seek.max = String(rows.length)
+  const redraw = () => {
+    const count = seek.valueAsNumber
+    const { total, reversed } = results[count]
+    const pct = ((100 * reversed) / total).toFixed(1) + '%'
+    size.textContent = count + ' of ' + rows.length
+    seek.setAttribute('aria-valuetext', size.textContent + ' positions')
+    bar.style.width = pct
+    caption.textContent =
+      total === 1
+        ? 'All 13 positions give the full ranking. The earlier fade wins.'
+        : reversed.toLocaleString('en-US') +
+          ' of ' +
+          total.toLocaleString('en-US') +
+          ' sets (' +
+          pct +
+          ') reverse the ranking and favor skipping glow.'
+  }
+  seek.addEventListener('input', redraw)
+  redraw()
+  block.hidden = false
 }

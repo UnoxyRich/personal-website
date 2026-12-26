@@ -72,6 +72,7 @@
           <a href="#results">Timing</a>
           <a href="#pixels">Detail</a>
           <a href="#imports">Imports</a>
+          <a href="./wind.html">Unity replay ↗</a>
         </div>
         <figure id="camera" aria-label="Compare two renders of the same garden">
           <div class="frames">
@@ -419,6 +420,32 @@
             0.2180 at −8.1 cm. Distance alone couldn’t predict the gain.
           </p>
         </div>
+        <div class="annotation sample" id="sampling">
+          <h3>Which change would you try first?</h3>
+          <div class="essay">
+            <p>
+              At +3.6 cm, skipping glow alone gave a lower image error than changing the fade alone (4.10
+              versus 4.12). At +5.7 cm, the order reversed (4.49 versus 4.30). Both Blender sampling seeds
+              agreed on the winner at each position.
+            </p>
+            <p>
+              We looked back at all 13 positions. Skipping glow won seven times, but the earlier fade had the
+              lower mean error. We then checked every way to choose three positions. In 131 of 286 sets, the
+              ranking reversed.
+            </p>
+            <div class="budget" hidden>
+              <label for="views-count">Camera positions <span id="subset-size">3 of 13</span></label>
+              <input type="range" min="1" max="13" step="1" value="3" id="views-count" />
+              <div class="budget-line" aria-hidden="true"><span></span></div>
+              <output for="views-count" id="reversals" aria-live="polite" aria-atomic="true"></output>
+            </div>
+            <p class="scope">
+              This comparison averages both seeds and asks which single change to try. Applying both changes
+              tied or beat either one alone at every measured position. These counts describe this camera
+              path.
+            </p>
+          </div>
+        </div>
         <div class="local-errors" id="regions">
           <div>
             <h3>What the average hides</h3>
@@ -588,9 +615,9 @@
             <p>
               We drew both meshes with the same simple shader at 1920 × 1294. The median time per draw fell
               from 33.3 to
-              <b>2.4 ms</b> on an Apple A18 Pro and from 5.1 to 0.6 ms on an M4 Max. This isolates geometry
-              cost. Real engines already cull objects, and a complete frame includes shading, reflections and
-              effects.
+              <b>2.4 ms</b> on an Apple A18 Pro and from 5.1 to 0.6 ms on an M4 Max. These timings include the
+              cost of drawing pixels with that shader. A full frame also includes work such as lighting,
+              reflections, and post-processing.
             </p>
           </details>
           <details>
@@ -667,9 +694,9 @@
         <div class="section-heading" id="imports">
           <h2 id="imports-title">One mesh, three tools</h2>
           <p>
-            Each tool reported 9,864 triangles after importing the same lantern mesh. The counts agree.
-            Material behavior, animation, memory use, and frame time in Unity and Unreal Engine remain
-            untested.
+            Blender, Unity, and Unreal Engine each reported 9,864 triangles for the lantern. We checked only
+            the triangle count on import. The <a class="inline" href="./wind.html">Unity wind test</a> used a
+            different scene.
           </p>
         </div>
         <ul class="engine-checks">
@@ -736,8 +763,9 @@
               <li><b>The network knows one scene.</b> We have not tested it on another.</li>
               <li><b>The faster settings fit one frame.</b> Other scenes need their own search.</li>
               <li>
-                <b>Engine tests.</b> We imported one lantern into Unity and Unreal Engine. The full scene runs
-                only in WebGL.
+                <b>Engine tests.</b> We checked the lantern’s triangle count in Unity and Unreal Engine. This
+                garden walkthrough runs in WebGL. The separate Unity replay measures a camera rendering three
+                maples.
               </li>
             </ul>
           </details>

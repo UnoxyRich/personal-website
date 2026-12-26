@@ -115,7 +115,7 @@ await check('the page ends on our goal, with its text and contact in view', asyn
   await open(page)
   await page.evaluate(() => scrollTo({ top: 1e9, behavior: 'instant' }))
   await page.waitForFunction(() => document.getElementById('play').classList.contains('on'), null, { timeout: 9000 })
-  for (const name of ['contact@unoxyrich.ccwu.cc', 'Open source we use']) assert.ok(await page.getByRole('link', { name }).isVisible(), name)
+  for (const name of ['contact@unoxyrich.ccwu.cc', 'Credits and licenses']) assert.ok(await page.getByRole('link', { name }).isVisible(), name)
   const lead = await page.evaluate(() => [...document.querySelectorAll('.lead')].map((n) => n.offsetWidth))
   assert.ok(lead.every((w) => w > 400), `lead text is ${lead} wide`)
 })
@@ -193,7 +193,7 @@ await check('a phone jumps to the research heading with room for the header', as
   const heading = await page.locator('#research h2').boundingBox()
   const header = await page.locator('header').boundingBox()
   assert.ok(heading.y > header.y + header.height && heading.y < 300, JSON.stringify(heading))
-  assert.ok(await page.locator('#research .actions a[href="./platform.html#evaluation"]').isVisible())
+  assert.ok(await page.locator('#research .actions a[href="./platform.html#criteria"]').isVisible())
 }, { viewport: { width: 390, height: 844 }, hasTouch: true })
 
 await check('on phones the comparison stops before its caption and works from the keyboard', async page => {
@@ -292,6 +292,11 @@ for (const width of [1440, 390, 320]) {
     const lead = await page.locator('.hero .lead').innerText()
     for (const engine of ['Blender', 'Unity', 'Unreal Engine']) assert.ok(lead.includes(engine))
     assert.equal(await page.locator('.tool-row img').count(), 3)
+    if (width < 450) {
+      const headline = page.locator('.hero h1')
+      assert.ok(await headline.evaluate(el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) * 2 + 2))
+      assert.ok((await page.locator('.hero .lead').boundingBox()).width > .8 * width)
+    }
     const screen = page.locator('#landscape canvas')
     assert.ok((await screen.boundingBox()).width >= width - 1)
     for (const [action, view] of [['Next', 'Summit'], ['Next','River bend'], ['Next','Alpine valley'],['Previous','River bend']]) {
@@ -313,7 +318,7 @@ for (const width of [1440, 390, 320]) {
     assert.equal(await page.locator('.tracks article').count(),3)
     await page.getByRole('link',{name:'Planned integrations'}).click()
     assert.match(page.url(),/#integrations$/)
-    await page.getByRole('link',{name:'Our first test'}).click()
+    await page.getByRole('link',{name:'See the evidence'}).click()
     assert.match(page.url(),/#evaluation$/)
     assert.ok(await page.getByRole('heading', {name:'How we’ll evaluate the search'}).isVisible())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -660,6 +665,97 @@ await check('rapid model changes release the outgoing image and respect reduced 
   await page.emulateMedia({reducedMotion:'reduce'})
   assert.equal(await test(),0)
   assert.deepEqual(problems,[])
+})
+
+for (const width of [1440, 320]) {
+  const options = {viewport:{width, height:850},reducedMotion:'reduce'}
+  await check('Unity controls show aligned capture pixels at '+width, async (page,problems) => {
+    await page.goto(url+'wind.html')
+    const scope=page.locator('#inspector')
+    const result=scope.locator('output')
+    const camera=page.locator('#camera')
+    const distance=scope.locator('.distance')
+    await camera.waitFor()
+    const showAt = async (m,word) => {
+      await page.waitForFunction(([d,v])=>document.querySelector('#inspector .distance').textContent===d && document.querySelector('#inspector output').textContent.includes(v),[m,word],{timeout:5000})
+    }
+    await showAt('28.4 m','5.90%')
+    assert.equal(await scope.locator('.bars i').count(),67)
+    assert.equal(await scope.locator('.bars .fail').count(),49)
+    const over=await scope.locator('canvas').evaluate(c=>{
+      const a=c.getContext('2d').getImageData(0,0,960,540).data
+      let n=0
+      for(let i=0;i<a.length;i+=4) if (a[i]===102 && a[i+1]===238 && a[i+2]===255) n++
+      return n
+    })
+    assert.equal(over,30568)
+    for(const word of ['Original','Edited','Differences']){
+      await scope.getByText(word,{exact:true}).click()
+      const value=await scope.locator('canvas').getAttribute('aria-label')
+      assert.ok(value.includes(word))
+    }
+    await camera.press('Home')
+    await showAt('14.0 m','Exact match')
+    await camera.press('End')
+    await showAt('36.0 m','Exact match')
+    await scope.getByText('Short fade',{exact:true}).click()
+    assert.equal(await scope.locator('.fail').count(),33)
+    await scope.locator('[data-jump=worst]').click()
+    await showAt('25.3 m','Fails')
+    assert.equal(await page.locator('#strip').getAttribute('href'),'./data/wind/sweep/005.png')
+    await scope.getByText('Reuse vertices',{exact:true}).click()
+    assert.equal(await scope.locator('.fail').count(),0)
+    assert.match(await result.innerText(),/Exact match/)
+    await camera.evaluate(s=>{
+      for(const i of [6,65,20,63,36,35]) {s.value=i;s.dispatchEvent(new Event('input'))}
+    })
+    await showAt('28.4 m','Exact match')
+    assert.equal(await distance.innerText(),'28.4 m')
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert.deepEqual(problems,[])
+  },options)
+  await check('subsets and credits stay readable at '+width,async (page,problems)=>{
+    await page.goto(url+'method.html#sampling')
+    const slider=page.locator('#views-count')
+    await slider.waitFor()
+    assert.match(await page.locator('#reversals').innerText(),/131 of 286/)
+    await slider.press('Home')
+    assert.match(await page.locator('#reversals').innerText(),/7 of 13/)
+    await slider.press('End')
+    assert.match(await page.locator('#reversals').innerText(),/All 13/)
+    await page.getByRole('link',{name:'Credits and licenses'}).click()
+    const notices=page.locator('details[data-notice]')
+    assert.equal(await notices.count(),11)
+    await page.waitForFunction(()=>[...document.querySelectorAll('details[data-notice] pre')].every(p=>p.textContent.length>400))
+    for (const detail of await notices.all()){
+      await detail.locator('summary').click()
+      assert.ok(await detail.locator('pre').isVisible())
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert.deepEqual(problems,[])
+  },options)
+}
+
+await check('Unity evidence remains accessible without scripts',async(page,problems)=>{
+  await page.goto(url+'wind.html')
+  assert.ok(await page.locator('#inspector img').isVisible())
+  assert.ok(await page.locator('#camera').isHidden())
+  assert.ok(await page.locator('#decision table').isVisible())
+  assert.ok(await page.locator('#strip').isVisible())
+  assert.deepEqual(problems,[])
+},{javaScriptEnabled:false,viewport:{width:320,height:710}})
+
+await check('a missing image never relabels the displayed capture',async page=>{
+  await page.route('**/wind/sweep/000.png',route=>route.abort())
+  await page.goto(url+'wind.html')
+  await page.locator('#camera').waitFor()
+  await page.locator('#camera').press('Home')
+  await page.locator('.fallback-note:not(:empty)').waitFor()
+  assert.equal(await page.locator('#camera').inputValue(),'35')
+  assert.equal(await page.locator('#inspector .distance').innerText(),'28.4 m')
+  await page.locator('#camera').press('End')
+  await page.locator('.fallback-note:empty').waitFor({state:'attached'})
+  assert.equal(await page.locator('#inspector .distance').innerText(),'36.0 m')
 })
 
 await browser.close()

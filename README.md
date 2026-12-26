@@ -1,8 +1,11 @@
 # UnoxyRich
 
-UnoxyRich is building an open-source AI platform for more efficient 3D creation, simulation, offline rendering and real-time graphics. The plan spans Blender add-ons, Unity packages, Unreal Engine plugins and source-level changes where possible. We want artists and players to do more on the hardware they own. The platform is in early development. Reach us at contact@unoxyrich.ccwu.cc.
+Our goal is to help everyone render 3D scenes faster and play games smoothly on the hardware they own. We are building free, open-source tools for Blender, Unity and Unreal Engine. The platform is in early development. Reach us at contact@unoxyrich.ccwu.cc.
 
-The homepage (`index.html`) introduces the research question. Can a model find the first verified improvement faster than scripted search with the same GPU budget? The [platform](platform.html) describes the proposed integrations and evaluation. The [rendering tests](method.html) report measurements on our garden scene. The [live demo](garden.html) runs that scene in WebGL 2.
+- The [overview](index.html) introduces the mission. The [platform](platform.html) describes proposed integrations and a test of how well an agent can direct a limited render budget.
+- The [Unity study](wind.html) compares three edits on two camera paths. [Replay instructions](tools/wind/README.md) explain the timing scope, image limits and negative results. To recompute all results from local captures, run `node tools/wind/score.mjs public/data/wind --check` after installing dependencies.
+- The [rendering tests](method.html) compare Blender with the [WebGL garden](garden.html). The camera budget control enumerates all 8,191 nonempty subsets of the 13 measured positions. It compares the mean error of two individual shader edits, averaging both reference seeds.
+- [Credits and licenses](credits.html) describe the artists, source assets, rendering tools, libraries and their roles in the site. The [text version](public/third-party.txt) contains the notices used on that page.
 
 ## Run it
 
@@ -54,4 +57,4 @@ Each file starts with the command that runs it. The Blender steps open the scene
 
 The page **Rendering tests** (`method.html`) explains what we tested, how we used AI and where the prototype fails. `public/data/results.json` holds the original scene and mesh measurements. `sweep-baseline.json` and `sweep.json` cover the original and revised renderer at nine camera positions. `validation.json` contains eight additional positions and all six runs of timing batches. `validation-busy.json` records a separate run with competing work on the GPU. `motion.json` follows an independent camera path for 48 frames. `spacing.json` compares the same frames at three different intervals. `boundary.json` records a subsequent study of the fade and glow changes at 13 positions, with two Cycles seeds and matched image crops. See [the reproduction steps](tools/bench/README.md) for details. Run `npm test` to check the calculations and the numbers shown on the site.
 
-The lighter lantern was imported into Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1 and read back out. All three keep its 9,864 triangles. The full scene does not run inside a game engine yet.
+The lighter lantern was imported into Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1 and read back out. Each reported 9,864 triangles. This check covers only the imported triangle count. The Unity timing replay uses a separate asset.
