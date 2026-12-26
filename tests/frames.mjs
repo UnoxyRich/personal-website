@@ -4,6 +4,7 @@ import { preview } from 'vite'
 import { chromium } from 'playwright-core'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { caption } from '../src/scene/arc.ts'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 4192, open: false } })
 const root = 'http://127.0.0.1:' + server.httpServer.address().port + '/'
@@ -30,7 +31,7 @@ try {
     const toggle = page.locator('#budget')
     if ((await toggle.getAttribute('aria-pressed')) !== String(low)) await toggle.click()
     await page.locator('#index-close').click()
-    const report = await page.evaluate(async () => {
+    const report = await page.evaluate(async (caption) => {
       const frame = () => new Promise(requestAnimationFrame)
       const stage = document.querySelector('#stage canvas')
       const low = document.querySelector('#power').getAttribute('aria-pressed') === 'true'
@@ -39,6 +40,16 @@ try {
       const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'undisclosed'
       const data = []
       let samples = []
+      // A timely animation callback alone does not prove the geometry
+      // was ready. Count the moving solid batch, which uses one indexed
+      // triangle per instance. Exclude zero-instance preloads and leaves.
+      const draw = gl.drawElementsInstanced.bind(gl)
+      let surfaces = 0,
+        expected = 0
+      gl.drawElementsInstanced = (mode, count, type, offset, instances) => {
+        if (mode === gl.TRIANGLES && count === 3 && instances > 0) surfaces++
+        draw(mode, count, type, offset, instances)
+      }
       function record(segment) {
         const sorted = samples.slice().sort((a, b) => a - b)
         const ms = samples.reduce((a, b) => a + b, 0)
@@ -49,6 +60,8 @@ try {
           width: stage.width,
           height: stage.height,
           frames: samples.length,
+          surfaceDraws: surfaces,
+          expectedDraws: expected,
           fps: round((1000 * samples.length) / ms),
           medianMs: percentile(0.5),
           p95Ms: percentile(0.95),
@@ -56,6 +69,7 @@ try {
           over33ms: sorted.filter((n) => n > 33).length,
         })
         samples = []
+        surfaces = expected = 0
       }
       let t = await frame()
       async function sample() {
@@ -71,6 +85,7 @@ try {
         for (let j = 0; j < 60; j++) await sample()
         record(String(i))
         for (let j = 1; j <= 90; j++) {
+          if (Math.min(j, 90 - j) / 90 > caption) expected++
           scrollTo({ top: Math.round((i + j / 90) * range), behavior: 'instant' })
           await sample()
         }
@@ -78,7 +93,7 @@ try {
         record(i + ' → ' + ((i + 1) % turns))
       }
       return { low, renderer, data }
-    })
+    }, caption)
     assert.equal(report.low, low)
     assert.deepEqual(errors, [])
     if (low) assert.ok(report.data.every((r) => r.width * r.height <= 921600))
