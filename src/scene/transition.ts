@@ -129,10 +129,10 @@ export class Crossing {
         .then(({ pairMeshes }) => this.finish({ order, data: pairMeshes(pair) }))
         .catch(() => this.finish({ order }))
   }
-  keep(center: number, aspect: number, travelling: boolean) {
-    // Never replace the active topology in the middle of a gesture.
-    // A resized window gets new matches at the next resting camera.
-    const changed = !travelling && Math.abs(this.aspect - aspect) > 0.055
+  keep(center: number, aspect: number) {
+    // The playhead can rest anywhere. Refit even mid-turn on rotation,
+    // ignoring subpixel aspect changes from the adaptive render scale.
+    const changed = Math.abs(this.aspect - aspect) > 0.055
     if (changed) this.aspect = aspect
     for (const [index, job] of this.jobs) {
       if (changed || index < center - 1 || index > center) {

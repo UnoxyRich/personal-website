@@ -121,21 +121,14 @@ export class Flight {
   buffered(index: number) {
     return index === 0 || index === loopEnd || this.views.has(index)
   }
-  ready(from: number, to: number) {
-    if (!this.buffered(to)) return false
-    if (from === to || Math.abs(from - to) > 1.001) return true
-    return !!this.crossing.mesh(Math.floor(Math.min(from, to)))
-  }
   retry() {
     // A new navigation gesture is an explicit retry. Never spin up
     // requests every frame when the next asset is unavailable.
     this.crossing.retry()
     this.failed.clear()
-    this.loadingSince = 0
-    this.message('')
   }
   // Hold on the last live scene on slow networks. Never show an empty canvas.
-  prepare(p: number, low: boolean, hold?: number) {
+  prepare(p: number, low: boolean, aspect: number) {
     this.low = low
     const index = Math.min(lastStop, Math.round(p))
     if (index !== this.center) this.manage(index)
@@ -143,20 +136,39 @@ export class Flight {
     for (const [i, item] of this.views) this.resolution(item, i)
     const a = Math.floor(p),
       b = Math.ceil(p)
-    const missing = [a, b].find((i) => !this.buffered(i))
-    const waiting = missing ?? hold
-    if (waiting !== undefined) {
-      void this.load(waiting)
+    const garden = (i: number): Garden => {
+      if (!i || i === loopEnd) return this.first
+      const view = this.views.get(i)!.view
+      return { id: routeId(i), solids: view.shapes, leaves: view.plants }
+    }
+    const neutral = (i: number) =>
+      neutralCamera(
+        this.gate,
+        aspect,
+        i && i !== loopEnd ? { id: routeId(i), frame: this.views.get(i)!.view.frame } : undefined,
+      )
+    const crossing = this.crossing
+    crossing.keep(this.center, aspect)
+    for (const i of [a, this.center - 1, this.center]) {
+      if (i < 0 || i > lastStop || crossing.has(i) || !this.buffered(i) || !this.buffered(i + 1)) continue
+      crossing.plan(i, garden(i), garden(i + 1), neutral(i), neutral(i + 1), aspect)
+    }
+    // Only a single native camera is needed in colour. Hold the previous
+    // frame if the requested geometry isn't ready. A worker completion
+    // wakes the renderer at the latest offset, even after a reversal.
+    const tracing = traceAt(p - a) > 0
+    const live = Math.round(p)
+    const waiting = !this.buffered(live) ? live : tracing ? [a, b].find((i) => !this.buffered(i)) : undefined
+    if (waiting !== undefined || (tracing && !crossing.mesh(a))) {
+      if (waiting !== undefined) void this.load(waiting)
       if (!this.loadingSince) this.loadingSince = performance.now()
-      if (this.failed.has(waiting) || this.crossing.failed(Math.min(Math.floor(p), waiting)))
-        this.message('Unable to load scene ' + routeId(waiting) + '. Scroll again to retry.')
-      else if (this.buffered(waiting)) {
-        this.message(performance.now() - this.loadingSince > 850 ? 'Preparing geometry…' : '')
-      } else if (performance.now() - this.loadingSince > 300)
-        this.message('Loading scene ' + routeId(waiting) + '…')
-      if (!missing) return p
-      for (const i of [a, b, this.center - 1, this.center + 1]) if (this.buffered(i)) return i
-      return 0
+      const elapsed = performance.now() - this.loadingSince
+      if ((waiting !== undefined && this.failed.has(waiting)) || crossing.failed(a))
+        this.message('Unable to load scene ' + routeId(waiting ?? b) + '. Scroll again to retry.')
+      else if (waiting !== undefined && elapsed > 300) this.message('Loading scene ' + routeId(waiting) + '…')
+      else if (elapsed > 850) this.message('Preparing geometry…')
+      else this.message('')
+      return undefined
     }
     this.loadingSince = 0
     this.message('')
@@ -186,7 +198,7 @@ export class Flight {
     const print = this.print
     const shot = (index: number, render = false) => {
       if (index === 0 || index === loopEnd)
-        return opening(wire, render ? (p === 0 ? null : print.source) : false)
+        return opening(wire, render ? (p === 0 || p === loopEnd ? null : print.source) : false)
       const view = this.views.get(index)!.view
       const drift = (p - index) * 0.72
       const distance = view.place({ aspect, x: x + drift, y, time }, wire, this.low)
@@ -197,25 +209,9 @@ export class Flight {
       }
       return pose(view.camera, distance)
     }
-    const garden = (i: number): Garden => {
-      if (!i || i === loopEnd) return this.first
-      const view = this.views.get(i)!.view
-      return { id: routeId(i), solids: view.shapes, leaves: view.plants }
-    }
-    const neutral = (i: number) =>
-      neutralCamera(
-        this.gate,
-        aspect,
-        i && i !== loopEnd ? { id: routeId(i), frame: this.views.get(i)!.view.frame } : undefined,
-      )
     const crossing = this.crossing
-    crossing.keep(this.center, aspect, a !== b)
-    for (const i of [a, this.center - 1, this.center]) {
-      if (i < 0 || i > lastStop || crossing.has(i) || !this.buffered(i) || !this.buffered(i + 1)) continue
-      crossing.plan(i, garden(i), garden(i + 1), neutral(i), neutral(i + 1), aspect)
-    }
-    if (p === 0) {
-      shot(0, true)
+    if (p === 0 || p === loopEnd) {
+      shot(p, true)
       return
     }
     const scale = Math.min(1, Math.sqrt((this.low ? 921600 : 2700000) / (width * height)))

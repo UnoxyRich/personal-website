@@ -44,9 +44,16 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function atStop(page, p) {
   await page.waitForFunction(
     (position) =>
-      Math.abs((8 * scrollY) / (document.documentElement.scrollHeight - innerHeight) - position) < 0.003,
+      Math.abs((9 * scrollY) / (document.documentElement.scrollHeight - innerHeight) - position) < 0.003,
     p,
   )
+}
+
+const span = (page) => page.evaluate(() => (document.documentElement.scrollHeight - innerHeight) / 9)
+async function held(page, expected, delay = 430) {
+  await page.waitForFunction((px) => Math.abs(scrollY - px) < 1, expected)
+  await wait(delay)
+  assert.ok(Math.abs((await page.evaluate(() => scrollY)) - expected) < 1, 'Scroll moved without input')
 }
 
 async function sample(page) {
@@ -103,7 +110,7 @@ async function copy(page, i) {
 // should reproduce the entire rendered form, down to individual pixels.
 async function still(page, fraction) {
   await page.evaluate(async (p) => {
-    scrollTo(0, Math.round((p * (document.documentElement.scrollHeight - innerHeight)) / 8))
+    scrollTo(0, Math.round((p * (document.documentElement.scrollHeight - innerHeight)) / 9))
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
   }, fraction)
   const frame = await page.screenshot({ clip: { x: 242, y: 65, width: 634, height: 445 } })
@@ -224,7 +231,7 @@ async function gallery(page, chapterNumber) {
   console.log('All nine live Blender choices, controls and return position passed')
 }
 async function jump(page, p) {
-  await page.evaluate((t) => scrollTo(0, ((document.documentElement.scrollHeight - innerHeight) * t) / 8), p)
+  await page.evaluate((t) => scrollTo(0, ((document.documentElement.scrollHeight - innerHeight) * t) / 9), p)
   await chapter(page, p)
 }
 async function desktop() {
@@ -246,8 +253,9 @@ async function desktop() {
   await wait(840)
   assert.ok((await sample(page)) < 13, 'Wireframe must remove color')
   await page.mouse.wheel(0, 5)
-  await wait(275)
-  await atStop(page, 0)
+  await held(page, 5)
+  await page.mouse.wheel(0, -5)
+  await held(page, 0, 100)
   await page.locator('#display').click()
   await wait(810)
   assert.ok((await sample(page)) > 15)
@@ -255,6 +263,11 @@ async function desktop() {
     await page.mouse.wheel(0, amount)
     await wait(18)
   }
+  await held(page, 322, 800)
+  assert.ok((await sample(page)) < 1, 'Wheel stopped in the mesh')
+  await page.mouse.wheel(0, -64)
+  await held(page, 258)
+  await page.mouse.wheel(0, Math.round(await span(page)) - 258)
   await chapter(page, 1)
   assert.equal(await page.locator('body.inspecting').count(), 0)
   assert.equal(await page.locator('#field').getAttribute('data-scene'), '07')
@@ -313,6 +326,9 @@ async function desktop() {
   await gallery(page, 'study')
   console.log('Desktop reflection, automatic material cycle, labels, orbit and source passed')
   await page.mouse.wheel(0, 66)
+  await held(page, Math.round(await span(page)) + 66)
+  assert.equal(await page.locator('body.inspecting').count(), 0)
+  await page.keyboard.press('PageDown')
   await chapter(page, 2)
   const mid = { x: 378, y: 128, width: 510, height: 389 }
   const initial = await pixels(page, mid)
@@ -327,11 +343,15 @@ async function desktop() {
     await chapter(page, i)
     assert.ok((await sample(page)) > 5, 'No shader output at ' + i)
   }
-  await page.locator('#advance').click()
+  await still(page, 8.52)
   await page.waitForFunction(
     () => document.querySelector('#field').hidden && document.querySelector('#opening').style.opacity === '0',
   )
   assert.ok((await sample(page)) < 1, 'Replay must pass through the unpainted stone-to-bronze geometry')
+  await still(page, 9)
+  await copy(page, 0)
+  await atStop(page, 9)
+  await page.locator('#advance').click()
   await chapter(page, 0)
   assert.ok((await sample(page)) > 15, 'The opening film must be restored after the last scene')
   await page.keyboard.press('End')
@@ -339,7 +359,7 @@ async function desktop() {
   await page.keyboard.press('Home')
   await chapter(page, 0)
   await page.close()
-  console.log('All nine guided stops, reverse transition, Home, End and replay passed')
+  console.log('All nine scroll positions, reverse transition, Home, End and replay passed')
 }
 async function recovery() {
   const frozen = await open({ viewport: { width: 940, height: 575 }, reducedMotion: 'reduce' })
@@ -422,7 +442,7 @@ async function morphs() {
       }
     }
   })
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     await jump(page, i)
     // A cold worker may still be preparing the next topology.
     await still(page, i + 0.31)
@@ -501,7 +521,7 @@ async function morphs() {
     })
   }
   await page.close()
-  console.log('All eight turns rotate one opaque, texture-free morph with moving vertices in both directions')
+  console.log('All nine turns rotate one opaque, texture-free morph with moving vertices in both directions')
 }
 
 async function mobile() {
@@ -521,14 +541,20 @@ async function mobile() {
     await wait(22)
   }
   await finger('touchEnd')
+  await held(phone, 52)
+  await phone.keyboard.press('ArrowRight')
   await chapter(phone, 1)
+  const length = await span(phone)
   await finger('touchStart', 206, 278)
   for (let step = 0; step < 7; step++) await finger('touchMove', 206 + step, 268 - step * 18)
   await finger('touchEnd')
-  await chapter(phone, 2)
+  const shifted = Math.round(length * (1 + 118 / (390 * 0.78)))
+  await held(phone, shifted)
   await finger('touchStart', 206, 100)
   for (let step = 0; step < 7; step++) await finger('touchMove', 206 - step, 110 + step * 20)
   await finger('touchEnd')
+  await held(phone, Math.round(shifted - (length * 130) / (390 * 0.78)))
+  await phone.keyboard.press('ArrowRight')
   await chapter(phone, 1)
   await phone.locator('#index-open').tap()
   await phone.locator('#motion').tap()
@@ -556,7 +582,7 @@ async function mobile() {
 async function trackpad() {
   const page = await open({ viewport: { width: 1152, height: 720 } })
   // A site embedded with a worker restriction still needs the same
-  // geometry. Reverse a horizontal trackpad turn before it settles.
+  // geometry. Reverse a horizontal trackpad turn in the middle.
   await page.addInitScript(() => {
     window.Worker = class {
       constructor() {
@@ -568,14 +594,16 @@ async function trackpad() {
   await page.waitForSelector('body.ready')
   await page.mouse.move(535, 410)
   await page.mouse.wheel(68, 3)
-  await page.waitForFunction(
-    () => (scrollY * 8) / (document.documentElement.scrollHeight - innerHeight) > 0.32,
-  )
+  await held(page, 68)
+  await page.mouse.wheel(183, 4)
+  await held(page, 251)
   assert.ok((await sample(page)) < 1, 'Horizontal motion should enter grayscale with no worker')
   await page.mouse.wheel(-72, 5)
+  await held(page, 179)
+  await page.mouse.wheel(-179, 1)
   await chapter(page, 0)
   assert.ok((await sample(page)) > 15)
-  await page.mouse.wheel(85, 1)
+  await page.mouse.wheel(Math.round(await span(page)), 1)
   await chapter(page, 1)
   assert.ok((await sample(page)) > 10)
   await page.close()
@@ -595,19 +623,24 @@ async function delayed() {
   try {
     await page.keyboard.press('PageDown')
     await chapter(page, 1)
-    await page.keyboard.press('PageDown')
-    await wait(650)
-    await atStop(page, 1)
+    const length = await span(page)
+    await page.mouse.wheel(0, 233)
+    await held(page, Math.round(length) + 233, 650)
     assert.match(await page.locator('#travel-status').textContent(), /Loading scene 05/)
     await copy(page, 1)
-    resume()
-    await page.waitForFunction(() => {
-      const p = (8 * scrollY) / (document.documentElement.scrollHeight - innerHeight)
-      return p > 1.3 && p < 1.52
-    })
+    await page.mouse.wheel(0, -233)
+    await chapter(page, 1)
     assert.equal(await page.locator('#travel-status').textContent(), '')
+    await page.mouse.wheel(0, 260)
+    await held(page, Math.round(length) + 260)
+    resume()
+    await page.waitForFunction(() => document.querySelector('#field').style.opacity === '0')
+    assert.equal(await page.locator('#travel-status').textContent(), '')
+    await held(page, Math.round(length) + 260)
+    assert.ok((await sample(page)) < 1)
+    await page.keyboard.press('PageDown')
     await chapter(page, 2)
-    console.log('Delayed scene load held the live camera and preserved the full transition')
+    console.log('Delayed geometry only drew the latest requested scroll position')
   } finally {
     resume()
     await page.close()

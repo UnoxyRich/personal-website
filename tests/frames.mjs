@@ -64,28 +64,19 @@ try {
         t = next
       }
       const turns = Number(getComputedStyle(document.body).getPropertyValue('--length'))
-      const current = () => (turns * scrollY) / (document.documentElement.scrollHeight - innerHeight)
-      const controls = document.getElementById('advance')
-      for (let i = 0; i <= turns; i++) {
-        if (i) {
-          controls.click()
-          const start = t
-          while (Math.abs(current() - i) > 0.002 || document.getElementById('travel-status').textContent) {
-            if (t - start > 12000) throw Error('Camera did not reach stop ' + i)
-            await sample()
-          }
-          record(i - 1 + ' → ' + i)
-        }
+      const range = (document.documentElement.scrollHeight - innerHeight) / turns
+      // Sample the actual scroll path. The harness supplies equal distances
+      // once per presented frame, including the return to the opening.
+      for (let i = 0; i < turns; i++) {
         for (let j = 0; j < 60; j++) await sample()
         record(String(i))
+        for (let j = 1; j <= 90; j++) {
+          scrollTo({ top: Math.round((i + j / 90) * range), behavior: 'instant' })
+          await sample()
+        }
+        if (document.getElementById('travel-status').textContent) throw Error('Missing geometry at ' + i)
+        record(i + ' → ' + ((i + 1) % turns))
       }
-      controls.click()
-      const start = t
-      while (current() > 0.002 || document.getElementById('travel-status').textContent) {
-        if (t - start > 12000) throw Error('Camera did not complete replay')
-        await sample()
-      }
-      record(turns + ' → 0')
       return { low, renderer, data }
     })
     assert.equal(report.low, low)

@@ -1,7 +1,7 @@
 import { finishAt, mix, ramp, openingFrame } from './timeline.ts'
 import { poses, rest } from './parts.ts'
-import { chapterAt, openingOffset, lastStop, nameOf, notes, route } from './tour.ts'
-import { bound, Journey, WheelGesture } from './chapters.ts'
+import { chapterAt, openingOffset, lastStop, loopEnd, nameOf, notes, route } from './tour.ts'
+import { bound, destination, dragTo, positionAt } from './chapters.ts'
 import { loadGeometry, loadSource } from './scene/geometry.ts'
 import { setupAudit } from './audit.ts'
 import type { Theatre } from './scene/theatre.ts'
@@ -12,7 +12,7 @@ const field = $('#field')
 const noteArea = $('.field-note')
 const cue = $('#advance span')
 let activeStop = -1
-body.style.setProperty('--length', String(lastStop))
+body.style.setProperty('--length', String(loopEnd))
 const stage = $('#stage')
 const menu = $<HTMLDialogElement>('#index')
 const scenes = $<HTMLDialogElement>('#scenes')
@@ -37,7 +37,6 @@ let elapsed = 0
 let selected = -1
 const pose = { ...rest }
 let orbitTime = 0
-let target = 0
 let current = 0
 let time = 0
 let last = 0
@@ -55,23 +54,17 @@ let mouseX = 0,
 let tiltX = 0,
   tiltY = 0
 let length = 1
-const path = new Journey()
-const wheel = new WheelGesture()
-let sent = -1
+let pointer = -1
 
-const scrollRange = () => Math.max(1, (document.documentElement.scrollHeight - innerHeight) / lastStop)
-const readPosition = () => {
-  const p = bound(scrollY / length)
-  return Math.abs(p - Math.round(p)) * length < 1.05 ? Math.round(p) : p
-}
+const scrollRange = () => Math.max(1, (document.documentElement.scrollHeight - innerHeight) / loopEnd)
+const readPosition = () => positionAt(scrollY, length)
 
-function syncScroll() {
-  current = target = path.position
-  const pixel = Math.round(length * bound(target))
-  if (Math.abs(scrollY - pixel) > 0.5) {
-    sent = pixel
-    scrollTo({ top: pixel, behavior: 'instant' })
-  }
+// The page offset is the playhead. No timer, snap target, or queued step
+// can move it when a gesture ends. Read back the actual browser offset.
+function seek(p: number) {
+  scrollTo({ top: Math.round(length * bound(p)), behavior: 'instant' })
+  current = readPosition()
+  wake()
 }
 
 // The annotated lamp is an optional technical view. No scroll coordinate
@@ -88,27 +81,17 @@ function study(open: boolean) {
   Object.assign(pose, rest)
   if (showingSource) void toggleSource(false)
   updatePlayback()
-  if (open) {
-    path.sync(chapterAt(current))
-    syncScroll()
-  }
   wake()
 }
 function go(p: number) {
   study(false)
   if (menu.open) menu.close()
   engine?.flight.retry()
-  path.go(p, reduced)
-  syncScroll()
-  wake()
+  seek(p)
 }
 
 function step(direction: number) {
-  study(false)
-  engine?.flight.retry()
-  path.step(direction, reduced)
-  syncScroll()
-  wake()
+  if (pointer < 0) go(destination(readPosition(), direction))
 }
 
 function controls() {
@@ -117,17 +100,17 @@ function controls() {
     startY = 0,
     startAngle = 0,
     axis = '',
-    pointer = -1
+    start = 0
   addEventListener(
     'wheel',
     (event) => {
       if (!enabled() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
-      if (!event.cancelable) return
+      // Let the browser own vertical wheel input, including precision
+      // trackpads. Translate a horizontal swipe by its actual distance.
+      if (!event.cancelable || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
       event.preventDefault()
       const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-      const direction = wheel.push(delta * unit, performance.now())
-      if (direction) step(direction)
+      scrollBy({ top: event.deltaX * unit, behavior: 'instant' })
     },
     { passive: false },
   )
@@ -177,11 +160,11 @@ function controls() {
     startY = e.clientY
     startAngle = angleTarget
     axis = ''
-    path.press(pointer, startY)
+    start = readPosition()
     wake()
   })
   addEventListener('pointermove', (e) => {
-    if (!path.held || pointer !== e.pointerId) return
+    if (pointer !== e.pointerId) return
     const dx = startX - e.clientX,
       dy = startY - e.clientY
     if (!axis) {
@@ -194,11 +177,10 @@ function controls() {
       body.classList.add('orbiting')
     } else {
       study(false)
-      const ready = (from: number, to: number) => reduced || !!engine?.flight.ready(from, to)
-      if (axis === 'x') path.drag(pointer, startY - dx, innerWidth, ready)
-      else path.drag(pointer, e.clientY, innerHeight, ready)
+      const horizontal = axis === 'x'
+      const span = horizontal ? Math.min(length, innerWidth * 0.78) : length
+      seek(dragTo(start, horizontal ? dx : dy, span))
       body.classList.add('orbiting')
-      syncScroll()
     }
     wake()
   })
@@ -206,15 +188,12 @@ function controls() {
     if (pointer !== e.pointerId) return
     pointer = -1
     body.classList.remove('orbiting')
-    if (!path.held) return
-    path.release(e.pointerId, reduced, e.type === 'pointercancel')
-    syncScroll()
     wake()
   }
   addEventListener('pointerup', release)
   addEventListener('pointercancel', release)
   addEventListener('blur', () => {
-    if (path.held) path.sync(current)
+    pointer = -1
     body.classList.remove('orbiting')
     mouseX = mouseY = 0
   })
@@ -252,10 +231,10 @@ function resize() {
   // A phone rotation should reframe the same subject. Ignore the smaller
   // changes made by mobile browser chrome during a native scroll gesture.
   // Preserve an explicit navigation that arrived before this resize event.
-  const stillAtOldOffset = Math.abs(scrollY - Math.min(before * target, length * lastStop)) < 2
+  const stillAtOldOffset = Math.abs(scrollY - Math.min(before * current, length * loopEnd)) < 2
   if (stillAtOldOffset && Math.abs(length / before - 1) > 0.065)
-    scrollTo(0, Math.round(length * bound(target)))
-  target = readPosition()
+    scrollTo(0, Math.round(length * bound(current)))
+  current = readPosition()
   if (!scenes.open && !workflow.open)
     engine?.resize(stage.clientWidth, stage.clientHeight, queries.portrait.matches)
   if (menu.open) updatePower()
@@ -324,10 +303,9 @@ function setup() {
   body.classList.add('playing')
   updateMotion()
   length = scrollRange()
-  current = target = 0
+  current = 0
   inspecting = ['#assembly', '#topology', '#scale', '#precision'].includes(location.hash)
-  path.sync(current)
-  scrollTo(0, Math.round(length * bound(target)))
+  scrollTo(0, 0)
   controls()
   $('#study-open').addEventListener('click', () => {
     workflow.close()
@@ -422,26 +400,19 @@ function setup() {
   })
   advance.addEventListener('click', () => {
     if (inspecting) study(false)
-    else if (activeStop === lastStop) {
-      engine?.flight.retry()
-      path.replay(reduced)
-      syncScroll()
-      wake()
-    } else step(1)
+    else if (activeStop >= lastStop) go(0)
+    else go(Math.floor(current + 0.078) + 1)
   })
   display.addEventListener('click', () => lockFinish(light > 0.5 ? 0 : 1))
   addEventListener(
     'scroll',
     () => {
       if (suspended || overlay()) return
-      if (current > lastStop && Math.abs(scrollY - length * lastStop) <= 1) return
-      if (sent >= 0 && Math.abs(scrollY - sent) <= 1) {
-        sent = -1
-        return
-      }
-      sent = -1
-      target = readPosition()
-      path.sync(target)
+      const p = readPosition()
+      if (p === current) return
+      study(false)
+      engine?.flight.retry()
+      current = p
       wake()
     },
     { passive: true },
@@ -449,7 +420,7 @@ function setup() {
   addEventListener('resize', resize)
   document.addEventListener('visibilitychange', wake)
   addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || menu.open || overlay() || path.held) return
+    if (e.pointerType !== 'mouse' || menu.open || overlay() || pointer >= 0) return
     if (reduced) return
     engine?.ripple(e.clientX / innerWidth, e.clientY / innerHeight)
     mouseX = (e.clientX / innerWidth - 0.5) * 2
@@ -473,36 +444,25 @@ function render(now: number) {
   last = now
   const follow = (source: number, end: number, speed: number) =>
     reduced || Math.abs(end - source) < 0.000035 ? end : end + (source - end) * Math.exp(-delta * speed)
-  // Keep the animation clock at the source until the next mesh is ready.
-  // A delayed download must not consume any of the camera move.
-  const hold =
-    path.active &&
-    !path.held &&
-    !reduced &&
-    Number.isInteger(path.destination) &&
-    !engine.flight.ready(current, path.destination)
-      ? path.destination
-      : undefined
-  if (path.active) {
-    if (hold === undefined) path.tick(delta, reduced)
-    syncScroll()
-  } else {
-    current = follow(current, target, 13)
-    path.sync(current)
+  const p = engine.flight.prepare(current, engine.budget.low, stage.clientWidth / stage.clientHeight)
+  if (p === undefined) {
+    if (!reduced) wake()
+    return
   }
-  const p = engine.flight.prepare(current, engine.budget.low, hold)
   const frame = openingFrame(inspecting)
-  if (!inspecting) frame.copy[0] = 1 - ramp(0.007, 0.171, Math.abs(openingOffset(p)))
+  if (!inspecting) frame.copy[0] = 1 - ramp(0.078, 0.19, Math.abs(openingOffset(p)))
   const stop = chapterAt(p)
-  if (activeStop !== stop) {
-    activeStop = stop
+  if (activeStop !== Math.round(p)) {
+    activeStop = Math.round(p)
     body.classList.toggle('inspecting', inspecting)
     body.classList.toggle('touring', !inspecting && stop > 0)
-    advance.classList.toggle('return', inspecting || stop === lastStop)
+    advance.classList.toggle('return', inspecting || activeStop >= lastStop)
     cue.textContent = inspecting
       ? 'Back to the garden'
-      : stop === lastStop
-        ? 'Back to Kōyō'
+      : activeStop >= lastStop
+        ? stop === 0
+          ? 'Back to start'
+          : 'Back to Kōyō'
         : stop > 0
           ? 'Next scene'
           : 'Scroll to explore'
@@ -519,19 +479,17 @@ function render(now: number) {
     }
   }
   const shift = p - Math.round(p)
-  const cueAlpha = inspecting || reduced ? 1 : 1 - ramp(0.07, 0.31, Math.abs(shift))
-  cue.style.opacity = String(cueAlpha)
   if (!field.hidden && route[stop] === '02' && field.dataset.budget !== String(engine.budget.low)) {
     field.dataset.budget = String(engine.budget.low)
     updateTotals(stop)
   }
   if (!field.hidden) {
-    const reveal = 1 - ramp(0.005, 0.211, Math.abs(shift))
+    const reveal = 1 - ramp(0.078, 0.205, Math.abs(shift))
     noteArea.style.translate = reduced ? '' : Math.sign(-shift) * 36 * (1 - reveal) + 'px 0'
     field.style.opacity = String(reveal)
     field.inert = reveal < 0.25
   }
-  if (inspecting && !paused && !reduced && !path.held && selected < 0 && !menu.open) {
+  if (inspecting && !paused && !reduced && pointer < 0 && selected < 0 && !menu.open) {
     elapsed += delta
     orbitTime += delta
   }
@@ -577,7 +535,7 @@ function render(now: number) {
     tiltY = follow(tiltY, mouseY, 11)
   }
   if (!inspecting) angleTarget = angle = 0
-  if (!path.held && frame.inspection && Math.abs(angleTarget) > Math.PI) {
+  if (pointer < 0 && frame.inspection && Math.abs(angleTarget) > Math.PI) {
     const fullTurns = 2 * Math.PI * Math.round(angleTarget / (2 * Math.PI))
     angleTarget -= fullTurns
     angle -= fullTurns
@@ -602,12 +560,12 @@ function render(now: number) {
     return
   }
   if (!body.classList.contains('ready')) body.classList.add('ready')
-  if (!reduced || current !== target || (path.active && !path.held)) wake()
+  if (!reduced) wake()
 }
 
 function showText() {
   if (cycle) cancelAnimationFrame(cycle)
-  path.sync(current)
+  pointer = -1
   cycle = 0
   if (menu.open) menu.close()
   if (audit.open) audit.close()
@@ -654,7 +612,7 @@ async function start() {
     if (!engine) return
     body.classList.add('playing')
     body.classList.toggle('inspecting', inspecting)
-    body.classList.toggle('touring', !inspecting && activeStop > 0)
+    body.classList.toggle('touring', !inspecting && activeStop > 0 && activeStop < loopEnd)
     scrollTo(0, current * scrollRange())
     suspended = false
     resize()

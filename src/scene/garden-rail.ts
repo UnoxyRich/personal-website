@@ -45,14 +45,14 @@ const marks: Record<string, Mark> = {
 const axis = new Euler(0, 0, 0, 'YXZ')
 const aim = new Vector3()
 
-// Hold each Blender camera at its wide composition. Only the pointer and
-// ambient drift move this eye. The scroll phase lives on the shared rig.
+// Hold each Blender camera at its wide composition. Scroll and pointer
+// input are the only sources of motion. Wind stays on the materials.
 export function wideView(eye: PerspectiveCamera, id: string, bounds: number[], m: Motion) {
   const mark = marks[id]
   const [l, r, b, t] = bounds
   const w = r - l,
     h = t - b
-  const { x, y, time, aspect } = m
+  const { x, y, aspect } = m
   const wide = 0.923 * Math.min(1, (aspect * h) / w)
   const high = 0.923 * Math.min(1, w / (h * aspect))
   const portrait = ramp(1.09, 0.49, aspect)
@@ -63,15 +63,14 @@ export function wideView(eye: PerspectiveCamera, id: string, bounds: number[], m
   const cx = l + w * (u + 0.5 * wide)
   const cy = t - h * (v + 0.5 * high)
   const [a, c, d] = mark.aim
-  const pan = x + 0.088 * Math.sin(time * 0.43)
   const reach = d * 0.969
   const ax = l + w * a,
     ay = t - h * c
   aim.set(d * ax, d * ay, -d)
-  axis.set(h * (0.051 * y + 0.009 * Math.sin(time * 0.42)), w * 0.098 * pan, 0.003 * pan)
+  axis.set(h * 0.051 * y, w * 0.098 * x, 0.003 * x)
   eye.quaternion.setFromEuler(axis)
   eye.position
-    .set(w * wide * 0.017 * pan - ax, -ay - h * high * 0.011 * y, 1)
+    .set(w * wide * 0.017 * x - ax, -ay - h * high * 0.011 * y, 1)
     .multiplyScalar(reach)
     .applyQuaternion(eye.quaternion)
     .add(aim)
