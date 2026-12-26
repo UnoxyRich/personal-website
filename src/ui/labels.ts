@@ -39,11 +39,11 @@ export class Labels {
     const places: [number, number][] = [[0.2, -0.1], [0.24, -0.02], [0.27, 0.02], [0.3, 0.1], [0.24, 0.08]]
     const list: Label[] = [
       { from: 1.02, to: 1.74, title: 'The player sits here', point: fixed(SEAT.x, SEAT.y, SEAT.z), wide: [0.03, 0.16], tall: [-0.1, 0.2], side: 'right' },
-      { from: 1.06, to: 1.74, title: 'In colour: what they see', point: fixed(-0.9, 1.05, -4.4), wide: [0.16, -0.16], tall: [0.02, -0.2], side: 'right' },
-      { from: 1.1, to: 1.74, title: 'In grey: wasted work', point: fixed(-3.4, -0.7, -14.4), wide: [-0.05, 0.2], tall: null, side: 'right' },
+      { from: 1.06, to: 1.74, title: 'Visible from this seat', point: fixed(-0.9, 1.05, -4.4), wide: [0.16, -0.16], tall: [0.02, -0.2], side: 'right' },
+      { from: 1.1, to: 1.74, title: 'Hidden from this seat', point: fixed(-3.4, -0.7, -14.4), wide: [-0.05, 0.2], tall: null, side: 'right' },
       { from: 2.1, to: 2.5, title: 'Hillside, 131 metres away', detail: '1,700 trees, 10.5 million triangles', point: fixed(24, 13, -136), wide: [0.12, -0.1], tall: [-0.42, 0.14], side: 'right' },
       { from: 2.14, to: 2.6, title: 'Temple roofs', detail: '1.1 million', point: fixed(-1.4, 2.2, -19), wide: [0.2, 0.02], tall: null, side: 'right' },
-      { from: 2.66, to: 2.9, title: 'What the player needs is all that stays', point: fixed(-1.2, 1.2, -5), wide: [0.14, -0.16], tall: [-0.3, -0.24], side: 'right' },
+      { from: 2.66, to: 2.9, title: 'Kept for this view', point: fixed(-1.2, 1.2, -5), wide: [0.14, -0.16], tall: [-0.3, -0.24], side: 'right' },
       ...regions.map((_, i) => ({
         from: 3.24 + i * 0.022,
         to: 3.86,
@@ -54,8 +54,8 @@ export class Labels {
         tall: null,
         side: 'right' as const,
       })),
-      { from: 4.2, to: 4.86, title: 'Simple reduction: 449', point: (o, s) => s.trials.at(63, s.trials.plain, o), wide: [-0.03, -0.055], tall: [-0.1, -0.08], side: 'left' },
-      { from: 4.36, to: 4.86, title: 'Best try: 283', point: (o, s) => s.trials.at(s.trials.best, s.trials.loss[s.trials.best] - 14, o), wide: [0.035, 0.085], tall: [-0.02, 0.1], side: 'right' },
+      { from: 4.2, to: 4.86, title: 'Simple reduction · 449', point: (o, s) => s.trials.at(63, s.trials.plain, o), wide: [-0.03, -0.055], tall: [-0.1, -0.08], side: 'left' },
+      { from: 4.36, to: 4.86, title: 'Best try · 283', point: (o, s) => s.trials.at(s.trials.best, s.trials.loss[s.trials.best] - 14, o), wide: [0.035, 0.085], tall: [-0.02, 0.1], side: 'right' },
       { from: 4.6, to: 4.86, title: 'Later tries stay close to the best', point: (o, s) => s.trials.at(46, 272, o), wide: [0.035, 0.085], tall: null, side: 'right' },
       { from: 5.22, to: 5.66, title: 'Moonlight', detail: '22 lights', point: fixed(-2.15, 1.12, -4.9), wide: [0.12, -0.1], tall: [0.02, -0.1], side: 'right' },
       { from: 5.38, to: 5.66, title: 'Garden lamps', detail: '5 lights', point: fixed(-0.1, 0.62, -5.2), wide: [0.16, -0.14], tall: [0.02, -0.14], side: 'right' },
@@ -63,8 +63,8 @@ export class Labels {
       { from: 5.76, to: 5.9, title: 'Lantern and room', detail: '18 lights', point: fixed(0.09, 0.02, 0), wide: [0.12, 0.1], tall: [-0.1, 0.2], side: 'right' },
       { from: 6.42, to: 6.8, title: 'Drawn', spot: (s) => s.pixel(8, 8), wide: [0.09, -0.06], tall: [0.05, -0.09], side: 'right' },
       { from: 6.66, to: 6.8, title: 'Filled in by AI', when: (s) => s.learned, spot: (s) => s.pixel(9, -5), wide: [0.09, 0.07], tall: [-0.1, 0.12], side: 'right' },
-      { from: 8.3, to: 8.96, title: 'Needed right now', point: (o, s) => o.copy(s.watcher).lerp(s.watcherAim, 0.55), wide: [0.02, -0.24], tall: [-0.1, -0.24], side: 'right' },
-      { from: 8.26, to: 8.96, title: 'The player', point: (o, s) => o.copy(s.watcher), wide: [0.04, 0.16], tall: [0, 0.2], side: 'right' },
+      { from: 8.3, to: 8.96, title: 'Needed right now', point: (o, s) => o.copy(s.watcher).lerp(s.watcherAim, 0.55), wide: [0.02, -0.24], tall: null, side: 'right' },
+      { from: 8.26, to: 8.96, title: 'The player', point: (o, s) => o.copy(s.watcher), wide: [0.04, 0.16], tall: null, side: 'right' },
     ]
     const piece = (name: string) => {
       const node = document.createElement('i')

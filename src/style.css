@@ -52,8 +52,22 @@ html:not(.live) body::before {
     linear-gradient(rgb(4 7 13 / 0.35), rgb(4 7 13 / 0.86) 70%),
     url('/scene/small/room.avif') center / cover;
 }
-html:not(.live) :is(#curtain, #meter, #compare, .aside) {
+html:not(.live) :is(#stage, #labels, #curtain, #meter, #compare, .aside, .interactive) {
   display: none;
+}
+html:not(.live) .word > span,
+html:not(.live) .chapter .words > * {
+  opacity: 1;
+  translate: none;
+  transform: none;
+  transition: none;
+}
+html:not(.live) .chapter {
+  scroll-margin-top: 5.5rem;
+}
+html:not(.live) #play footer {
+  position: relative;
+  margin-top: 2rem;
 }
 html:not(.live) h1 {
   position: relative;
@@ -115,11 +129,12 @@ html:not(.live) .words {
   text-align: center;
 }
 .live #top .words {
-  top: 74.5svh;
+  top: auto;
+  bottom: max(7svh, env(safe-area-inset-bottom));
   width: min(39rem, 100vw - 2 * var(--edge));
 }
 .live #play .words {
-  top: 22svh;
+  top: 20svh;
 }
 #play footer {
   position: absolute;
@@ -320,7 +335,7 @@ html:not(.live) .words {
 }
 #compare .line {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 auto var(--caption-space, 0) 0;
   width: 44px;
   margin-left: -22px;
   pointer-events: auto;
@@ -338,11 +353,12 @@ html:not(.live) .words {
 }
 #compare .line::before {
   inset-block: 0;
+  mask-image: linear-gradient(transparent, black 15%, black 90%, transparent);
   width: 1.5px;
   opacity: 0.85;
 }
 #compare .line::after {
-  top: 50%;
+  top: min(49svh, 68%);
   width: 9px;
   height: 52px;
   margin-top: -26px;
@@ -359,7 +375,7 @@ html:not(.live) .words {
 }
 #compare p {
   position: absolute;
-  top: clamp(5.5rem, 14svh, 8.5rem);
+  top: clamp(4.8rem, 13svh, 7.6rem);
   left: 0;
   display: grid;
   font-size: 0.9375rem;
@@ -442,6 +458,14 @@ html:not(.live) .words {
     bottom: auto;
     transform: none;
     padding-top: 46svh;
+    isolation: isolate;
+  }
+  .live #labs .words::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 30svh calc(-1 * var(--edge)) -10svh;
+    background: linear-gradient(transparent, rgb(4 7 13 / 0.9) 16svh, rgb(4 7 13 / 0.95) calc(100% - 10svh), transparent);
   }
 }
 @media (max-aspect-ratio: 9/10), (max-width: 48rem) {
@@ -460,8 +484,119 @@ html:not(.live) .words {
   }
   .live #labs .words {
     margin-left: auto;
-    right: var(--edge);
+    margin-right: var(--edge);
+    right: 0;
     left: auto;
+  }
+}
+/* Protect captions from the scene without covering the centre of the picture. */
+header {
+  background: linear-gradient(rgb(4 7 13 / 0.68), transparent);
+  text-shadow: 0 1px 5px var(--night);
+}
+html:not(.live) header,
+body:has(#labs.on) header {
+  background: linear-gradient(rgb(4 7 13 / 0.98) 42%, rgb(4 7 13 / 0.8) 78%, transparent);
+}
+.live #top .words,
+.live #proof .words,
+.live #play .words {
+  text-shadow: 0 1px 5px var(--night), 0 0 18px var(--night);
+}
+.live #top .button {
+  text-shadow: none;
+}
+.live #proof .link {
+  white-space: nowrap;
+}
+.live #proof .words,
+.live #proof .words > * {
+  pointer-events: none;
+}
+.live #proof.on .words a {
+  pointer-events: auto;
+}
+.live #proof.on {
+  z-index: 3;
+}
+@media (max-width: 48rem), (max-aspect-ratio: 9/10) {
+  .live #top .words {
+    bottom: max(6svh, env(safe-area-inset-bottom));
+  }
+  .live #play .words {
+    top: 18svh;
+  }
+  #play footer {
+    gap: 0.3rem 1.2rem;
+    padding-block: 0.9rem max(1rem, env(safe-area-inset-bottom));
+    font-size: 0.875rem;
+  }
+  .actions {
+    gap: 1.05rem;
+    flex-wrap: wrap;
+  }
+  .button {
+    padding: 0.68rem 1.1rem;
+  }
+}
+@media (max-width: 23rem), (max-height: 37rem) {
+  .words .lead {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .words .status {
+    font-size: 0.9375rem;
+  }
+  .live #top .words {
+    bottom: max(3.5svh, env(safe-area-inset-bottom));
+  }
+  .actions {
+    font-size: 0.9375rem;
+  }
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  header {
+    height: 3.4rem;
+  }
+  .live #top .words {
+    width: min(46rem, 100vw - 2 * var(--edge));
+  }
+  .live #top .words .lead {
+    max-width: none;
+  }
+  .live #top .actions {
+    margin-top: 0.6rem;
+  }
+  .live #play .words {
+    top: 16svh;
+  }
+  .live #play .words > * + * {
+    margin-top: 0.55rem;
+  }
+  #compare p {
+    top: 3.4rem;
+    font-size: 0.8125rem;
+  }
+  .live .words.low {
+    bottom: 1rem;
+  }
+  .live .words.high {
+    top: 4rem;
+  }
+  .live .words:not(.centre) {
+    font-size: 0.9375rem;
+  }
+  .live #labs .words {
+    width: min(30rem, 65vw);
+    margin-left: auto;
+    margin-right: var(--edge);
+    right: 0;
+    left: auto;
+  }
+  #play footer {
+    gap: 0 1.2rem;
+    padding-block: 0.6rem;
+    font-size: 0.875rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

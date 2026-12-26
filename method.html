@@ -5,15 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#04070d" />
     <meta name="color-scheme" content="dark" />
-    <title>How we measured: UnoxyRich</title>
+    <title>UnoxyRich | Rendering tests</title>
     <meta
       name="description"
-      content="How UnoxyRich measured its rendering results: what we did, which parts were AI, what does not work yet, and the raw numbers."
+      content="Compare a WebGL garden with nine Blender Cycles renders. Inspect the camera test, geometry timings, image quality and limitations."
     />
+    <meta property="og:title" content="UnoxyRich | What changes when the camera moves?" />
+    <meta property="og:image" content="https://unoxyrich.ccwu.cc/share.jpg" />
+    <meta property="og:url" content="https://unoxyrich.ccwu.cc/method.html" />
+    <meta property="og:description" content="Nine matched views of one 3D garden, from a fixed seat to 40 cm away." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/method.css" />
   </head>
   <body>
+    <a class="skip" href="#motion">Skip to the camera test</a>
     <header>
       <a class="brand" href="./" aria-label="UnoxyRich, home">
         <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -34,56 +40,137 @@
     <main>
       <h1>How we measured</h1>
       <p>
-        The home page shows one scene, measured from one seat. Here is what we did, which parts were AI, and what does
-        not work yet. UnoxyRich is in early development.
+        We cut the triangle count in one view of our garden by 96%. Then we moved the camera and saw
+        a second window frame over the trees.
       </p>
 
+      <section id="motion" aria-labelledby="camera-heading">
+        <div class="intro">
+          <h2 id="camera-heading">A shift of just 10 cm</h2>
+          <p>
+            Even after our fix, mean RGB error rose from <b>3.20</b> at the centre to <b>4.48</b> out of 255,
+            averaging the views 10 cm left and right. Watch the leaves beside the window frame.
+          </p>
+        </div>
+        <figure id="camera" aria-labelledby="camera-heading">
+          <div class="frames">
+            <img class="reference" src="./method/camera/cycles-10.avif" width="1068" height="720"
+              alt="A Blender render of red maples, a hanging lantern and its reflection, 10 cm right of centre." />
+            <img class="browser" src="./method/camera/web-10.avif" width="1068" height="720"
+              alt="The same garden rendered in WebGL, 10 cm right of centre." />
+          </div>
+          <figcaption>Blender Cycles and WebGL at the same camera position, 10 cm right of centre.</figcaption>
+        </figure>
+        <p class="note">
+          These are still frames. The error measures pixel differences. It cannot tell us whether players will notice
+          a change or whether a moving edge will flicker.
+        </p>
+        <details>
+          <summary>Test settings and all nine measurements</summary>
+          <p>
+            We moved the camera sideways without rotating it. At each position we rendered a fresh 1068 × 720
+            Cycles reference and captured the WebGL canvas at the same size. We kept the lens, light and geometry
+            settings fixed, froze the wind and disabled the dark overlay used behind the text.
+          </p>
+          <p>
+            We measured the absolute difference across all red, green and blue channels before compressing the
+            previews. Lower error is better. A second Cycles render at the centre with another random seed differed
+            by 1.73 levels. The flat control always shows the centre Cycles frame.
+          </p>
+          <div id="measurements"></div>
+          <p class="downloads">
+            <a class="link" href="./data/sweep.json" download>Revised measurements</a>
+            <a class="link" href="./data/sweep-baseline.json" download>Original measurements</a>
+          </p>
+        </details>
+
+        <div class="experiment" id="validation">
+          <h2>Did the fix work on new views?</h2>
+          <p>
+            Our shader filled gaps between moving leaves with colours from the original view. When the camera
+            moved, it sometimes painted the window frame onto the trees. We made the correction fade out as the
+            camera moved and skipped a glow effect where Blender had already supplied it.
+          </p>
+          <dl>
+            <div>
+              <dt><b>7.5%</b> lower image error</dt>
+              <dd>
+                We tried eight new camera positions, moving sideways, vertically and forwards. Mean absolute
+                RGB error fell from 5.38 to 4.98 out of 255 against new Cycles renders. All eight views improved.
+              </dd>
+            </div>
+            <div>
+              <dt><b>9.2%</b> less time per draw</dt>
+              <dd>
+                At 1068 × 720 on an M4 Max, the median time per draw fell from 1.50 to 1.36 ms.
+                Both versions used the same geometry in Chrome with the garden held still.
+              </dd>
+            </div>
+          </dl>
+          <details>
+            <summary>Timing method and raw results</summary>
+            <p>
+              We alternated renderers for three runs of 16 batches each. Each version drew 64 frames per batch
+              after warming up, then read one pixel to wait for the GPU. We divided each batch time by 64 and
+              took the median of 48 values per version. Percentages use the unrounded times.
+            </p>
+            <p>
+              This measures JavaScript, rendering and synchronization in one WebGL scene. A game also has to
+              simulate the world, handle input and present each frame.
+            </p>
+            <p><a class="link" href="./data/validation.json" download>Download all views and timings</a></p>
+          </details>
+        </div>
+      </section>
+
       <figure>
-        <img src="./method/outside.avif" width="1600" height="900" alt="The scene from outside. The part the player sees is in colour. The room, roofs and trees they cannot see are grey." />
+        <img loading="lazy" src="./method/outside.avif" width="1600" height="900" alt="The scene from outside. The part the player sees is in colour. The room, roofs and trees they cannot see are grey." />
         <figcaption>The scene from outside. Colour marks what the player sees from the seat in the room.</figcaption>
       </figure>
 
-      <h2>What you are looking at</h2>
+      <h2 id="scene">Inside the scene</h2>
       <p>
         The scene is Kōyō 03. We made it in Blender with 15,878,640 triangles, 3,160 objects and 48 lights. On the home
         page your browser draws the geometry, the water, the reflections and the lanterns live.
       </p>
       <p>
-        The colours of the garden are not computed live. They come from the original Blender render, saved and projected
-        back onto the geometry from the player’s seat. Four more renders fill in what that picture cannot show. This is
-        why the match is so close from the seat, and why it gets worse the further you walk away.
+        We project the original Blender render from the player’s seat onto the lighter geometry. Four other renders
+        fill gaps behind objects and in the reflection. This saves lighting work, but the stored colours can land
+        on the wrong surfaces when the camera moves.
       </p>
 
-      <h2>Results</h2>
+      <h2 id="results">What the prototype can do</h2>
       <dl>
         <div>
           <dt>Visible triangles</dt>
           <dd>
             From the seat, <b>289,737 of 15,878,640</b> triangles cover at least one pixel at 1920 × 1294. That is 1.8%.
-            At 4K it is 3.4%. With 30 head positions and the reflection in the table added, it is 1,855,872, or 11.7%.
+            At 3840 × 2589 the share is 3.4%. Across 30 head positions and mirrored views at that resolution,
+            1,855,872 unique triangles appear at least once, or 11.7%.
           </dd>
         </div>
         <div>
           <dt>Fewer triangles</dt>
           <dd>
             An automatic loop ran 45,083 tests on 19,753 pieces. Each test drew a lighter version and counted the pixels
-            that changed. It kept 36,942 and threw out 8,141. From the seat we now draw <b>634,463 triangles</b>, 96%
-            fewer.
+            that changed. It kept 36,942 and threw out 8,141. At full detail our main view uses <b>634,463 triangles</b>, 96%
+            fewer than the source scene. This count excludes extra passes for effects such as reflections.
           </dd>
         </div>
         <div>
-          <dt>Drawing speed</dt>
+          <dt>Geometry timing</dt>
           <dd>
-            We drew both versions with the same simple shader at 1920 × 1294. On a laptop with an Apple A18 Pro the
-            original takes 33.3 ms and ours <b>2.4 ms</b>. On an M4 Max it is 5.1 ms and 0.6 ms. A game engine already
-            skips part of the original, so read this as the cost of doing nothing.
+            We drew both meshes with the same simple shader at 1920 × 1294. The median time per draw fell from
+            33.3 to <b>2.4 ms</b> on an Apple A18 Pro and from 5.1 to 0.6 ms on an M4 Max. This isolates geometry
+            cost. Real engines already cull objects, and a complete frame includes shading, reflections and effects.
           </dd>
         </div>
         <div>
-          <dt>Picture quality</dt>
+          <dt>Split-screen comparison</dt>
           <dd>
-            With the leaves held still, a pixel of the live version differs from the Blender render by
-            <b>2.02 of 255</b> brightness steps on average, at 2848 × 1920. That is 36.1 dB PSNR.
+            At 2848 × 1920, with wind, ripples and grain frozen, the live view differs from the displayed Blender image by
+            <b>1.33 of 255</b> RGB levels on average (36.6 dB PSNR). This check shares a source image with the
+            renderer. The camera test above uses fresh references at a different resolution.
           </dd>
         </div>
         <div>
@@ -104,22 +191,21 @@
         <div>
           <dt>Rebuilt pixels</dt>
           <dd>
-            The network has 9,148 weights. We trained it on 1,100 views of this scene around the seat, then tested it on
-            36 views from the seat itself. It scores <b>37.8 dB</b>. Simple stretching scores 36.3 dB and a sharper
-            filter 36.4 dB.
+            Our network has 9,148 weights. We trained it on 1,100 views of this scene around the seat, then tested it on
+            36 views from the seat itself. It scores <b>37.8 dB</b>. Bilinear interpolation scores 36.3 dB and bicubic interpolation 36.4 dB.
           </dd>
         </div>
       </dl>
 
       <figure>
-        <img src="./method/compare.avif" width="1824" height="600" alt="Three crops of the same leaves: the Blender render, our live version, and their difference made eight times stronger, which is mostly black with thin leaf edges." />
-        <figcaption>The Blender render, our live version, and the difference between them made eight times stronger.</figcaption>
+        <img loading="lazy" src="./method/compare.avif" width="1824" height="600" alt="Leaf detail in Blender, in WebGL and in an amplified difference image. The leaf edges account for much of the difference." />
+        <figcaption>From left to right, the displayed Blender image, the live frame and their absolute difference amplified eight times.</figcaption>
       </figure>
 
-      <h2>What AI did, and what it did not</h2>
+      <h2>How we used AI</h2>
       <div class="pair">
         <div>
-          <h3>AI</h3>
+          <h3>Learning and search</h3>
           <ul>
             <li>
               A machine learning search chose the shape of the chain links. It tuned four numbers over 64 attempts, each
@@ -130,7 +216,7 @@
           </ul>
         </div>
         <div>
-          <h3>Not AI</h3>
+          <h3>Graphics algorithms</h3>
           <ul>
             <li>The visibility test is a plain renderer that notes which triangle each pixel shows.</li>
             <li>An ordinary mesh simplifier proposes the lighter versions. The pixel test decides which ones stay.</li>
@@ -141,35 +227,33 @@
 
       <h2>What does not work yet</h2>
       <ul>
-        <li><b>One scene, one seat.</b> Far from the seat, the saved light no longer fits.</li>
+        <li><b>One scene.</b> We used nine views for development and eight more to check the fix. We still need to test other scenes.</li>
         <li><b>The hillside is a picture.</b> That only works because it is 131 metres away and nobody can walk there.</li>
         <li><b>The network knows one scene.</b> We have not tested it on another.</li>
         <li><b>The faster settings fit one frame.</b> Other scenes need their own search.</li>
-        <li><b>No game engine yet.</b> The full scene runs in a browser, not in Unreal Engine or Unity.</li>
+        <li><b>Engine tests.</b> We imported one lantern into Unity and Unreal Engine. The full scene runs only in WebGL.</li>
       </ul>
 
-      <h2>Why we do this</h2>
+      <h2>What we want to test next</h2>
       <p>
-        We are not doing this to earn money. Our goal is to make our optimization methods open source, so game studios
-        can use our code and projects, and more players can enjoy smoother games on the hardware they already own.
-      </p>
-      <h2>The hardest problem we want help with</h2>
-      <p>
-        When a player moves, the things that matter change in every frame. We need a model that can look at a scene,
-        decide what may change without anyone noticing, make the change, and check its own work against the picture.
-        Simple rules cannot do that. They test one piece at a time and know nothing about where a player looks.
+        Can an AI agent find a slow frame, change the mesh or shader responsible, then catch the damage that
+        appears after the player turns? We want to compare its edits with standard engine settings on camera paths
+        it never saw during optimization. We would time the slowest frames and review clips for flicker, sudden
+        changes in detail and broken reflections.
       </p>
       <p>
-        We bring nine finished scenes with 467,255,694 triangles, 22,333 objects and 442 lights, and tests that score
-        every attempt on speed and on picture quality. What a better model helps us find will be open source too.
+        We built nine Blender scenes with 467,255,694 triangles, 22,333 objects and 442 lights in total.
+        UnoxyRich is in early development. We plan to share the methods as open source so studios can help
+        players keep using the hardware they own.
       </p>
-      <p class="actions"><a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a></p>
+      <p class="actions"><a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a><a class="link" href="./#proof">Try the live comparison</a></p>
     </main>
 
     <footer>
-      <a href="./data/results.json" download>All numbers as JSON</a>
+      <a href="./data/results.json" download>Scene data</a>
       <a href="./data/chain-search.json" download>All 64 chain attempts</a>
       <a href="./third-party.txt">Open source we use</a>
     </footer>
+    <script type="module" src="./src/camera.ts"></script>
   </body>
 </html>

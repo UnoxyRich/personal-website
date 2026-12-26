@@ -1,4 +1,4 @@
-// Keeps every device at a steady 60 frames a second. A measurement at the start picks the
+// Targets 60 frames a second when the device allows. A measurement at the start picks the
 // quality level and the picture size. After that, late frames make the picture smaller, and
 // then the level lower. When all is calm the size carefully grows again, never above what
 // the measurement allowed. Text is not affected.

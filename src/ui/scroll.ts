@@ -31,6 +31,13 @@ export class Scroll {
   // The offset where a chapter reads best.
   offset(index: number) {
     const top = this.tops[index]
+    const words = this.sections[index].querySelector<HTMLElement>('.words')!
+    if (getComputedStyle(words).position === 'relative') {
+      // The lab proposal scrolls normally on small screens. Land where its
+      // heading can be read, even after text wraps or the phone rotates.
+      const first = words.firstElementChild!.getBoundingClientRect().top + scrollY
+      return Math.round(Math.max(top, first - Math.max(88, innerHeight * 0.18)))
+    }
     const next = this.tops[index + 1] ?? this.end
     return Math.round(top + (next - top) * chapters[index].read)
   }

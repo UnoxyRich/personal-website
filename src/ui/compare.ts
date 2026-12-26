@@ -24,6 +24,7 @@ export class Compare {
     const start = (event: PointerEvent) => {
       if (!this.active || event.button) return
       this.pointer = event.pointerId
+      ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
       this.set(event.clientX / innerWidth)
     }
     stage.addEventListener('pointerdown', start)
@@ -35,9 +36,10 @@ export class Compare {
       addEventListener(type, (event) => {
         if (event.pointerId === this.pointer) this.pointer = -1
       })
+    this.set(this.value)
     this.line.addEventListener('keydown', (event) => {
       const step = event.shiftKey ? 0.1 : 0.02
-      const to = { ArrowLeft: this.value - step, ArrowRight: this.value + step, Home: 0, End: 1 }[event.key]
+      const to = { ArrowLeft: this.value - step, ArrowDown: this.value - step, ArrowRight: this.value + step, ArrowUp: this.value + step, Home: 0, End: 1 }[event.key]
       if (to === undefined) return
       event.preventDefault()
       this.set(to)
@@ -45,7 +47,9 @@ export class Compare {
   }
   private set(value: number) {
     this.value = clamp(value, 0.02, 0.98)
-    this.line.setAttribute('aria-valuenow', String(Math.round(this.value * 100)))
+    const left = Math.round(this.value * 100)
+    this.line.setAttribute('aria-valuenow', String(left))
+    this.line.setAttribute('aria-valuetext', `${left}% Blender, ${100 - left}% live`)
   }
   // How fast this very screen is showing our version.
   tick(milliseconds: number) {
@@ -54,7 +58,7 @@ export class Compare {
     if (this.intervals.length < 45) return
     const middle = this.intervals.sort((a, b) => a - b)[this.intervals.length >> 1]
     this.intervals = []
-    this.pace.textContent = `${Math.round(1000 / middle)} frames a second here`
+    this.pace.textContent = `${Math.round(1000 / middle)} fps here`
   }
   update(split: number, seconds: number) {
     this.shown += (this.value - this.shown) * (1 - Math.exp(-seconds * (this.pointer < 0 ? 12 : 40)))
@@ -63,6 +67,8 @@ export class Compare {
     if (on !== this.active) {
       this.active = on
       this.box.hidden = !on
+      this.intervals.length = 0
+      this.pace.textContent = ''
     }
     if (!on) return
     const x = split * innerWidth

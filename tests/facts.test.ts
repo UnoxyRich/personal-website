@@ -20,6 +20,14 @@ const learn = (value: unknown): void => {
   } else if (value && typeof value === 'object') Object.values(value).forEach(learn)
 }
 learn(facts)
+const camera = JSON.parse(readFileSync('public/data/sweep.json', 'utf8'))
+learn(camera)
+learn(JSON.parse(readFileSync('public/data/sweep-baseline.json', 'utf8')))
+learn(JSON.parse(readFileSync('public/data/validation.json', 'utf8')))
+known.add(String(camera.width)).add(String(camera.height))
+for (const resolution of [facts.visible.fromSeat, facts.visible.fromSeat4K, facts.picture]) {
+  known.add(String(resolution.width)).add(String(resolution.height))
+}
 const average = (list: number[]) => list.reduce((a, b) => a + b) / list.length
 const minutes = (seconds: number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)]
 for (const seconds of [average(facts.render.original.seconds), average(facts.render.found.seconds)]) {
@@ -37,7 +45,7 @@ for (const file of ['index.html', 'method.html', 'src/ui/labels.ts'])
     const source = file.endsWith('.ts') ? [...readFileSync(file, 'utf8').matchAll(/(?:title|detail): '([^']+)'/g)].map((m) => m[1]).join(' ') : text(file)
     const quoted = source.match(/\d[\d,]*(?:\.\d+)?/g) ?? []
     assert.ok(quoted.length > 5)
-    for (const number of quoted) assert.ok(known.has(number.replace(/,$/, '')), `${file} says ${number}, which is not in results.json`)
+    for (const number of quoted) assert.ok(known.has(number.replace(/,$/, '')), `${file} says ${number}, which is missing from the measurements`)
   })
 
 test('the counter uses the measured steps', () => {

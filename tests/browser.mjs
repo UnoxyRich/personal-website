@@ -161,15 +161,112 @@ await check('without scripts the page is still readable', async (page) => {
   await page.getByRole('heading', { name: /98 of every 100/ }).waitFor()
 }, { javaScriptEnabled: false })
 
-for (const width of [1440, 390])
-  await check(`the methods page works at ${width}`, async (page, problems) => {
-    await page.goto(url + 'method.html')
-    await page.waitForLoadState('networkidle')
-    assert.deepEqual(await page.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)), [])
+await check('a failed network download after startup restores the static page', async page => {
+  await page.route('**/pixels.json', route => route.fulfill({ status: 503 }))
+  await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/pixels.json') && r.status() === 503),
+    page.goto(url),
+  ])
+  await page.waitForFunction(() => !document.documentElement.classList.contains('live'))
+  await readable(page)
+  assert.ok(await page.locator('#stage').isHidden())
+  assert.equal(await page.locator('#labs h2 .word > span').first().evaluate(el => getComputedStyle(el).transform), 'none')
+  await page.locator('header a[href="#labs"]').click()
+  await page.waitForFunction(() => document.querySelector('#labs h2').getBoundingClientRect().top < innerHeight)
+})
+
+await check('a phone jumps to the proposal heading with room for the header', async page => {
+  await open(page)
+  await page.locator('header a[href="#labs"]').click()
+  await page.waitForSelector('#labs.on')
+  await page.waitForFunction(() => document.activeElement?.id === 'labs')
+  const heading = await page.locator('#labs h2').boundingBox()
+  const header = await page.locator('header').boundingBox()
+  assert.ok(heading.y > header.y + header.height && heading.y < 300, JSON.stringify(heading))
+  assert.ok(await page.locator('#labs .actions a[href^="mailto:"]').isVisible())
+}, { viewport: { width: 390, height: 844 }, hasTouch: true })
+
+await check('on phones the comparison stops before its caption and works from the keyboard', async page => {
+  await open(page, '#proof')
+  const line = page.getByRole('slider')
+  await line.waitFor()
+  await page.waitForTimeout(800)
+  const slider = await line.boundingBox()
+  const title = await page.locator('#proof h2').boundingBox()
+  assert.ok(slider.y + slider.height < title.y, JSON.stringify([slider, title]))
+  for (const [key, value] of [['Home', 2], ['ArrowUp', 4], ['End', 98], ['ArrowDown', 96]]) {
+    await line.press(key)
+    assert.equal(await line.getAttribute('aria-valuenow'), String(value))
+    assert.equal(await line.getAttribute('aria-valuetext'), value + '% Blender, ' + (100 - value) + '% live')
+  }
+  await page.locator('#proof a[href="./method.html#motion"]').click()
+  await page.waitForURL('**/method.html#motion')
+  await page.locator('#camera.enhanced').waitFor()
+}, { viewport: { width: 360, height: 640 }, hasTouch: true })
+
+for (const width of [1440, 390, 320])
+  await check('the camera test works at ' + width, async (page, problems) => {
+    await page.goto(url + 'method.html#motion')
+    const line = page.getByRole('slider')
+    await line.waitFor()
+    await line.press('ArrowLeft')
+    assert.equal(await line.inputValue(), '49')
+    assert.equal(await line.getAttribute('aria-valuetext'), '49% Blender, 51% WebGL')
+    for (const x of [-10, 0, 40, 10]) {
+      await page.locator('.positions input[value="' + x + '"]').click()
+      await page.waitForFunction(n => {
+        const expected = document.querySelector('.positions input:checked')
+        const left = document.querySelector('#camera .reference')
+        const right = document.querySelector('#camera .web')
+        return left.src.endsWith('cycles-' + n + '.avif') && right.src.endsWith('web-' + n + '.avif')
+          && expected.getAttribute('aria-label').endsWith(document.querySelector('#camera output b').textContent)
+      }, x)
+    }
+    const toggle = page.locator('#camera button')
+    await toggle.click()
+    await page.locator('img.gap').waitFor()
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+    await toggle.click()
+    await line.waitFor()
+    assert.equal(await line.inputValue(), '49')
+    await page.locator('#motion summary').first().click()
+    assert.equal(await page.locator('table tbody tr').count(), 9)
+    await page.locator('#validation summary').click()
+    for (const img of await page.locator('img[loading=lazy]').all()) {
+      await img.scrollIntoViewIfNeeded()
+      // Firefox schedules the lazy fetch after the intersection callback.
+      await page.waitForFunction(src => Array.from(document.images).some(i => i.src === src && i.naturalWidth > 0), await img.evaluate(i => i.src))
+    }
+    await page.evaluate(() => Promise.all(Array.from(document.images, img => img.decode())))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    for (const link of await page.evaluate(() => [...document.querySelectorAll('a[href^="./"]')].map((a) => a.href.split('#')[0]))) assert.ok((await page.request.get(link)).ok(), link)
+    const links = await page.evaluate(() => [...document.querySelectorAll('a[href^="./"]')].map(a => a.href.split('#')[0]))
+    for (const link of new Set(links)) assert.ok((await page.request.get(link)).ok(), link)
     assert.deepEqual(problems, [])
   }, { viewport: { width, height: 844 } })
+
+await check('a missing camera pair retains the previously loaded view', async page => {
+  await page.route('**/web--20.avif', route => route.fulfill({ status: 404 }))
+  await page.goto(url + 'method.html')
+  await page.locator('#camera.enhanced').waitFor()
+  await page.locator('.positions input[value="-20"]').click()
+  await page.getByText(/could not load/).waitFor()
+  assert.ok(await page.locator('.positions input[value="10"]').isChecked())
+  assert.match(await page.locator('img.web').getAttribute('src'), /web-10\.avif$/)
+  await page.locator('.positions input[value="0"]').click()
+  await page.waitForFunction(() => document.querySelector('#camera output').textContent.includes('Centre'))
+})
+
+for (const failed of [true, false])
+  await check('the static camera pair survives ' + (failed ? 'missing data' : 'disabled JavaScript'), async page => {
+    if (failed) await page.route('**/data/sweep.json', route => route.fulfill({ status: 503 }))
+    await page.goto(url + 'method.html#motion')
+    if (failed) await page.getByText(/interactive data is unavailable/).waitFor()
+    const frames = page.locator('#camera img')
+    assert.equal(await frames.count(), 2)
+    const [a, b] = await Promise.all([frames.first().boundingBox(), frames.last().boundingBox()])
+    assert.ok(a.width > 100 && b.x >= a.x + a.width)
+    assert.ok(await page.locator('#validation h2').isVisible())
+  }, { javaScriptEnabled: failed, viewport: { width: 360, height: 640 } })
 
 for (const [ok, name] of results) console.log(ok ? '✔' : '✖', name)
 await browser.close()

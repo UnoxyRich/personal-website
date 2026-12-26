@@ -1,0 +1,159 @@
+// Static comparison pairs stay visible with no script or no measurement data.
+type Score = { mae: number; psnr: number }
+type Row = { xCm: number; web: Score; flat: { mae: number; psnr: number | null } }
+type Results = { rows: Row[] }
+
+const figure = document.querySelector<HTMLElement>('#camera')!
+const frame = figure.querySelector<HTMLElement>('.frames')!
+const caption = figure.querySelector('figcaption')!
+const direction = (cm: number) => cm === 0 ? 'Centre' : Math.abs(cm) + (cm < 0 ? ' cm left' : ' cm right')
+const signed = (cm: number) => cm > 0 ? '+' + cm : String(cm).replace('-', '−')
+
+function table(rows: Row[]) {
+  const grid = document.createElement('table')
+  grid.createCaption().textContent = 'Mean absolute RGB error and peak signal-to-noise ratio'
+  const heading = grid.createTHead().insertRow()
+  for (const name of ['Offset', 'WebGL error', 'Flat error', 'WebGL PSNR']) {
+    const cell = document.createElement('th')
+    cell.scope = 'col'
+    cell.textContent = name
+    heading.append(cell)
+  }
+  const body = grid.createTBody()
+  for (const { xCm, web, flat } of rows) {
+    const row = body.insertRow()
+    const label = document.createElement('th')
+    label.scope = 'row'
+    label.textContent = signed(xCm) + ' cm'
+    row.append(label)
+    for (const value of [web.mae.toFixed(2), flat.mae.toFixed(2), web.psnr.toFixed(1) + ' dB']) {
+      row.insertCell().textContent = value
+    }
+  }
+  document.getElementById('measurements')!.append(grid)
+}
+
+function enhance({ rows }: Results) {
+  let selected = rows.find(row => row.xCm === 10)!
+  if (!selected) return
+  table(rows)
+  const controls = document.createElement('div')
+  controls.className = 'controls'
+  controls.innerHTML = `
+    <output aria-live="polite"></output>
+    <fieldset>
+      <legend>Camera offset in cm</legend>
+      <div class="positions"></div>
+    </fieldset>
+    <button type="button" aria-pressed="false">Show pixel differences</button>
+    <p class="hint" role="status">Select a bar to move the camera. Drag the divider to compare.</p>`
+  const chart = controls.querySelector<HTMLElement>('.positions')!
+  const button = controls.querySelector('button')!
+  const value = controls.querySelector('output')!
+  const hint = controls.querySelector('.hint')!
+  const tags = ['Blender', 'WebGL'].map((label, i) => {
+    const tag = document.createElement('span')
+    tag.className = 'tag ' + (i ? 'right' : 'left')
+    tag.setAttribute('aria-hidden', 'true')
+    tag.textContent = label
+    return tag
+  })
+  const max = Math.ceil(Math.max(...rows.map(row => row.web.mae)))
+  const line = document.createElement('input')
+  line.type = 'range'
+  line.min = '0'
+  line.max = '100'
+  line.value = '50'
+  line.setAttribute('aria-label', 'Share of the picture showing Blender')
+  function split() {
+    frame.style.setProperty('--split', line.value + '%')
+    frame.classList.toggle('edge-left', Number(line.value) < 34)
+    frame.classList.toggle('edge-right', Number(line.value) > 66)
+    line.setAttribute('aria-valuetext', line.value + '% Blender, ' + (100 - Number(line.value)) + '% WebGL')
+  }
+  line.addEventListener('input', split)
+  split()
+
+  let version = 0
+  function image(kind: 'web' | 'cycles' | 'gap', cm: number) {
+    const img = new Image(1068, 720)
+    img.className = kind === 'cycles' ? 'reference' : kind
+    const alt = { web: 'WebGL garden', cycles: 'Blender garden', gap: 'Absolute RGB differences amplified four times' }
+    img.alt = alt[kind] + ', ' + direction(cm).toLowerCase()
+    img.src = './method/camera/' + kind + '-' + cm + '.avif'
+    return img
+  }
+  let difference = false
+  async function show() {
+    const request = ++version
+    const { xCm, web } = selected
+    const views = difference ? [image('gap', xCm)] : [image('cycles', xCm), image('web', xCm)]
+    frame.setAttribute('aria-busy', 'true')
+    try {
+      await Promise.all(views.map(img => img.decode()))
+      if (request !== version) return
+      // Only swap a complete, matching pair. Rapid key presses may finish out of order.
+      figure.classList.add('enhanced')
+      frame.replaceChildren(...views)
+      frame.classList.toggle('difference', difference)
+      if (!difference) frame.append(...tags, line)
+      button.textContent = difference ? 'Compare renders' : 'Show pixel differences'
+      button.setAttribute('aria-pressed', String(difference))
+      const metric = document.createElement('b')
+      metric.textContent = web.mae.toFixed(2)
+      value.replaceChildren(direction(xCm), metric, 'Mean RGB error out of 255')
+      caption.textContent = difference
+        ? 'Brighter colours show larger differences. We multiplied the absolute channel errors by four.'
+        : 'Blender Cycles on the left and WebGL on the right. Both images use the same camera position.'
+      hint.textContent = difference
+        ? 'Select a bar to inspect the error at another position.'
+        : 'Select a bar to move the camera. Drag the divider to compare.'
+    } catch {
+      if (request !== version) return
+      // Retain the last complete pair and restore its controls.
+      difference = frame.classList.contains('difference')
+      selected = displayed
+      const prior = chart.querySelector<HTMLInputElement>('input[value="' + displayed.xCm + '"]')!
+      prior.checked = true
+      hint.textContent = 'That preview could not load. Try again or download the camera data.'
+      return
+    } finally {
+      if (request === version) frame.removeAttribute('aria-busy')
+    }
+    displayed = selected
+  }
+  let displayed = selected
+  for (const row of rows) {
+    const label = document.createElement('label')
+    const input = document.createElement('input')
+    input.type = 'radio'
+    input.name = 'offset'
+    input.value = String(row.xCm)
+    input.checked = selected === row
+    const name = direction(row.xCm) + ', mean error ' + row.web.mae.toFixed(2)
+    input.setAttribute('aria-label', name)
+    label.title = name
+    label.style.setProperty('--size', (row.web.mae / max * 100) + '%')
+    const bar = document.createElement('span')
+    bar.setAttribute('aria-hidden', 'true')
+    label.append(input, bar, signed(row.xCm))
+    input.addEventListener('change', () => {
+      selected = row
+      void show()
+    })
+    chart.append(label)
+  }
+  button.addEventListener('click', () => {
+    difference = !difference
+    void show()
+  })
+  frame.after(controls)
+  void show()
+}
+
+fetch('./data/sweep.json')
+  .then(response => response.ok ? response.json() : Promise.reject(response.status))
+  .then(enhance)
+  .catch(() => {
+    caption.textContent = 'The interactive data is unavailable. The two stills show the camera 10 cm right of centre.'
+  })

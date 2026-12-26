@@ -8,24 +8,20 @@
     <title>UnoxyRich: AI optimization for 3D games</title>
     <meta
       name="description"
-      content="UnoxyRich uses AI to make 3D games run smoother with no loss in quality. Our goal is to make the methods open source for every game studio. In early development."
+      content="Explore our AI-assisted rendering experiments in a Blender garden. Compare the original with a live 3D scene, then see where the match breaks as you move."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
     <meta property="og:title" content="UnoxyRich: AI optimization for 3D games" />
     <meta
       property="og:description"
-      content="98 of every 100 triangles in this scene never reach the screen. See how we remove them without changing the picture."
+      content="We cut the geometry in one view by 96%. Move the camera to see why a whole game is harder."
     />
     <meta property="og:url" content="https://unoxyrich.ccwu.cc/" />
     <meta property="og:image" content="https://unoxyrich.ccwu.cc/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
-    <script>
-      // Without 3D the page is a plain, readable document over a still picture.
-      if (window.WebGL2RenderingContext && window.DecompressionStream) document.documentElement.classList.add('live')
-    </script>
   </head>
   <body>
     <a class="skip" href="#labs">Skip to what we need from AI labs</a>
@@ -54,8 +50,7 @@
         <h1>UnoxyRich</h1>
         <div class="words centre">
           <p class="lead">
-            We use AI to make 3D games run smoother with no loss in quality. Our goal is open source, for every game
-            studio.
+            We’re developing open-source AI tools for smoother 3D games on the hardware players already own.
           </p>
           <p class="actions">
             <a class="button" href="#waste">See how it works</a>
@@ -66,32 +61,32 @@
 
       <section id="waste" class="chapter" tabindex="-1">
         <div class="words low">
-          <h2>98 of every 100 triangles never reach the screen</h2>
+          <h2>98 of every 100 triangles are out of sight</h2>
           <p>
-            Games are built from triangles, and this scene has 15.9 million. On a 1080p screen only the coloured parts are
-            visible from the player’s seat. Drawing the grey parts, 60 times a second, is wasted work.
+            From this seat, just 1.8% of the garden’s 15.9 million triangles cover a pixel at 1920 × 1294.
+            A small shift of the camera reveals more.
           </p>
         </div>
       </section>
 
       <section id="hidden" class="chapter" tabindex="-1">
         <div class="words low">
-          <h2>First, remove what nobody can see</h2>
+          <h2>One picture for a distant hillside</h2>
           <p>
-            We test every object from the player’s seat. That hillside holds two thirds of all the triangles, yet the
-            player only sees a soft outline between the leaves. One picture replaces it.
+            The hillside holds two thirds of the triangles. From 131 metres away, the player sees only a soft outline
+            through the leaves. We replace its trees with a single image.
           </p>
         </div>
       </section>
 
       <section id="shape" class="chapter" tabindex="-1">
         <div class="words middle">
-          <h2>Then rebuild the rest with less</h2>
+          <h2>Keep the shape of the lantern</h2>
           <p>
-            This lantern arrived with 40,928 triangles. Now it has 9,864. We compared both outlines from 72 angles, and
-            on average they match 99.58%.
+            We cut this lantern from 40,928 triangles to 9,864. Its silhouette still overlaps the original by 99.58%
+            on average across 72 angles.
           </p>
-          <p>Blender, Unity and Unreal Engine all open the lighter one with exactly these triangles.</p>
+          <p>Blender, Unity and Unreal Engine all preserved the new mesh on import.</p>
           <p class="aside">Drag the lantern to turn it.</p>
         </div>
       </section>
@@ -100,58 +95,56 @@
         <div class="words high">
           <h2>AI proposes, the renderer decides</h2>
           <p>
-            Here are 64 shapes a machine learning search tried for one link of that chain. We draw each one, score it by
-            its wrong pixels and hand the score back, so the next try can be better. Lower is better.
+            We tested 64 shapes for a single chain link. A model used the pixel errors from 144 views to choose what
+            to try next. The lower the score, the closer the match.
           </p>
         </div>
       </section>
 
       <section id="light" class="chapter" tabindex="-1">
         <div class="words low">
-          <h2>Work out the light once, then reuse it</h2>
+          <h2>Trace the light once</h2>
           <p>
-            48 lamps light this garden. Blender took 5 minutes 11 seconds to trace their light for one frame. Better
-            settings cut that to 3 minutes 24. Then we save the result, so the game only has to look it up.
+            Blender took 5 minutes 11 seconds to render one frame with 48 lights. Tuning the settings cut that to
+            3 minutes 24 seconds. The browser reuses saved lighting as you move.
           </p>
         </div>
       </section>
 
       <section id="pixels" class="chapter" tabindex="-1">
         <div class="words low">
-          <h2>Draw one pixel in four, let AI fill in the rest</h2>
+          <h2>Draw one pixel in four</h2>
           <p>
-            A small neural network, trained on this scene, rebuilds the missing pixels on your own graphics card while
-            you watch.
+            A neural network trained on this garden fills in the other pixels on your graphics card. Watch the edges
+            of the maple leaf as the missing pixels return.
           </p>
         </div>
       </section>
 
       <section id="proof" class="chapter" tabindex="-1">
         <div class="words low">
-          <h2>Same picture, 96% fewer triangles</h2>
+          <h2>96% fewer triangles from this seat</h2>
           <p>
-            Drag the line. On the left is the original Blender render. On the right, your browser draws our version
-            live, using the light we saved from it.
+            <span class="interactive">Drag to compare.</span> The browser draws a lighter scene using the original
+            Blender render for colour and light. <a class="link" href="./method.html#motion">See the camera test</a>
           </p>
         </div>
       </section>
 
       <section id="labs" class="chapter" tabindex="-1">
         <div class="words side">
-          <h2>Better AI models would let us do this for whole games</h2>
+          <h2>What changes when the player moves?</h2>
           <p>
-            So far we have solved one scene from one seat, and simple rules still make most of the proposals. Real
-            players walk around, and every step changes what matters. We need models that can:
+            A branch hidden by the window can appear in the water. Shift the camera and the same branch may fill the
+            frame. We want to test whether an AI agent can spot that risk before it cuts geometry.
           </p>
           <ul>
-            <li><b>Judge a picture.</b> Tell a change nobody notices from one a player will.</li>
-            <li><b>Plan a whole level.</b> Share one frame budget between thousands of objects, lights and shaders.</li>
-            <li><b>Write GPU code.</b> Rewrite shaders, then test them in Unity, Unreal Engine and Blender.</li>
-            <li><b>Work for days.</b> Run thousands of experiments and remember what worked.</li>
+            <li><b>Make a change.</b> Simplify a mesh or rewrite a shader to save time on the GPU.</li>
+            <li><b>Look for damage.</b> Replay unseen camera paths and check for flicker, missing reflections and sudden jumps in detail.</li>
+            <li><b>Keep the evidence.</b> Record the edits, timings and frames that explain each failure.</li>
           </ul>
           <p>
-            We bring nine finished scenes with 467 million triangles, and tests that score every attempt. We are not doing
-            this to earn money. What we find will be open source, so one better model helps every studio.
+            Our nine Blender scenes contain 467 million triangles. We’re looking for an AI lab to run this test with us.
           </p>
           <p class="actions">
             <a class="button" href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a>
@@ -162,17 +155,17 @@
 
       <section id="play" class="chapter" tabindex="-1">
         <div class="words centre">
-          <h2>Free for every studio, smoother for every player</h2>
+          <h2>Smoother games on the same hardware</h2>
           <p class="lead">
-            We are not doing this to earn money. Our goal is to make our optimization methods open source, so any game
-            studio can use our code and projects, and more players can enjoy their games.
+            We plan to release our methods as open source so any studio can use them for free. Our goal is to help
+            more people play the games they love. We’re doing this without a profit motive.
           </p>
           <p class="status">
-            UnoxyRich is in early development. Write to us at <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
+            UnoxyRich is in early development. <a href="mailto:contact@unoxyrich.ccwu.cc">contact@unoxyrich.ccwu.cc</a>
           </p>
         </div>
         <footer>
-          <span>All <span id="sky">668</span> lanterns in this sky use fewer triangles than eight of the original one.</span>
+          <span>All <span id="sky">668</span> lanterns use fewer triangles than eight original lanterns.</span>
           <a href="./method.html">How we measured</a>
           <a href="mailto:contact@unoxyrich.ccwu.cc">Work with us</a>
           <a href="./third-party.txt">Open source we use</a>
@@ -181,9 +174,9 @@
     </main>
 
     <div id="compare" hidden>
-      <div class="line" role="slider" tabindex="0" aria-label="Compare the original render with our live version" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
-      <p class="was"><b>Original render</b><span>15,878,640 triangles</span><span>5 min 11 s for one frame</span></p>
-      <p class="now"><b>Ours, live</b><span id="ours">634,463 triangles</span><span id="pace"></span></p>
+      <div class="line" role="slider" tabindex="0" aria-label="Compare the original render with our live version" aria-valuemin="2" aria-valuemax="98" aria-valuenow="50"></div>
+      <p class="was"><b>Blender still</b><span>15,878,640 triangles</span><span>Offline lighting</span></p>
+      <p class="now"><b>Live in WebGL</b><span id="ours">634,463 triangles</span><span id="pace"></span></p>
     </div>
     <output id="meter" aria-hidden="true"><b>15,878,640</b><span>triangles to draw</span></output>
     <div id="curtain" role="status"><span>Loading the scene</span></div>

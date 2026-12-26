@@ -1,6 +1,6 @@
 # UnoxyRich
 
-UnoxyRich uses AI to optimize 3D rendering, so games run smoother with no loss in quality. We are not doing this to earn money. Our goal is to make the methods open source, so any game studio can use our code and projects. The project is in early development. Contact: contact@unoxyrich.ccwu.cc
+UnoxyRich is testing how AI can make 3D games run more smoothly on the hardware players already own. We want studios to be able to check what each optimization costs in image quality. Our goal is to release these methods as open source so any studio can use them for free. The project is in early development. Reach us at contact@unoxyrich.ccwu.cc.
 
 This repository holds the website and every tool behind its numbers. The page is one continuous shot through Kōyō 03, a scene we made in Blender, drawn live in the browser with WebGL 2.
 
@@ -24,7 +24,7 @@ npm run dev
 - `src/story.ts` turns the scroll position into one number. It decides the camera, the lights and everything else you see.
 - `src/engine/` draws the scene. The original render is projected onto the geometry from the player's seat. Four more renders fill in what it cannot show. Water, reflections, lanterns and the network run live.
 - `src/ui/follow.ts` makes scrolling smooth. A touchpad is followed closely. The steps of a mouse wheel become one glide. The page itself always scrolls natively.
-- `src/ui/pace.ts` keeps every device at 60 frames a second. It measures the graphics card at the start and picks one of three levels (`LEVELS` in `src/engine/stage.ts`) and a picture size. If frames still arrive late, it lowers the size first and the level second. If a smaller picture brings no more frames, the browser itself is the limit, for example in a phone's low power mode. Then the full size comes back.
+- `src/ui/pace.ts` targets 60 frames a second where the device permits. It measures the graphics card at the start and picks one of three levels (`LEVELS` in `src/engine/stage.ts`) and a picture size. If frames still arrive late, it lowers the size first and the level second. If a smaller picture brings no more frames, the browser itself is the limit, for example in a phone's low power mode. Then the full size comes back.
 - Without WebGL 2 or JavaScript the page is a plain, readable document. With reduced motion it shows one still picture per chapter.
 
 ## The methods
@@ -46,6 +46,6 @@ Each file starts with the command that runs it. The Blender steps open the scene
 
 ## The numbers
 
-`public/data/results.json` holds every measured value, and `npm test` fails when a page quotes a number that is not in it. The page **How we measured** (`method.html`) explains them, says which parts were AI, and lists what does not work yet.
+The page **How we measured** (`method.html`) explains what we tested, how we used AI and where the prototype fails. `public/data/results.json` holds the original scene and mesh measurements. `sweep-baseline.json` and `sweep.json` cover the original and revised renderer at nine camera positions. `validation.json` contains eight additional positions and the raw timing batches. See [the reproduction steps](tools/bench/README.md) for details. Run `npm test` to check the calculations and the numbers shown on the site.
 
 The lighter lantern was imported into Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1 and read back out. All three keep its 9,864 triangles. The full scene does not run inside a game engine yet.

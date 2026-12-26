@@ -15,9 +15,14 @@ const curtain = $('#curtain')
 // Anything that stops the 3D scene leaves the plain page behind.
 const plain = (reason: unknown) => {
   console.warn('The 3D scene could not start.', reason)
-  root.classList.remove('live')
+  root.classList.remove('live', 'at-top', 'ready')
+  Object.assign(window, { ready: false })
 }
-if (root.classList.contains('live')) await start().catch(plain)
+// Leave the document readable even if the module itself fails to download.
+if ('WebGL2RenderingContext' in window && 'DecompressionStream' in window) {
+  root.classList.add('live')
+  await start().catch(plain)
+}
 
 async function start() {
   curtain.classList.add('on')
@@ -30,6 +35,7 @@ async function start() {
   const pace = new Pace()
   const follow = new Follow()
   const stage = new Stage($('#stage'), await loadAssets((share) => (curtain.firstElementChild!.textContent = `Loading the scene, ${Math.round(share * 100)}%`)))
+  stage.canvas.addEventListener('webglcontextlost', () => plain('The graphics context was lost.'))
   const labels = new Labels($('#labels'), stage)
   const compare = new Compare($('#stage'))
   const meter = $('#meter')
@@ -52,6 +58,8 @@ async function start() {
     labels.measure()
     // The numbers on the page follow what this device really draws.
     compare.count(stage.drawn)
+    const caption = $('#proof .words').getBoundingClientRect()
+    $('#compare').style.setProperty('--caption-space', `${Math.max(0, innerHeight - caption.top + 10)}px`)
     $('#sky').textContent = String(stage.flight.shown)
     // On phones the counter stands on top of the words.
     const tall = innerWidth / innerHeight < 0.9 || innerWidth <= 768
@@ -69,6 +77,7 @@ async function start() {
   // covers the taller size, so only real changes count.
   let size = [innerWidth, innerHeight]
   addEventListener('resize', () => {
+    if (!root.classList.contains('live')) return
     const [w, h] = size
     if (touch.matches && innerWidth === w && Math.abs(innerHeight - h) < 160) return
     size = [innerWidth, innerHeight]
@@ -76,28 +85,40 @@ async function start() {
   })
 
   // Long jumps dip to dark so the camera does not race through every chapter.
+  let pendingJump = 0
   function go(index: number) {
+    clearTimeout(pendingJump)
+    if (!root.classList.contains('live')) return
     const target = index === 0 ? 0 : scroll.offset(index)
     if (calm.matches || Math.abs(index + chapters[index].read - t) > 1.7) {
       curtain.classList.add('on')
-      setTimeout(() => {
+      pendingJump = window.setTimeout(() => {
+        if (!root.classList.contains('live')) return
         scrollTo({ top: target, behavior: 'instant' })
         jump = true
         curtain.classList.remove('on')
         document.getElementById(chapters[index].id)!.focus({ preventScroll: true })
       }, 290)
-    } else scrollTo({ top: target, behavior: 'smooth' })
+    } else {
+      curtain.classList.remove('on')
+      document.getElementById(chapters[index].id)!.focus({ preventScroll: true })
+      scrollTo({ top: target, behavior: 'smooth' })
+    }
   }
   document.addEventListener('click', (event) => {
+    if (!root.classList.contains('live') || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return
     const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
     if (!link) return
     const id = link.hash.slice(1) as keyof typeof at
-    if (!(id in at)) return
+    if (!Object.hasOwn(at, id)) return
     event.preventDefault()
     history.pushState(null, '', id === 'top' ? location.pathname + location.search : link.hash)
     go(at[id])
   })
-  addEventListener('popstate', () => go(at[(location.hash.slice(1) || 'top') as keyof typeof at] ?? 0))
+  addEventListener('popstate', () => {
+    const id = location.hash.slice(1) as keyof typeof at
+    go(Object.hasOwn(at, id) ? at[id] : 0)
+  })
 
   addEventListener('wheel', (event) => follow.wheel(event), { passive: true })
   addEventListener('pointermove', (event) => {
@@ -146,6 +167,7 @@ async function start() {
   const debug = { over: {} as Record<string, unknown>, t: -1, hold: false, now: 0 }
   let last = performance.now()
   function frame(now: number) {
+    if (!root.classList.contains('live')) return
     requestAnimationFrame(frame)
     if (document.hidden || debug.hold) return
     const seconds = Math.min(0.05, (now - last) / 1000)
@@ -190,14 +212,16 @@ async function start() {
     $('nav').querySelectorAll('a').forEach((a) => {
       const i = at[a.hash.slice(1) as keyof typeof at]
       const here = i === at.waste ? t > 0.9 && t < 6.98 : i === at.proof ? t >= 6.98 && t < 8.05 : i === at.labs ? t >= 8.05 && t < 9.2 : t >= 9.2
-      if (here) a.setAttribute('aria-current', 'true')
-      else a.removeAttribute('aria-current')
+      if (here !== a.hasAttribute('aria-current')) {
+        if (here) a.setAttribute('aria-current', 'true')
+        else a.removeAttribute('aria-current')
+      }
     })
   }
   measure()
   await document.fonts.ready
   measure()
-  if (location.hash.slice(1) in at) {
+  if (Object.hasOwn(at, location.hash.slice(1))) {
     scrollTo({ top: scroll.offset(at[location.hash.slice(1) as keyof typeof at]), behavior: 'instant' })
     t = scroll.time
     follow.jump(scroll.y)
@@ -225,8 +249,9 @@ async function start() {
       quiet = follow.resting ? quiet + 1 : 0
     }
   }
-  void stage.finish(calmMoment)
+  void stage.finish(calmMoment).catch(plain)
   requestAnimationFrame(() => {
+    if (!root.classList.contains('live')) return
     root.classList.add('ready')
     curtain.classList.remove('on')
   })

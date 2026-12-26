@@ -6,10 +6,10 @@ header {
 main {
   width: min(66rem, 100%);
   margin: 0 auto;
-  padding: clamp(1.5rem, 5vh, 4rem) var(--edge) 4rem;
+  padding: clamp(1rem, 2.4vh, 2rem) var(--edge) 4rem;
 }
 h1 {
-  font-size: clamp(2.5rem, 1.4rem + 4.4vw, 4.75rem);
+  font-size: clamp(2.35rem, 1.4rem + 3.8vw, 4.2rem);
   font-stretch: 120%;
   font-weight: 540;
   letter-spacing: -0.03em;
@@ -26,7 +26,7 @@ dd {
   max-width: 64ch;
 }
 h1 + p {
-  margin-top: 1.4rem;
+  margin-top: 1.1rem;
   color: var(--paper);
   font-size: clamp(1.125rem, 1rem + 0.6vw, 1.4rem);
   line-height: 1.42;
@@ -94,5 +94,291 @@ footer {
 @media (max-width: 48rem) {
   nav a:not(:last-child) {
     display: none;
+  }
+}
+
+/* A camera position is a column of the error chart. */
+#motion {
+  margin-top: clamp(1.65rem, 3.6vw, 3rem);
+  border-block: 1px solid #303843;
+  padding-block: clamp(1.5rem, 2.2vw, 2rem) 0.5rem;
+  scroll-margin-top: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+#motion h2 {
+  margin: 0;
+}
+#motion b {
+  color: var(--paper);
+}
+.experiment {
+  border-top: 1px solid #303843;
+  margin-top: 1.55rem;
+  padding-top: clamp(1.7rem, 3.6vw, 3rem);
+  scroll-margin-top: 1.5rem;
+}
+.experiment dl {
+  gap: 1.6rem 2.8rem;
+}
+#motion dt b {
+  display: block;
+  color: var(--flame);
+  font-size: clamp(2.6rem, 4vw, 3.5rem);
+  line-height: 1.12;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
+}
+#camera {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 1.1rem 0 0;
+}
+#camera .frames {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+#camera.enhanced {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 32%);
+  column-gap: clamp(1.7rem, 4vw, 3rem);
+  align-items: center;
+}
+#camera.enhanced .frames {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1068 / 720;
+  border-radius: 6px;
+  background: #0d131e;
+}
+#camera .frames img {
+  border-radius: 0;
+}
+#camera.enhanced .frames img {
+  position: absolute;
+  inset: 0;
+}
+.frames .web {
+  clip-path: inset(0 0 0 var(--split));
+}
+.frames .tag {
+  position: absolute;
+  top: 0.65rem;
+  font-size: 0.825rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 0.22rem;
+  background: #04070dcc;
+  pointer-events: none;
+}
+.frames .left {
+  left: 0.65rem;
+}
+.frames .right {
+  right: 0.65rem;
+}
+.frames.edge-left .left, .frames.edge-right .right {
+  visibility: hidden;
+}
+.frames:focus-within {
+  outline: 2px solid var(--flame);
+  outline-offset: 4px;
+}
+.frames input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.frames:has(input) {
+  isolation: isolate;
+}
+.frames:has(input)::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 var(--split);
+  width: 2px;
+  translate: -50% 0;
+  pointer-events: none;
+  background: var(--paper);
+  box-shadow: 0 0 6px #04070d80;
+}
+.frames:has(input)::before {
+  content: '‹  ›';
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 1;
+  left: var(--split);
+  top: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  color: var(--night);
+  background: var(--paper);
+  font-size: 1.4rem;
+  font-weight: 540;
+}
+#camera figcaption {
+  grid-column: 1 / -1;
+  max-width: 72ch;
+}
+.controls {
+  display: grid;
+  gap: 1.15rem;
+}
+.controls output {
+  display: grid;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  color: var(--soft);
+}
+.controls output b {
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  font-stretch: 114%;
+  font-weight: 480;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  margin-block: 0.26rem 0.36rem;
+}
+.controls fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.controls legend, .controls .hint {
+  padding: 0;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.controls .hint {
+  margin-top: -0.45rem;
+}
+.positions {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  margin-top: 0.6rem;
+}
+.positions label {
+  position: relative;
+  display: grid;
+  grid-template-rows: 4.75rem auto;
+  gap: 0.45rem;
+  font-size: 0.79rem;
+  text-align: center;
+  color: var(--soft);
+  cursor: pointer;
+}
+.positions input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.positions span {
+  align-self: end;
+  width: 68%;
+  height: var(--size);
+  margin-inline: auto;
+  background: #718295;
+  border-radius: 2px 2px 0 0;
+}
+.positions label:hover span {
+  background: var(--soft);
+}
+.positions label:has(:checked) {
+  color: var(--flame);
+  font-weight: 650;
+}
+.positions label:has(:checked) span {
+  background: var(--flame);
+}
+.positions label:has(:focus-visible) {
+  outline: 2px solid var(--flame);
+  outline-offset: 1px;
+}
+.controls button {
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 550;
+  border: 1px solid #727982;
+  border-radius: 3rem;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.controls button:hover, .controls button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--night);
+}
+.note {
+  margin-top: 1.2rem;
+}
+details {
+  margin: 1rem 0;
+}
+summary {
+  width: fit-content;
+  padding: 0.6rem 0;
+  cursor: pointer;
+  color: var(--flame);
+}
+details p {
+  margin-top: 0.6rem;
+}
+table {
+  width: 100%;
+  max-width: 46rem;
+  border-collapse: collapse;
+  margin-block: 1.4rem;
+  font-size: clamp(0.8rem, 2.1vw, 1rem);
+}
+th, td {
+  border-bottom: 1px solid #303843;
+  padding: 0.6rem 0.18rem;
+  text-align: right;
+}
+th {
+  font-weight: 550;
+}
+th:first-child, caption {
+  text-align: left;
+}
+caption {
+  padding-bottom: 0.75rem;
+  color: var(--soft);
+}
+@media (max-width: 52rem) {
+  #camera.enhanced {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .controls {
+    gap: 0.9rem;
+  }
+  .controls output {
+    grid-template-columns: auto 1fr;
+    column-gap: 1rem;
+    align-items: center;
+  }
+  .controls output b {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  #camera figcaption {
+    margin-top: 0;
   }
 }
