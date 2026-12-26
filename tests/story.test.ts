@@ -86,3 +86,24 @@ test('readers who prefer less motion get one pose per chapter', () => {
 test('every chapter has room to scroll', () => {
   chapters.forEach((c, i) => assert.ok(c.length - (i === chapters.length - 1 ? 1 : 0) >= 0.7, c.id))
 })
+
+test('reveals, shadows, pixel reconstruction and the comparison hand off continuously', () => {
+  for (const screen of [screens.laptop, screens.phone]) {
+    const state = input(screen)
+    function channels(t: number) {
+      const v = look(t, state)
+      return [
+        v.mask, v.shell, v.cutaway, v.dark, v.glow, v.lines, v.cull, v.paint, v.open, v.settle,
+        v.real, v.wire, ...v.lights, v.evening, v.mirror, ...v.scrim, v.hush, v.rise,
+        v.quarter ? 1 - v.fullShare : 0, Math.max(0, v.split), v.beam, v.shafts, v.ask,
+        v.trials / 66, v.crown, v.dock, v.lift,
+      ]
+    }
+    let last = channels(0)
+    for (let i = 1; i <= 10000; i++) {
+      const now = channels(i / 1000)
+      now.forEach((v, j) => assert.ok(Math.abs(v - last[j]) < 0.02, `channel ${j} jumps at ${i / 1000}`))
+      last = now
+    }
+  }
+})

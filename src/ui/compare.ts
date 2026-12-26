@@ -1,4 +1,4 @@
-import { clamp } from '../engine/math.ts'
+import { clamp, ramp } from '../engine/math.ts'
 
 // A line between two pictures: the original render on its left, the live one on its
 // right. Drag it anywhere on the stage, or move it with the arrow keys.
@@ -71,6 +71,7 @@ export class Compare {
       this.pace.textContent = ''
     }
     if (!on) return
+    this.box.style.opacity = String(ramp(0, 0.85, split / this.shown))
     const x = split * innerWidth
     this.line.style.transform = `translateX(${x.toFixed(1)}px)`
     // Each caption fades before it would leave the screen.

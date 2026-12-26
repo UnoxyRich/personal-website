@@ -9,7 +9,7 @@ void main() {
   float seen = seenFromSeat(vAt);
   vec3 lit = original(fromHorizon(vAt), vAt, seen);
   vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt)));
-  float shown = uMask > 0. ? mix(1., uAsk > 0. ? seenFromPlayer(vAt) : seen, uMask) : 1.;
+  float shown = uMask > 0. ? mix(1., subjectVisibility(vAt, seen), uMask) : 1.;
 #ifdef TREE
   vec3 grey = clay(vAt, n, vec2(.18 + .75 * vHeight, .35 + .65 * vHeight), .8 + .5 * vSeed);
 #else

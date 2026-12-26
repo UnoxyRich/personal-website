@@ -65,6 +65,8 @@ export type Look = {
   lens: Lens
   near: number
   mask: number
+  shell: number
+  cutaway: number
   dark: number
   glow: number
   lines: number
@@ -102,6 +104,7 @@ export type Look = {
   lift: number
   // Draw a quarter of the pixels and let the network rebuild the frame.
   quarter: boolean
+  fullShare: number
   loupe: { x: number; y: number; zoom: number; sparse: number; fill: number }
   // Everything left of this share of the screen shows the original render.
   split: number
@@ -228,6 +231,8 @@ export class Stage {
       uGrow: { value: 1 },
       uTime: { value: 0 },
       uMask: { value: 0 },
+      uShell: { value: 0 },
+      uCutaway: { value: 0 },
       uFlip: { value: 0 },
       uWatch: { value: new Matrix4() },
       uWatcher: { value: SEAT.clone() },
@@ -338,7 +343,14 @@ export class Stage {
     const geometry = new PlaneGeometry(420, 420).rotateX(-Math.PI / 2).translate(0, -4.62, -40)
     const mesh = new Mesh(
       geometry,
-      new ShaderMaterial({ glslVersion: GLSL3, vertexShader: groundVertex, fragmentShader: glsl(groundFragment), uniforms: this.shared }),
+      new ShaderMaterial({
+        glslVersion: GLSL3,
+        vertexShader: groundVertex,
+        fragmentShader: glsl(groundFragment),
+        uniforms: this.shared,
+        transparent: true,
+        depthWrite: false,
+      }),
     )
     mesh.frustumCulled = false
     mesh.visible = false
@@ -685,6 +697,8 @@ export class Stage {
     shared.uStray.value = Math.min(1, eye.position.distanceTo(SEAT) / 0.3)
     shared.uMask.value = look.mask
     shared.uDark.value = look.dark
+    shared.uShell.value = look.shell
+    shared.uCutaway.value = look.cutaway
     shared.uGlow.value = look.glow
     shared.uLines.value = look.lines
     shared.uCull.value = look.cull
@@ -767,10 +781,15 @@ export class Stage {
     }
     this.beam.visible = look.beam > 0
     this.shafts.visible = look.shafts > 0
-    this.ground.visible = look.dark > 0.5
+    this.ground.visible = look.dark > 0
     this.lake.visible = lake
     const { width: w, height: h } = film.frame
     let picture = film.frame
+    const fullShare = look.quarter ? look.fullShare : 0
+    if (!look.quarter || fullShare > 0) {
+      aimAt(film.frame)
+      renderer.render(this.scene, eye)
+    }
     if (look.quarter) {
       film.halve()
       // Line every drawn pixel up with the first pixel of its two by two block.
@@ -795,12 +814,10 @@ export class Stage {
         this.upscaler.run(renderer, film.small.texture, w / 2, h / 2, film.rebuilt, 1, [x, y, to(cx, w) - x, to(cy, h) - y])
         picture = film.rebuilt
       } else picture = film.small
-    } else {
-      aimAt(film.frame)
-      renderer.render(this.scene, eye)
     }
     this.loupe = look.loupe
     const f = film.finish.uniforms
+    f.uFullShare.value = fullShare
     f.uLoupe.value.set((look.loupe.x * 0.5 + 0.5) * w, (look.loupe.y * 0.5 + 0.5) * h, look.loupe.zoom, 0)
     f.uSparse.value = look.loupe.sparse
     f.uFill.value = look.loupe.fill

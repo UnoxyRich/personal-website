@@ -7,15 +7,15 @@ import type { Look } from './engine/stage.ts'
 // One number runs the whole page. Its integer part is the chapter, its fraction is
 // how far the reader has scrolled through it.
 export const chapters = [
-  { id: 'top', length: 0.8, read: 0 },
+  { id: 'top', length: 1.1, read: 0 },
   { id: 'waste', length: 1.05, read: 0.42 },
   { id: 'hidden', length: 1.05, read: 0.42 },
   { id: 'shape', length: 1.25, read: 0.48 },
   { id: 'tests', length: 1, read: 0.6 },
   { id: 'light', length: 1.1, read: 0.7 },
-  { id: 'pixels', length: 1.35, read: 0.5 },
+  { id: 'pixels', length: 1.55, read: 0.5 },
   { id: 'proof', length: 0.9, read: 0.45 },
-  { id: 'research', length: 1.4, read: 0.45 },
+  { id: 'research', length: 1.62, read: 0.45 },
   { id: 'play', length: 1.85, read: 0.8 },
 ] as const
 // Where each chapter says the most in one still picture, for readers who prefer less motion.
@@ -106,7 +106,7 @@ const ACROSS = 17
 
 // First the lens zooms until the leaf is 17 pixels wide. Then the pixels themselves grow.
 function dive(t: number, focal: number, shift: [number, number], { width, height, ratio }: Input) {
-  const depth = span(6.08, 6.36, 6.78, 6.99, t)
+  const depth = span(6.06, 6.4, 6.76, 7, t)
   const aspect = width / height,
     phone = aspect < 0.9
   const plate = (width * ratio * focal) / aspect / (2 * PLATE.focal)
@@ -137,7 +137,7 @@ export function look(t: number, input: Input): Look {
   // Pointer movement walks the camera around whatever it is looking at.
   if (!still) {
     const near = span(3, 3.3, 4.9, 5.15, t)
-    const freedom = mix(mix(0.012, 0.075, away), 0.3, near) * (1 - span(6.02, 6.1, 6.96, 7.04, t)) * (t > 7 && t < 8 ? input.loose : 1) * mix(1, 0.22, ramp(9, 9.4, t))
+    const freedom = mix(mix(0.012, 0.075, away), 0.3, near) * (1 - span(6.02, 6.1, 6.96, 7.04, t)) * mix(1, input.loose, span(6.96, 7.02, 7.96, 8.05, t)) * mix(1, 0.22, ramp(9, 9.4, t))
     const dx = eye.x - aim.x,
       dz = eye.z - aim.z
     const r = Math.hypot(dx, dz),
@@ -150,11 +150,17 @@ export function look(t: number, input: Input): Look {
   let shift: [number, number] = [mix(plate.shift[0], p[7], away), mix(plate.shift[1], p[8], away)]
   let zoomed = focal,
     loupe = { x: 0, y: 0, zoom: 1, sparse: 0, fill: 0 }
-  if (t > 6.08 && t < 7) ({ focal: zoomed, shift, loupe } = dive(t, focal, shift, input))
+  if (t > 6.06 && t < 7) ({ focal: zoomed, shift, loupe } = dive(t, focal, shift, input))
   const outside = span(0.3, 0.75, 4.92, 5.12, t) + span(8, 8.35, 9.02, 9.42, t)
   // Everything goes dark, then the scene's own lights return one group at a time.
   const lights = [ramp(5.18, 5.3, t), ramp(5.34, 5.46, t), ramp(5.5, 5.6, t), ramp(5.7, 5.86, t)].map((v) => Math.max(v, 1 - ramp(4.9, 5.04, t))) as Look['lights']
-  const culled = ramp(2.36, 2.88, t) * (1 - ramp(8.02, 8.38, t))
+  const culled = ramp(2.36, 2.88, t) * (1 - ramp(7.86, 8.2, t))
+  // The extra geometry starts and ends fully collapsed on the return trip.
+  const extra = (t > 0.14 && t < 2.92) || t > 7.84
+  const shell = span(0.14, 0.26, 2.36, 2.78, t) + span(7.84, 7.98, 8.92, 9.24, t)
+  const cutaway = span(0.385, 0.765, 2.85, 3, t) + ramp(7.97, 8.165, t)
+  // Only the two handoffs need both the full and reconstructed images.
+  const rebuild = span(6.005, 6.115, 6.945, 7.065, t)
   const lantern = span(3.02, 3.26, 4.86, 5.06, t)
   const walking = t > 8.0 && t < 9.4
   if (walking) {
@@ -165,13 +171,15 @@ export function look(t: number, input: Input): Look {
   return {
     lens: { eye, aim, focal: zoomed, shift },
     near: mix(mix(0.02, 0.5, away), 0.02, span(2.95, 3.15, 5.1, 5.3, t)),
-    mask: walking ? 1 - ramp(9.08, 9.38, t) : span(0.16, 0.4, 4.92, 5.1, t),
+    mask: span(0.16, 0.4, 4.92, 5.1, t) + span(7.93, 8.14, 9.08, 9.38, t),
+    shell,
+    cutaway,
     dark: Math.min(1, outside),
     glow: 1 - 0.55 * lantern,
     lines: span(0.4, 0.9, 4.85, 5, t) + ramp(8.1, 8.4, t) * 0.8,
     cull: culled,
-    ridge: (t > 0.14 && t < 2.92) || t > 8.02,
-    rest: (t > 0.14 && t < 2.92) || t > 8.02,
+    ridge: extra,
+    rest: extra,
     paint: 1 - 0.68 * lantern,
     open: span(3.16, 3.42, 3.82, 4.06, t),
     settle: ramp(3.46, 3.76, t),
@@ -183,7 +191,7 @@ export function look(t: number, input: Input): Look {
     spin: spin + 0.9 * ramp(3.1, 4, t) - 0.9 * ramp(4.9, 5.6, t),
     focus: -1,
     focusing: 0,
-    mirror: t < 3 || t > 9.02 ? 1 : t > 5.4 ? 1 - ramp(8.88, 9, t) : 0,
+    mirror: 1 - ramp(2.78, 3.05, t) + span(5.28, 5.59, 8.84, 9, t) + ramp(9.02, 9.12, t),
     scrim: [
       phone ? 0 : 0.9 * span(6.08, 6.24, 6.88, 7, t),
       phone ? 0 : 0.78 * span(8.1, 8.3, 8.95, 9.15, t),
@@ -195,18 +203,19 @@ export function look(t: number, input: Input): Look {
       ),
       Math.max(phone ? 0 : 0.6 * span(6.12, 6.3, 6.84, 6.96, t), 0.62 * ramp(9.3, 9.6, t)),
     ],
-    hush: phone && t > 8 ? 1.02 : 0.56,
+    hush: phone ? mix(0.56, 1.02, ramp(7.94, 8.15, t)) : 0.56,
     vignette: 0.3,
     // The name sinks out of the way before the picture is compared with the original.
     rise: 1 - ramp(4.95, 5.1, t),
-    quarter: t > 6.04 && t < 7.02,
+    quarter: rebuild > 0,
+    fullShare: rebuild > 0 ? 1 - rebuild : 0,
     loupe,
-    split: t > 7 && t < 8.02 ? input.line * ramp(7.02, 7.24, t) * (1 - ramp(7.9, 8.01, t)) : -1,
+    split: t > 7 && t < 8.02 ? input.line * ramp(7.02, 7.24, t) * (1 - ramp(7.79, 7.95, t)) : -1,
     fade: 1,
     beam: span(0.35, 0.95, 2.75, 3, t) + span(8.05, 8.3, 8.95, 9.2, t) * 1.2,
-    shafts: span(0.3, 0.9, 2.7, 2.95, t) * 0.85 ,
+    shafts: span(0.3, 0.9, 2.7, 2.95, t) * 0.85,
     watch: walking ? walker : null,
-    ask: span(8.04, 8.22, 9.15, 9.4, t),
+    ask: span(8.02, 8.27, 9.12, 9.365, t),
     trials: ramp(4.12, 4.7, t) * 66 * (1 - ramp(4.92, 5.04, t)),
     crown: ramp(4.68, 4.76, t),
     dock: ramp(4.8, 4.96, t),

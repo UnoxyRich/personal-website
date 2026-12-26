@@ -27,6 +27,8 @@ void main() {
   p = foot + vec3(dot(rowX, p), dot(rowY, p), dot(rowZ, p)) * uReach * (1. - gone);
 #else
   p.y -= 14. * smoothstep(.3, 1., uCull * 1.5);
+  // Close the last patch of ground before its draw call is skipped.
+  p = mix(p, vec3(0., -16., -40.), smoothstep(.55, .95, uCull));
 #endif
   vAt = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);

@@ -1,4 +1,6 @@
 uniform sampler2D uFilm;
+uniform sampler2D uFull;
+uniform float uFullShare;
 uniform sampler2D uSmall;
 uniform sampler2D uBloom;
 uniform sampler2D uRoom;
@@ -49,6 +51,11 @@ vec3 pixels(vec2 at, float zoom) {
 void main() {
   vec2 uv = vScreen * .5 + .5;
   vec3 c = uLoupe.z > 1.0005 ? pixels(uLoupe.xy, uLoupe.z) : texture(uFilm, uv).rgb;
+  if (uFullShare > 0.) {
+    vec2 at = uLoupe.xy;
+    vec2 fullUv = (at + (gl_FragCoord.xy - at) / uLoupe.z) / uSize;
+    c = mix(c, texture(uFull, fullUv).rgb, uFullShare);
+  }
   if (gl_FragCoord.x < uSplit) c = texture(uRoom, uv * uPlate.xy + uPlate.zw, -.4).rgb;
   if (uSpill > 0.) c += texture(uBloom, uLoupe.z > 1.0005 ? (uLoupe.xy + (gl_FragCoord.xy - uLoupe.xy) / uLoupe.z) / uSize : uv).rgb * uSpill;
   // Quiet areas for words: left, right, bottom, top.

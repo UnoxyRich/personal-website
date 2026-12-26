@@ -20,7 +20,7 @@ void main() {
   int i = int(trial + .5);
   vec3 p = uLow + uStep * place.xyz;
   // Each attempt drops in, turns once and hangs at the height of its error.
-  float t = clamp(uShown - trial, 0., 1.);
+  float t = smoothstep(0., 3., uShown - trial);
   float settle = 1. - pow(1. - t, 3.);
   float win = float(abs(trial - uBest) < .5);
   float size = uChart.w * (win > .5 ? 1.35 : 1.) * settle;

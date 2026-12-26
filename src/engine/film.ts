@@ -76,6 +76,8 @@ export class Film {
     )
     this.finish = pass(finalFragment, {
       uFilm: { value: this.frame.texture },
+      uFull: { value: this.frame.texture },
+      uFullShare: { value: 0 },
       uSmall: { value: this.small.texture },
       uRoom: { value: null },
       uLoupe: { value: new Vector4(0, 0, 1, 0) },

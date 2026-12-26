@@ -1,6 +1,10 @@
 #include <paint>
 #include <clay>
 uniform float uLines;
+#ifdef CUTAWAY
+uniform float uShell;
+uniform float uCutaway;
+#endif
 in vec3 vAt;
 centroid in vec3 vRest;
 in vec3 vNormal;
@@ -20,7 +24,7 @@ void main() {
 #endif
   float shown = 1.;
   if (uMask > 0.) {
-    shown = uAsk > 0. ? seenFromPlayer(vRest) : seen;
+    shown = subjectVisibility(vRest, seen);
 #ifndef WOOD
     shown *= smoothstep(-.02, .06, dot(n, normalize(uWatcher - vRest)));
 #endif
@@ -35,5 +39,15 @@ void main() {
     grey = intoVoid(grey, vAt);
   }
   lit = mix(lit * uPaint, needed(grey, vAt), uAsk);
-  color = vec4(toEvening(mix(grey, lit, shown), vRest), 1.);
+  float alpha = 1.;
+#ifdef CUTAWAY
+  // Clear each face before the near plane can slice it. The feather moves
+  // through the room in world space so it follows the same route in reverse.
+  float clearance = dot(cameraPosition - vAt, n);
+  float along = clamp((vAt.z - .62) / 7.18, 0., 1.);
+  float away = smoothstep(.28 * along, .72 + .28 * along, uCutaway);
+  float exposed = max(n.x, -n.y);
+  alpha = uShell * smoothstep(.64, 1.98, clearance) * (1. - max(0., exposed) * away);
+#endif
+  color = vec4(toEvening(mix(grey, lit, shown), vRest), alpha);
 }

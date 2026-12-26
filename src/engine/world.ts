@@ -128,10 +128,15 @@ function shell(shared: Shared) {
   geometry.setAttribute('position', position)
   geometry.setAttribute('place', position)
   geometry.setAttribute('facing', new BufferAttribute(new Float32Array(facing), 4))
-  return new Mesh(
-    geometry,
-    material(solidVertex, solidFragment, { ...shared, uLow: { value: new Vector3() }, uStep: { value: new Vector3(1, 1, 1) } }, ['ROOM'], FrontSide),
-  )
+  // Only the cutaway surfaces fade. The measured room stays opaque.
+  const walls = material(solidVertex, solidFragment, {
+    ...shared, uLow: { value: new Vector3() }, uStep: { value: new Vector3(1, 1, 1) },
+  }, ['ROOM', 'CUTAWAY'], FrontSide)
+  walls.transparent = true
+  walls.depthWrite = false
+  const mesh = new Mesh(geometry, walls)
+  mesh.renderOrder = 12
+  return mesh
 }
 
 // Mix the order of the leaves, so drawing only the first part thins every branch evenly.

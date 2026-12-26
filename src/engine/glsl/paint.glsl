@@ -192,3 +192,8 @@ float seenFromPlayer(vec3 p) {
   }
   return .25 * s * rim;
 }
+// Blend camera visibility itself as the observer starts and stops walking.
+float subjectVisibility(vec3 p, float seat) {
+  if (uAsk <= 0.) return seat;
+  return mix(seat, seenFromPlayer(p), uAsk);
+}

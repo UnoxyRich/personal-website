@@ -26,7 +26,7 @@ void main() {
   at.y = mix(-5., at.y, rise) + drift.y * sin(uTime * .21 + drift.w * 20.);
   at.x += drift.x * sin(uTime * .17 + drift.w * 31.);
   at.z += drift.z * cos(uTime * .14 + drift.w * 17.);
-  vAt = at + p * step(.001, t);
+  vAt = at + p * smoothstep(0., .085, t);
   gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.);
   // Lanterns drift around the words, never across them.
   vec4 c = projectionMatrix * viewMatrix * vec4(at, 1.);
