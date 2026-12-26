@@ -1,0 +1,313 @@
+{
+  "scene": {
+    "name": "Kōyō 03",
+    "blender": "5.3.0",
+    "triangles": 15878640,
+    "vertices": 24114183,
+    "objects": 3160,
+    "lights": 48,
+    "lightGroups": {
+      "moon": 22,
+      "temple": 3,
+      "garden": 5,
+      "lantern": 18
+    }
+  },
+  "visible": {
+    "fromSeat": {
+      "width": 1920,
+      "height": 1294,
+      "triangles": 289737,
+      "percent": 1.82
+    },
+    "fromSeat4K": {
+      "width": 3840,
+      "height": 2589,
+      "triangles": 541509,
+      "percent": 3.41
+    },
+    "withHeadMovementAndReflection": {
+      "width": 3840,
+      "height": 2589,
+      "headPositions": 30,
+      "triangles": 1855872,
+      "percent": 11.69
+    },
+    "hillside": {
+      "metresFromSeat": 131,
+      "trees": 1700,
+      "triangles": 10523306,
+      "percent": 66.27
+    },
+    "temple": {
+      "triangles": 1084274
+    }
+  },
+  "rebuild": {
+    "pieces": 19753,
+    "tests": 45083,
+    "kept": 36942,
+    "rejected": 8141,
+    "drawnFromSeat": 634463,
+    "parts": {
+      "room": 1900,
+      "wood": 40670,
+      "hall": 13318,
+      "outer": 28909,
+      "maple": 478464,
+      "camellia": 34300,
+      "twigs": 27038,
+      "lantern": 9864
+    },
+    "fewerPercent": 96.0
+  },
+  "lantern": {
+    "before": 40928,
+    "after": 9864,
+    "far": 490,
+    "outline": {
+      "views": 72,
+      "resolution": 1024,
+      "averagePercent": 99.58,
+      "worstPercent": 99.43
+    },
+    "sky": {
+      "lanterns": 668,
+      "triangles": 327320,
+      "eightOriginals": 327424
+    }
+  },
+  "chain": {
+    "method": "Gaussian process, lower confidence bound",
+    "score": "0.55 × mean + 0.45 × maximum mismatched chain pixels",
+    "attempts": 64,
+    "settings": 4,
+    "views": 144,
+    "simple": 448.9,
+    "best": 283.4,
+    "bestAttempt": 19
+  },
+  "speed": {
+    "note": "Same simple shader for both. Sustained GPU time per frame, middle of seven rounds.",
+    "runs": [
+      {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple A18 Pro, Unspecified Version)",
+        "width": 1920,
+        "height": 1294,
+        "error": 0,
+        "raw": {
+          "triangles": 15878640,
+          "megabytes": 479.9,
+          "milliseconds": 33.26,
+          "rounds": [
+            33.26,
+            33.86,
+            42.38,
+            35.11,
+            33.04,
+            32.11,
+            32.13
+          ]
+        },
+        "ours": {
+          "triangles": 634463,
+          "megabytes": 35.3,
+          "milliseconds": 2.36,
+          "rounds": [
+            2.9,
+            2.36,
+            2.4,
+            2.63,
+            2.26,
+            2.19,
+            2.2
+          ]
+        }
+      },
+      {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)",
+        "width": 1920,
+        "height": 1294,
+        "error": 0,
+        "raw": {
+          "triangles": 15878640,
+          "megabytes": 479.9,
+          "milliseconds": 5.07,
+          "rounds": [
+            5.25,
+            5.24,
+            5.07,
+            5.17,
+            5.07,
+            4.97,
+            5.06
+          ]
+        },
+        "ours": {
+          "triangles": 634463,
+          "megabytes": 35.3,
+          "milliseconds": 0.57,
+          "rounds": [
+            0.42,
+            0.57,
+            0.54,
+            0.51,
+            0.58,
+            0.57,
+            0.62
+          ]
+        }
+      }
+    ]
+  },
+  "picture": {
+    "width": 2848,
+    "height": 1920,
+    "levels": 2.1,
+    "psnr": 35.4,
+    "leaves": "held still"
+  },
+  "render": {
+    "device": "Apple M4 Max, Metal",
+    "width": 4272,
+    "height": 2880,
+    "original": {
+      "seconds": [
+        311.63,
+        310.83
+      ],
+      "samples": 320,
+      "threshold": 0.005,
+      "bounces": 7
+    },
+    "found": {
+      "seconds": [
+        204.98,
+        203.01
+      ],
+      "samples": 256,
+      "threshold": 0.02,
+      "bounces": 4,
+      "light": 0.05,
+      "levels": 1.1091
+    },
+    "noiseLevels": 0.9799,
+    "limitLevels": 1.127,
+    "lessTimePercent": 34.5,
+    "tried": 9
+  },
+  "engines": [
+    {
+      "name": "Blender",
+      "version": "5.3.0",
+      "before": 40928,
+      "after": 9864
+    },
+    {
+      "name": "Unreal Engine",
+      "version": "5.8.4",
+      "before": 40928,
+      "after": 9864
+    },
+    {
+      "name": "Unity",
+      "version": "6000.5.0f1",
+      "before": 40928,
+      "after": 9864
+    }
+  ],
+  "pixels": {
+    "weights": 9148,
+    "trained": {
+      "views": 1100,
+      "steps": 45000,
+      "seconds": 139
+    },
+    "test": {
+      "views": 36,
+      "network": {
+        "levels": 0.8769,
+        "psnr": 37.821
+      },
+      "bilinear": {
+        "levels": 1.1189,
+        "psnr": 36.2826
+      },
+      "bicubic": {
+        "levels": 1.0904,
+        "psnr": 36.3917
+      }
+    }
+  },
+  "scenes": {
+    "count": 9,
+    "triangles": 467255694,
+    "objects": 22333,
+    "lights": 442,
+    "each": [
+      {
+        "file": "01.blend",
+        "scene": "01   /   Blue hour",
+        "triangles": 16494798,
+        "objects": 3160,
+        "lights": 53
+      },
+      {
+        "file": "02.blend",
+        "scene": "02   /   Blue hour",
+        "triangles": 56440564,
+        "objects": 3492,
+        "lights": 43
+      },
+      {
+        "file": "03.blend",
+        "scene": "03   /   Blue hour",
+        "triangles": 15878640,
+        "objects": 3160,
+        "lights": 48
+      },
+      {
+        "file": "04.blend",
+        "scene": "04   /   Blue hour",
+        "triangles": 15269674,
+        "objects": 681,
+        "lights": 63
+      },
+      {
+        "file": "05.blend",
+        "scene": "05   /   Blue hour",
+        "triangles": 163417745,
+        "objects": 8049,
+        "lights": 41
+      },
+      {
+        "file": "06.blend",
+        "scene": "06   /   Blue hour",
+        "triangles": 4239419,
+        "objects": 266,
+        "lights": 63
+      },
+      {
+        "file": "07.blend",
+        "scene": "07   /   Blue hour",
+        "triangles": 166087814,
+        "objects": 1557,
+        "lights": 41
+      },
+      {
+        "file": "08.blend",
+        "scene": "08   /   Blue hour",
+        "triangles": 21267186,
+        "objects": 1240,
+        "lights": 47
+      },
+      {
+        "file": "09.blend",
+        "scene": "09   /   Nightfall",
+        "triangles": 8159854,
+        "objects": 728,
+        "lights": 43
+      }
+    ]
+  }
+}

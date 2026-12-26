@@ -26,12 +26,12 @@ const number = (n: number) => n.toLocaleString('en-US')
 
 // Names pinned to real points in the scene, with a line back to what they name.
 export class Labels {
-  private items: (Label & { node: HTMLElement; line: SVGPathElement; dot: SVGCircleElement; on: boolean; width: number })[]
+  private items: (Label & { node: HTMLElement; line: HTMLElement; dot: HTMLElement; on: boolean; width: number })[]
   private p = new Vector3()
-  private level: SVGPathElement
+  private level: HTMLElement
   // Where the words of each chapter begin on a phone. Labels stay above them.
   private floors: number[] = []
-  constructor(host: HTMLElement, svg: SVGSVGElement, stage: Stage) {
+  constructor(host: HTMLElement, stage: Stage) {
     const { counts } = stage.lantern
     const change = (i: number) =>
       counts[i].before === counts[i].after ? `${number(counts[i].before)}, left alone` : `${number(counts[i].before)} to ${number(counts[i].after)}`
@@ -41,7 +41,7 @@ export class Labels {
       { from: 1.02, to: 1.74, title: 'The player sits here', point: fixed(SEAT.x, SEAT.y, SEAT.z), wide: [0.03, 0.16], tall: [-0.1, 0.2], side: 'right' },
       { from: 1.06, to: 1.74, title: 'In colour: what they see', point: fixed(-0.9, 1.05, -4.4), wide: [0.16, -0.16], tall: [0.02, -0.2], side: 'right' },
       { from: 1.1, to: 1.74, title: 'In grey: wasted work', point: fixed(-3.4, -0.7, -14.4), wide: [-0.05, 0.2], tall: null, side: 'right' },
-      { from: 2.1, to: 2.5, title: 'Hillside, 126 metres away', detail: '1,700 trees, 10.5 million triangles', point: fixed(24, 13, -136), wide: [0.12, -0.1], tall: [-0.42, 0.14], side: 'right' },
+      { from: 2.1, to: 2.5, title: 'Hillside, 131 metres away', detail: '1,700 trees, 10.5 million triangles', point: fixed(24, 13, -136), wide: [0.12, -0.1], tall: [-0.42, 0.14], side: 'right' },
       { from: 2.14, to: 2.6, title: 'Temple roofs', detail: '1.1 million', point: fixed(-1.4, 2.2, -19), wide: [0.2, 0.02], tall: null, side: 'right' },
       { from: 2.66, to: 2.9, title: 'What the player needs is all that stays', point: fixed(-1.2, 1.2, -5), wide: [0.14, -0.16], tall: [-0.3, -0.24], side: 'right' },
       ...regions.map((_, i) => ({
@@ -66,7 +66,11 @@ export class Labels {
       { from: 8.3, to: 8.96, title: 'Needed right now', point: (o, s) => o.copy(s.watcher).lerp(s.watcherAim, 0.55), wide: [0.02, -0.24], tall: [-0.1, -0.24], side: 'right' },
       { from: 8.26, to: 8.96, title: 'The player', point: (o, s) => o.copy(s.watcher), wide: [0.04, 0.16], tall: [0, 0.2], side: 'right' },
     ]
-    const ns = 'http://www.w3.org/2000/svg'
+    const piece = (name: string) => {
+      const node = document.createElement('i')
+      node.className = name
+      return node
+    }
     this.items = list.map((label) => {
       const node = document.createElement('div')
       node.className = 'label ' + label.side
@@ -78,17 +82,13 @@ export class Labels {
         detail.textContent = label.detail
         node.append(detail)
       }
-      host.append(node)
-      const line = document.createElementNS(ns, 'path'),
-        dot = document.createElementNS(ns, 'circle')
-      line.setAttribute('pathLength', '1')
-      dot.setAttribute('r', '2.5')
-      svg.append(line, dot)
+      const line = piece('thread'),
+        dot = piece('dot')
+      host.append(line, dot, node)
       return { ...label, node, line, dot, on: false, width: 0 }
     })
-    this.level = document.createElementNS(ns, 'path')
-    this.level.classList.add('level')
-    svg.prepend(this.level)
+    this.level = piece('level')
+    host.prepend(this.level)
     this.measure()
   }
   measure() {
@@ -104,9 +104,12 @@ export class Labels {
     const reach = clamp((t - 4.16) / 0.3) * 63
     const at = (i: number) => {
       const p = trials.at(i, trials.plain, this.p).project(camera)
-      return `${((p.x * 0.5 + 0.5) * width).toFixed(1)} ${((0.5 - p.y * 0.5) * height).toFixed(1)}`
+      return [(p.x * 0.5 + 0.5) * width, (0.5 - p.y * 0.5) * height]
     }
-    this.level.setAttribute('d', `M${at(-1)}L${at(reach)}`)
+    const [x, y] = at(-1),
+      [u, v] = at(reach)
+    this.level.style.width = `${Math.hypot(u - x, v - y).toFixed(1)}px`
+    this.level.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${Math.atan2(v - y, u - x).toFixed(4)}rad)`
   }
   update(t: number, stage: Stage, camera: PerspectiveCamera) {
     this.rule(t, stage, camera)
@@ -140,9 +143,10 @@ export class Labels {
       x = Math.max(margin, x)
       item.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
       const elbow = right ? x - 10 : x + 10
-      item.line.setAttribute('d', `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${elbow.toFixed(1)} ${y.toFixed(1)}`)
-      item.dot.setAttribute('cx', from.x.toFixed(1))
-      item.dot.setAttribute('cy', from.y.toFixed(1))
+      const dx = elbow - from.x,
+        dy = y - from.y
+      item.line.style.transform = `translate(${from.x.toFixed(1)}px, ${from.y.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scaleX(${(Math.hypot(dx, dy) / 100).toFixed(4)})`
+      item.dot.style.transform = `translate(${from.x.toFixed(1)}px, ${from.y.toFixed(1)}px)`
     }
   }
 }

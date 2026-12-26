@@ -3,19 +3,20 @@ import { PLATE, plateLens, SEAT } from './engine/eye.ts'
 import { clamp, mix, ramp, span, track, type Key } from './engine/math.ts'
 import type { Look } from './engine/stage.ts'
 
+// Lengths are in screens. The last one includes the screen that stays when the page ends.
 // One number runs the whole page. Its integer part is the chapter, its fraction is
 // how far the reader has scrolled through it.
 export const chapters = [
-  { id: 'top', length: 0.95, read: 0 },
-  { id: 'waste', length: 1.25, read: 0.42 },
-  { id: 'hidden', length: 1.25, read: 0.42 },
-  { id: 'shape', length: 1.45, read: 0.48 },
-  { id: 'tests', length: 1.2, read: 0.6 },
-  { id: 'light', length: 1.25, read: 0.7 },
-  { id: 'pixels', length: 1.6, read: 0.5 },
-  { id: 'proof', length: 1, read: 0.45 },
-  { id: 'labs', length: 1.6, read: 0.45 },
-  { id: 'play', length: 1.1, read: 0.8 },
+  { id: 'top', length: 0.8, read: 0 },
+  { id: 'waste', length: 1.05, read: 0.42 },
+  { id: 'hidden', length: 1.05, read: 0.42 },
+  { id: 'shape', length: 1.25, read: 0.48 },
+  { id: 'tests', length: 1, read: 0.6 },
+  { id: 'light', length: 1.1, read: 0.7 },
+  { id: 'pixels', length: 1.35, read: 0.5 },
+  { id: 'proof', length: 0.9, read: 0.45 },
+  { id: 'labs', length: 1.4, read: 0.45 },
+  { id: 'play', length: 1.85, read: 0.8 },
 ] as const
 // Where each chapter says the most in one still picture, for readers who prefer less motion.
 export const poses = [0.01, 1.42, 2.24, 3.42, 4.8, 5.62, 6.76, 7.5, 8.6, 9.97]
@@ -189,10 +190,10 @@ export function look(t: number, input: Input): Look {
       Math.max(
         0.55 * span(6.08, 6.24, 6.88, 7, t),
         0.45 * span(7, 7.1, 7.94, 8.05, t),
-        phone ? 0.86 * span(8.08, 8.26, 8.95, 9.1, t) : 0,
+        phone ? 0.86 * span(7.95, 8.1, 9, 9.14, t) : 0,
         phone ? 0.6 * span(0.9, 1.05, 5.9, 6, t) : 0,
       ),
-      phone ? 0 : 0.6 * span(6.12, 6.3, 6.84, 6.96, t),
+      Math.max(phone ? 0 : 0.6 * span(6.12, 6.3, 6.84, 6.96, t), 0.62 * ramp(9.3, 9.6, t)),
     ],
     hush: phone && t > 8 ? 1.02 : 0.56,
     vignette: 0.3,

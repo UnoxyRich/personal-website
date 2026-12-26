@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#04070d" />
+    <meta name="color-scheme" content="dark" />
+    <title>How we measured: UnoxyRich</title>
+    <meta
+      name="description"
+      content="How UnoxyRich measured its rendering results: what we did, which parts were AI, what does not work yet, and the raw numbers."
+    />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/method.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./" aria-label="UnoxyRich, home">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M1 5 11 11 11 23 19 28 19 37 1 26Z M13 2 22 7 22 26 13 21Z M24 13 38 5 38 26 21 37 21 28 29 23 29 18 24 21Z"
+          />
+        </svg>
+        <span>UnoxyRich</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="./#waste">How it works</a>
+        <a href="./#proof">Results</a>
+        <a href="./#play">Open source</a>
+        <a href="./#labs">For AI labs</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>How we measured</h1>
+      <p>
+        The home page shows one scene, measured from one seat. Here is what we did, which parts were AI, and what does
+        not work yet. We share it so any game studio can check it and use it.
+      </p>
+
+      <figure>
+        <img src="./method/outside.avif" width="1600" height="900" alt="The scene from outside. The part the player sees is in colour. The room, roofs and trees they cannot see are grey." />
+        <figcaption>The scene from outside. Colour marks what the player sees from the seat in the room.</figcaption>
+      </figure>
+
+      <h2>What you are looking at</h2>
+      <p>
+        The scene is Kōyō 03, built in Blender with 15,878,640 triangles, 3,160 objects and 48 lights. On the home page
+        your browser draws the geometry, the water, the reflections and the lanterns live.
+      </p>
+      <p>
+        The colours of the garden are not computed live. They come from the original Blender render, saved and projected
+        back onto the geometry from the player’s seat. Four more renders fill in what that picture cannot show. This is
+        why the match is so close from the seat, and why it gets worse the further you walk away.
+      </p>
+
+      <h2>Results</h2>
+      <dl>
+        <div>
+          <dt>Visible triangles</dt>
+          <dd>
+            From the seat, <b>289,737 of 15,878,640</b> triangles cover at least one pixel at 1920 × 1294. That is 1.8%.
+            At 4K it is 3.4%. With 30 head positions and the reflection in the table added, it is 1,855,872, or 11.7%.
+          </dd>
+        </div>
+        <div>
+          <dt>Fewer triangles</dt>
+          <dd>
+            An automatic loop ran 45,083 tests on 19,753 pieces. Each test drew a lighter version and counted the pixels
+            that changed. It kept 36,942 and threw out 8,141. From the seat we now draw <b>634,463 triangles</b>, 96%
+            fewer.
+          </dd>
+        </div>
+        <div>
+          <dt>Drawing speed</dt>
+          <dd>
+            We drew both versions with the same simple shader at 1920 × 1294. On a laptop with an Apple A18 Pro the
+            original takes 33.3 ms and ours <b>2.4 ms</b>. On an M4 Max it is 5.1 ms and 0.6 ms. A game engine already
+            skips part of the original, so read this as the cost of doing nothing.
+          </dd>
+        </div>
+        <div>
+          <dt>Picture quality</dt>
+          <dd>
+            With the leaves held still, a pixel of the live version differs from the Blender render by
+            <b>2.1 of 255</b> brightness steps on average, at 2848 × 1920. That is 35.4 dB PSNR.
+          </dd>
+        </div>
+        <div>
+          <dt>Render time</dt>
+          <dd>
+            The original frame takes 311 seconds in Blender Cycles on an M4 Max. A search over four settings brought it
+            to <b>204 seconds</b>. The new frame differs by 1.11 of 255 steps on average. Two renders with the original
+            settings already differ by 0.98, because of random noise. We accepted anything up to 15% above that.
+          </dd>
+        </div>
+        <div>
+          <dt>Blender, Unity and Unreal Engine</dt>
+          <dd>
+            We imported the lighter lantern into Blender 5.3.0, Unreal Engine 5.8.4 and Unity 6000.5.0f1, then read it back out. All of them keep <b>9,864
+            triangles</b> in the same places. This checks the shape only. We have not measured frame times there.
+          </dd>
+        </div>
+        <div>
+          <dt>Rebuilt pixels</dt>
+          <dd>
+            The network has 9,148 weights. We trained it on 1,100 views of this scene around the seat, then tested it on
+            36 views from the seat itself. It scores <b>37.8 dB</b>. Simple stretching scores 36.3 dB and a sharper
+            filter 36.4 dB.
+          </dd>
+        </div>
+      </dl>
+
+      <figure>
+        <img src="./method/compare.avif" width="1824" height="600" alt="Three crops of the same leaves: the Blender render, our live version, and their difference made eight times stronger, which is mostly black with thin leaf edges." />
+        <figcaption>The Blender render, our live version, and the difference between them made eight times stronger.</figcaption>
+      </figure>
+
+      <h2>What AI did, and what it did not</h2>
+      <div class="pair">
+        <div>
+          <h3>AI</h3>
+          <ul>
+            <li>
+              A machine learning search chose the shape of the chain links. It tuned four numbers over 64 attempts, each
+              scored from 144 views. Its best score is 283. Simple reduction scores 449.
+            </li>
+            <li>A neural network rebuilds the pixels we do not draw.</li>
+            <li>AI coding agents wrote the tools and ran the experiments under our direction.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not AI</h3>
+          <ul>
+            <li>The visibility test is a plain renderer that notes which triangle each pixel shows.</li>
+            <li>An ordinary mesh simplifier proposes the lighter versions. The pixel test decides which ones stay.</li>
+            <li>Blender Cycles traces the light. A short script searched for the faster settings.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>What does not work yet</h2>
+      <ul>
+        <li><b>One scene, one seat.</b> Far from the seat, the saved light no longer fits.</li>
+        <li><b>The hillside is a picture.</b> That only works because it is 131 metres away and nobody can walk there.</li>
+        <li><b>The network knows one scene.</b> We have not tested it on another.</li>
+        <li><b>The faster settings fit one frame.</b> Other scenes need their own search.</li>
+        <li><b>No game engine yet.</b> The full scene runs in a browser, not in Unreal Engine or Unity.</li>
+      </ul>
+
+      <h2>Why we do this</h2>
+      <p>
+        We are not doing this to earn money. Our goal is to make our optimization methods open source, so game studios
+        can use our code and projects, and more players can enjoy smoother games on the hardware they already own.
+      </p>
+      <p class="actions"><a class="button" href="https://github.com/UnoxyRich/personal-website">Get the code</a></p>
+
+      <h2>The hardest problem we want help with</h2>
+      <p>
+        When a player moves, the things that matter change in every frame. We need a model that can look at a scene,
+        decide what may change without anyone noticing, make the change, and check its own work against the picture.
+        Simple rules cannot do that. They test one piece at a time and know nothing about where a player looks.
+      </p>
+      <p>
+        We bring nine finished scenes with 467,255,694 triangles, 22,333 objects and 442 lights, and tests that score
+        every attempt on speed and on picture quality. What a better model helps us find becomes open source too.
+      </p>
+      <p class="actions"><a class="button" href="mailto:unoxyrich@qq.com">Work with us</a></p>
+    </main>
+
+    <footer>
+      <a href="./data/results.json" download>All numbers as JSON</a>
+      <a href="./data/chain-search.json" download>All 64 chain attempts</a>
+      <a href="./third-party.txt">Open source we use</a>
+    </footer>
+  </body>
+</html>

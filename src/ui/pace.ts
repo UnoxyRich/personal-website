@@ -1,35 +1,48 @@
-// Keeps the page smooth on any graphics card. When frames arrive late for a while, the
+// Keeps the page smooth on any graphics card. When frames arrive late too often, the
 // picture is drawn with fewer pixels. When all is calm it carefully tries more again.
 // Text is not affected.
+const FLOOR = 0.5
+
 export class Pace {
   scale = 1
+  // What the first measurement allowed. Never go above it.
+  private top = 1
   private gaps: number[] = []
-  // Loading makes the first seconds rough, so they do not count.
-  private rest = 2.5
+  // Loading makes the first moments rough, so they do not count.
+  private rest = 1.5
   private calm = 0
   private patience = 6
+  private raised = false
 
+  // Start from a measured frame instead of waiting for the first stutter.
+  start(milliseconds: number) {
+    this.scale = this.top = Math.min(1, Math.max(FLOOR, Math.sqrt(11.5 / milliseconds)))
+  }
   // Returns true when the size should change.
   tick(milliseconds: number, seconds: number) {
-    if (milliseconds > 250) return false
+    if (milliseconds > 400) return false
     this.rest -= seconds
     if (this.rest > 0) return false
     this.gaps.push(milliseconds)
-    if (this.gaps.length < 48) return false
-    const middle = this.gaps.sort((a, b) => a - b)[this.gaps.length >> 1]
+    if (this.gaps.length < 40) return false
+    const late = this.gaps.filter((g) => g > 24).length / this.gaps.length
+    const time = this.gaps.reduce((a, b) => a + b) / 1000
     this.gaps = []
-    if (middle < 19.5) {
-      this.calm += (middle * 48) / 1000
-      if (this.scale === 1 || this.calm < this.patience) return false
-      this.scale = Math.min(1, this.scale * 1.15)
-      this.patience *= 3
+    if (late <= 0.1) {
+      this.calm += time
+      if (this.scale === this.top || this.calm < this.patience) return false
+      this.scale = Math.min(this.top, this.scale * 1.12)
+      this.raised = true
     } else {
-      if (this.scale <= 0.45) return false
-      // Aim a little below the time one frame has at 60 a second.
-      this.scale = Math.max(0.45, this.scale * Math.max(0.72, Math.sqrt(15.5 / middle)))
+      this.calm = 0
+      if (this.scale <= FLOOR) return false
+      // The last raise was too much for this card, so wait longer before the next.
+      if (this.raised) this.patience *= 3
+      this.raised = false
+      this.scale = Math.max(FLOOR, this.scale * (late > 0.4 ? 0.76 : 0.88))
     }
     this.calm = 0
-    this.rest = 1
+    this.rest = 0.6
     return true
   }
 }

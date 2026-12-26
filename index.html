@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#04070d" />
     <meta name="color-scheme" content="dark" />
-    <title>UnoxyRich: AI that optimizes 3D rendering in games</title>
+    <title>UnoxyRich: open source AI optimization for 3D games</title>
     <meta
       name="description"
-      content="UnoxyRich uses AI to optimize 3D rendering in video games, so they run smoother and render faster with no loss in quality."
+      content="Open source AI optimization for 3D games. UnoxyRich makes games run smoother and render faster with no loss in quality, free for every game studio."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UnoxyRich" />
-    <meta property="og:title" content="UnoxyRich: AI that optimizes 3D rendering in games" />
+    <meta property="og:title" content="UnoxyRich: open source AI optimization for 3D games" />
     <meta
       property="og:description"
-      content="98 of every 100 triangles in this scene never reach the screen. See how we remove them without changing the picture, and what better AI models would make possible."
+      content="98 of every 100 triangles in this scene never reach the screen. See how we remove them without changing the picture. Open source, for every game studio."
     />
     <meta property="og:image" content="./share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -29,7 +29,6 @@
   <body>
     <a class="skip" href="#labs">Skip to what we need from AI labs</a>
     <div id="stage" aria-hidden="true"></div>
-    <svg id="lines" aria-hidden="true"></svg>
     <div id="labels" aria-hidden="true"></div>
 
     <header>
@@ -44,6 +43,7 @@
       <nav aria-label="Main">
         <a href="#waste">How it works</a>
         <a href="#proof">Results</a>
+        <a href="#play">Open source</a>
         <a href="#labs">For AI labs</a>
       </nav>
     </header>
@@ -53,8 +53,8 @@
         <h1>UnoxyRich</h1>
         <div class="words centre">
           <p class="lead">
-            We use AI to optimize 3D rendering in video games, so they run smoother and render faster with no loss
-            in quality.
+            We use AI to optimize 3D rendering, so games run smoother with no loss in quality. Open source, for every
+            game studio.
           </p>
           <p class="actions">
             <a class="button" href="#waste">See how it works</a>
@@ -67,8 +67,8 @@
         <div class="words low">
           <h2>98 of every 100 triangles never reach the screen</h2>
           <p>
-            Games are built from triangles, and this scene has 15.9 million. From the player’s seat only the coloured
-            parts are visible. Drawing the grey parts, 60 times a second, is wasted work.
+            Games are built from triangles, and this scene has 15.9 million. On a 1080p screen only the coloured parts are
+            visible from the player’s seat. Drawing the grey parts, 60 times a second, is wasted work.
           </p>
         </div>
       </section>
@@ -90,6 +90,7 @@
             This lantern arrived with 40,928 triangles. Now it has 9,864. We compared both outlines from 72 angles, and
             on average they match 99.58%.
           </p>
+          <p>Blender, Unity and Unreal Engine all open the lighter one with exactly these triangles.</p>
           <p class="aside">Drag the lantern to turn it.</p>
         </div>
       </section>
@@ -144,12 +145,12 @@
           <ul>
             <li><b>Judge a picture.</b> Tell a change nobody notices from one a player will.</li>
             <li><b>Plan a whole level.</b> Share one frame budget between thousands of objects, lights and shaders.</li>
-            <li><b>Write GPU code.</b> Rewrite shaders, then test them in Unreal Engine, Unity and Blender.</li>
+            <li><b>Write GPU code.</b> Rewrite shaders, then test them in Unity, Unreal Engine and Blender.</li>
             <li><b>Work for days.</b> Run thousands of experiments and remember what worked.</li>
           </ul>
           <p>
-            We bring nine finished scenes with 467 million triangles, and automatic tests. Every attempt gets a clear
-            score: is it faster, and does it still look the same?
+            We bring nine finished scenes with 467 million triangles, and tests that score every attempt. We are not doing
+            this to earn money. What we find becomes open source, so one better model helps every studio.
           </p>
           <p class="actions">
             <a class="button" href="mailto:unoxyrich@qq.com">Work with us</a>
@@ -160,13 +161,15 @@
 
       <section id="play" class="chapter" tabindex="-1">
         <div class="words centre">
-          <h2>Every triangle saved is room for more game</h2>
+          <h2>Free for every studio, smoother for every player</h2>
           <p class="lead">
-            Players get smoother games on the hardware they already own. Developers spend less time trimming models and
-            waiting for renders. All 668 lanterns in this sky use fewer triangles than eight of the original one.
+            We are not doing this to earn money. Our goal is to make our optimization methods open source, so any game
+            studio can use our code and projects, and more players can enjoy their games.
           </p>
+          <p class="actions"><a class="button" href="https://github.com/UnoxyRich/personal-website">Get the code</a></p>
         </div>
         <footer>
+          <span>All 668 lanterns in this sky use fewer triangles than eight of the original one.</span>
           <a href="./method.html">How we measured</a>
           <a href="mailto:unoxyrich@qq.com">Work with us</a>
           <a href="./third-party.txt">Open source we use</a>

@@ -1,61 +1,7 @@
-@import '@fontsource-variable/archivo/wdth.css';
-
-:root {
-  color-scheme: dark;
-  /* Sampled from the scene: night sky, lantern paper, lantern flame. */
-  --night: #04070d;
-  --paper: #fdf6e9;
-  --soft: #c9cbd1;
-  --flame: #ffb873;
-  --edge: clamp(1.25rem, 4.4vw, 4rem);
-  --rise: cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: 'Archivo Variable', system-ui, sans-serif;
-  font-size: 100%;
-  -webkit-text-size-adjust: 100%;
-}
-* {
-  box-sizing: border-box;
-  margin: 0;
-}
-html {
-  background: var(--night);
-  scrollbar-color: #3a4456 transparent;
-  scrollbar-width: thin;
-}
-body {
-  color: var(--paper);
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-::selection {
-  background: var(--flame);
-  color: var(--night);
-}
-a {
-  color: inherit;
-}
-:focus-visible {
-  outline: 2px solid var(--flame);
-  outline-offset: 4px;
-  border-radius: 3px;
-}
-h2 {
-  font-size: clamp(1.9rem, 1.2rem + 2.3vw, 3.35rem);
-  font-stretch: 116%;
-  font-weight: 540;
-  letter-spacing: -0.022em;
-  line-height: 1.04;
-  text-wrap: balance;
-}
-p {
-  text-wrap: pretty;
-}
+@import './base.css';
 
 #stage,
 #stage canvas,
-#lines,
 #labels {
   position: fixed;
   inset: 0;
@@ -64,79 +10,21 @@ p {
 }
 #stage {
   z-index: 0;
+  height: 100lvh;
   touch-action: pan-y;
+}
+#stage,
+#labels,
+.live .words,
+#meter {
+  contain: layout style;
 }
 #stage canvas {
   display: block;
 }
-#lines,
 #labels {
   z-index: 1;
   pointer-events: none;
-}
-
-.skip {
-  position: fixed;
-  z-index: 9;
-  top: 0.75rem;
-  left: var(--edge);
-  transform: translateY(-200%);
-  background: var(--paper);
-  color: var(--night);
-  padding: 0.5rem 1rem;
-  border-radius: 99px;
-}
-.skip:focus-visible {
-  transform: none;
-}
-
-header {
-  position: fixed;
-  z-index: 3;
-  inset: 0 0 auto;
-  height: 4.5rem;
-  padding: 0 var(--edge);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
-}
-header a {
-  pointer-events: auto;
-  text-decoration: none;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-stretch: 116%;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  padding: 0.5rem 0;
-}
-.brand svg {
-  width: 1.65rem;
-  fill: currentColor;
-}
-.brand span {
-  transition: opacity 0.4s;
-}
-.at-top .brand span {
-  opacity: 0;
-}
-nav {
-  display: flex;
-  gap: clamp(1rem, 2.4vw, 2.25rem);
-  font-size: 0.9688rem;
-}
-nav a {
-  padding: 0.65rem 0;
-  color: var(--soft);
-  transition: color 0.2s;
-}
-nav a:hover,
-nav a[aria-current] {
-  color: var(--paper);
 }
 
 .chapter {
@@ -162,7 +50,7 @@ html:not(.live) body::before {
   inset: 0;
   background:
     linear-gradient(rgb(4 7 13 / 0.35), rgb(4 7 13 / 0.86) 70%),
-    url('/share.jpg') center / cover;
+    url('/scene/small/room.avif') center / cover;
 }
 html:not(.live) :is(#curtain, #meter, #compare, .aside) {
   display: none;
@@ -231,29 +119,14 @@ html:not(.live) .words {
   width: min(39rem, 100vw - 2 * var(--edge));
 }
 .live #play .words {
-  top: 27svh;
+  top: 22svh;
 }
-footer {
+#play footer {
   position: absolute;
   bottom: 0;
   inset-inline: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4rem 2.2rem;
-  padding: 1.4rem var(--edge) max(1.6rem, env(safe-area-inset-bottom));
-  font-size: 0.9375rem;
   background: linear-gradient(transparent, rgb(4 7 13 / 0.72) 55%);
   pointer-events: auto;
-}
-footer a {
-  color: var(--paper);
-  text-decoration-color: rgb(253 246 233 / 0.35);
-  text-underline-offset: 0.3em;
-  padding: 0.35rem 0;
-}
-footer a:hover {
-  text-decoration-color: var(--flame);
 }
 .words > * + * {
   margin-top: 1.05rem;
@@ -283,45 +156,6 @@ footer a:hover {
   color: var(--paper);
   font-weight: 620;
 }
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 1.6rem;
-}
-.centre .actions {
-  justify-content: center;
-}
-.button {
-  display: inline-block;
-  background: var(--paper);
-  color: var(--night);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  padding: 0.78rem 1.5rem;
-  border-radius: 99px;
-  transition:
-    background 0.2s,
-    transform 0.16s var(--rise);
-}
-.button:hover {
-  background: var(--flame);
-}
-.button:active {
-  transform: scale(0.97);
-}
-.link {
-  color: var(--paper);
-  font-weight: 560;
-  text-decoration-color: color-mix(in srgb, var(--flame) 70%, transparent);
-  text-underline-offset: 0.32em;
-  text-decoration-thickness: 1.5px;
-  transition: text-decoration-color 0.2s;
-}
-.link:hover {
-  text-decoration-color: var(--flame);
-}
-
 /* Words arrive with the chapter and leave a little quicker than they came. */
 .word {
   display: inline-block;
@@ -366,6 +200,7 @@ footer a:hover {
   position: absolute;
   top: 0;
   left: 0;
+  will-change: transform;
   display: grid;
   font-size: 0.9375rem;
   line-height: 1.3;
@@ -394,36 +229,51 @@ footer a:hover {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-#lines path {
-  fill: none;
-  stroke: var(--paper);
-  stroke-width: 1;
-  stroke-opacity: 0.62;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.25s;
+#labels i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
 }
-#lines path.on {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.6s var(--rise);
+.thread {
+  width: 100px;
+  height: 1px;
+  transform-origin: 0 50%;
 }
-#lines .level {
-  stroke: var(--paper);
-  stroke-opacity: 0;
-  stroke-dasharray: 5 6;
-  stroke-dashoffset: 0;
-  transition: stroke-opacity 0.3s;
+.thread::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  opacity: 0.62;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.25s;
 }
-#lines .level.on {
-  stroke-opacity: 0.55;
+.thread.on::before {
+  transform: none;
+  transition: transform 0.6s var(--rise);
 }
-#lines circle {
-  fill: var(--flame);
+.dot {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: var(--flame);
   opacity: 0;
   transition: opacity 0.2s;
 }
-#lines circle.on {
+.dot.on {
   opacity: 1;
+}
+.level {
+  border-top: 1px dashed var(--paper);
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.level.on {
+  opacity: 0.55;
 }
 
 #meter {
@@ -570,6 +420,41 @@ footer a:hover {
     top: 4.9rem;
   }
 }
+/* The longest text does not fit small or short screens at once, so there it scrolls by. */
+@media (max-aspect-ratio: 9/10), (max-width: 48rem), (max-height: 45rem) {
+  .live #labs {
+    height: auto;
+    min-height: calc(var(--length) * 100svh);
+    padding-bottom: 24svh;
+  }
+  .live #labs .words {
+    position: relative;
+    top: 0;
+    bottom: auto;
+    transform: none;
+    padding-top: 46svh;
+  }
+}
+@media (max-aspect-ratio: 9/10), (max-width: 48rem) {
+  .live #labs .words {
+    left: 0;
+    right: 0;
+    margin-inline: var(--edge);
+  }
+}
+@media (max-height: 45rem) and (min-aspect-ratio: 9/10) {
+  h2 {
+    font-size: clamp(1.6rem, 1rem + 1.6vw, 2.4rem);
+  }
+  body {
+    font-size: 1rem;
+  }
+  .live #labs .words {
+    margin-left: auto;
+    right: var(--edge);
+    left: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .word > span,
   .on .word > span,
@@ -579,7 +464,7 @@ footer a:hover {
     translate: none;
     transition: opacity 0.3s;
   }
-  #lines path {
-    transition: none;
+  .thread::before {
+    transition: none !important;
   }
 }

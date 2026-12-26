@@ -3,6 +3,7 @@ import { clamp, mix, ramp } from './engine/math.ts'
 import { loadAssets, Stage } from './engine/stage.ts'
 import { at, chapters, look, poses } from './story.ts'
 import { Compare } from './ui/compare.ts'
+import { Follow } from './ui/follow.ts'
 import { Labels } from './ui/labels.ts'
 import { Pace } from './ui/pace.ts'
 import { Scroll } from './ui/scroll.ts'
@@ -23,11 +24,13 @@ async function start() {
   chapters.forEach((c) => document.getElementById(c.id)!.style.setProperty('--length', String(c.length)))
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const touch = matchMedia('(pointer: coarse)')
   const words = new Words()
   const scroll = new Scroll()
   const pace = new Pace()
+  const follow = new Follow()
   const stage = new Stage($('#stage'), await loadAssets((share) => (curtain.firstElementChild!.textContent = `Loading the scene, ${Math.round(share * 100)}%`)))
-  const labels = new Labels($('#labels'), $<SVGSVGElement>('#lines'), stage)
+  const labels = new Labels($('#labels'), stage)
   const compare = new Compare($('#stage'), stage.drawn)
   const meter = $('#meter')
   const digits = meter.querySelector('b')!,
@@ -43,8 +46,9 @@ async function start() {
 
   let lifts: number[] = []
   function measure() {
+    words.measure()
     scroll.measure()
-    stage.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio) * pace.scale)
+    stage.resize(innerWidth, touch.matches ? $('#stage').clientHeight : innerHeight, Math.min(2, devicePixelRatio) * pace.scale)
     labels.measure()
     // On phones the counter stands on top of the words.
     const tall = innerWidth / innerHeight < 0.9 || innerWidth <= 768
@@ -58,7 +62,15 @@ async function start() {
       (box.height / 2 + 34) / (innerHeight / 2),
     ]
   }
-  addEventListener('resize', measure)
+  // The address bar of a phone changes the height while scrolling. The picture already
+  // covers the taller size, so only real changes count.
+  let size = [innerWidth, innerHeight]
+  addEventListener('resize', () => {
+    const [w, h] = size
+    if (touch.matches && innerWidth === w && Math.abs(innerHeight - h) < 160) return
+    size = [innerWidth, innerHeight]
+    measure()
+  })
 
   // Long jumps dip to dark so the camera does not race through every chapter.
   function go(index: number) {
@@ -105,7 +117,7 @@ async function start() {
   function count(time: number) {
     // Measured steps: the full scene, what the seat can ever need, and what we draw.
     const all = 15878640,
-      needed = 1854587,
+      needed = 1855872,
       ours = stage.drawn
     const a = ramp(2.36, 2.88, time),
       b = ramp(3.46, 3.76, time)
@@ -124,7 +136,7 @@ async function start() {
     meter.classList.toggle('on', (time > 1.02 && time < 3.92) || (time > 6.2 && time < 6.9))
   }
 
-  const debug = { over: {} as Record<string, unknown>, t: -1, hold: false }
+  const debug = { over: {} as Record<string, unknown>, t: -1, hold: false, now: 0 }
   let last = performance.now()
   function frame(now: number) {
     requestAnimationFrame(frame)
@@ -146,10 +158,13 @@ async function start() {
           curtain.classList.remove('on')
         }, 290)
       }
-    } else if (jump || debug.t >= 0) t = target
-    else t += (target - t) * (1 - Math.exp(-seconds * 9.5))
-    if (Math.abs(target - t) < 1e-4) t = target
+    } else if (jump || debug.t >= 0) {
+      t = target
+      follow.jump(scroll.y)
+    }
+    else if (!still) t = scroll.at(follow.step(scroll.y, seconds))
     jump = false
+    debug.now = t
     const ease = 1 - Math.exp(-seconds * 4.2)
     pointer.dx += (pointer.x - pointer.dx) * ease
     pointer.dy += (pointer.y - pointer.dy) * ease
@@ -163,7 +178,7 @@ async function start() {
     root.classList.toggle('at-top', t < 0.3)
     $('nav').querySelectorAll('a').forEach((a) => {
       const i = at[a.hash.slice(1) as keyof typeof at]
-      const here = i === at.waste ? t > 0.9 && t < 6.98 : i === at.proof ? t >= 6.98 && t < 8.05 : t >= 8.05 && t < 9.2
+      const here = i === at.waste ? t > 0.9 && t < 6.98 : i === at.proof ? t >= 6.98 && t < 8.05 : i === at.labs ? t >= 8.05 && t < 9.2 : t >= 9.2
       if (here) a.setAttribute('aria-current', 'true')
       else a.removeAttribute('aria-current')
     })
@@ -174,9 +189,24 @@ async function start() {
   if (location.hash.slice(1) in at) {
     scrollTo({ top: scroll.offset(at[location.hash.slice(1) as keyof typeof at]), behavior: 'instant' })
     t = scroll.time
+    follow.jump(scroll.y)
   }
+  // Everything the story will need, prepared while the curtain is still closed.
+  const still = { x: 0, y: 0, spin: 0, line: 0.5, loose: 1, still: false }
+  const at0 = (time: number) => look(time, { ...still, width: stage.width, height: stage.height, ratio: stage.ratio })
+  pace.start(await stage.warm([0.01, 0.6, 2.7, 3.42, 4.7, 5.5, 6.6, 7.5, 8.6, 9.3, 9.9].map(at0)))
+  measure()
   requestAnimationFrame(frame)
-  void stage.finish()
+  // Later pictures are handed to the graphics card only while nothing moves.
+  const calmMoment = async () => {
+    const until = performance.now() + 8000
+    let quiet = 0
+    while (quiet < 12 && performance.now() < until) {
+      await new Promise(requestAnimationFrame)
+      quiet = follow.resting ? quiet + 1 : 0
+    }
+  }
+  void stage.finish(calmMoment)
   requestAnimationFrame(() => {
     root.classList.add('ready')
     curtain.classList.remove('on')

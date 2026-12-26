@@ -11,6 +11,7 @@ import {
   InterleavedBufferAttribute,
   Mesh,
   ShaderMaterial,
+  Sphere,
   Vector3,
   type IUniform,
 } from 'three'
@@ -44,6 +45,8 @@ function material(vertex: string, fragment: string, uniforms: Shared, defines: s
 
 function place(mesh: Mesh, group: Group, name: string) {
   mesh.name = name
+  // Never culled, so its size is not needed. Twigs have flat corners it could not measure.
+  mesh.geometry.boundingSphere = new Sphere()
   mesh.frustumCulled = false
   mesh.matrixAutoUpdate = false
   group.add(mesh)

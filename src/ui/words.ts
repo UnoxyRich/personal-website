@@ -18,7 +18,7 @@ export class Words {
   private blocks = chapters.map(({ id }) => {
     const section = document.getElementById(id)!
     const [from, to] = windows[id]
-    return { section, from, to, on: false }
+    return { section, from, to, on: false, flows: false }
   })
   constructor() {
     // Headings arrive word by word. Each word rises out of its own line.
@@ -37,9 +37,16 @@ export class Words {
       )
     }
   }
+  // Text that scrolls with the page stays on for its whole pass.
+  measure() {
+    for (const block of this.blocks) {
+      const words = block.section.querySelector('.words')!
+      block.flows = getComputedStyle(words).position === 'relative'
+    }
+  }
   update(t: number) {
     for (const block of this.blocks) {
-      const on = t >= block.from && t < block.to
+      const on = block.flows ? t >= Math.floor(block.from) - 0.4 && t < Math.ceil(block.to) + 0.3 : t >= block.from && t < block.to
       if (on === block.on) continue
       block.on = on
       block.section.classList.toggle('on', on)

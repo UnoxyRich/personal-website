@@ -13,6 +13,7 @@ import {
   Matrix4,
   Mesh,
   PlaneGeometry,
+  RedFormat,
   RepeatWrapping,
   Scene,
   ShaderMaterial,
@@ -28,7 +29,8 @@ import { Film } from './film.ts'
 import { Lantern } from './lantern.ts'
 import { openFile, openJson, openPicture, type LanternHeader, type Picture, type SceneFile, type SetHeader, type Word } from './load.ts'
 import { Flight, MOON, Trials } from './trials.ts'
-import { readNetwork, Upscaler, type Network } from './upscale.ts'
+import { readNetwork, type Network } from './network.ts'
+import { Upscaler } from './upscale.ts'
 import { meet, TABLE, WATER, Water } from './water.ts'
 import { World, type Shared } from './world.ts'
 import { glsl } from './glsl/index.ts'
@@ -121,11 +123,16 @@ export async function loadAssets(progress: (share: number) => void): Promise<Ass
   return { set, lantern, word, pictures: Object.fromEntries(names.map((n, i) => [n, pictures[i]])) as Assets['pictures'] }
 }
 
-function picture(image: Picture, wrap = false) {
+function picture(image: Picture, wrap = false, sizes = true) {
   const texture = new Texture(image as HTMLImageElement)
   texture.flipY = !('close' in image)
   texture.anisotropy = 4
   if (wrap) texture.wrapS = RepeatWrapping
+  // Pictures that are never seen smaller do not need their smaller copies.
+  if (!sizes) {
+    texture.generateMipmaps = false
+    texture.minFilter = LinearFilter
+  }
   texture.needsUpdate = true
   return texture
 }
@@ -158,7 +165,7 @@ export class Stage {
   // Depth from the original seat, measured once, and from a player on the move.
   private seat: WebGLRenderTarget
   private deep: WebGLRenderTarget
-  private player = new WebGLRenderTarget(1536, 1024)
+  private player = new WebGLRenderTarget(1152, 768, { format: RedFormat })
   private blank = new DataTexture(new Uint8Array(4), 1, 1)
   private table: Mesh
   private word: Mesh
@@ -170,6 +177,7 @@ export class Stage {
   private shafts: Mesh
   private seatEye = new Eye()
   private measured = false
+  private watched = false
   private ray = new Vector3()
   private hit = new Vector2()
   private last = new Vector2(9, 9)
@@ -184,7 +192,8 @@ export class Stage {
     this.blank.needsUpdate = true
     const wide = Math.min(4096, this.renderer.capabilities.maxTextureSize)
     const map = (w: number, h: number) => {
-      const target = new WebGLRenderTarget(w, h)
+      // Only the depth is used, so the colour takes as little room as possible.
+      const target = new WebGLRenderTarget(w, h, { format: RedFormat })
       const depth = new DepthTexture(w, h, FloatType)
       depth.compareFunction = LessEqualCompare
       depth.minFilter = depth.magFilter = LinearFilter
@@ -193,13 +202,13 @@ export class Stage {
     }
     this.seat = map(wide, Math.round(wide / PLATE.aspect))
     this.deep = map(wide / 2, Math.round((wide / 2) * (15 / 32)))
-    this.player.depthTexture = new DepthTexture(1536, 1024, FloatType)
+    this.player.depthTexture = new DepthTexture(1152, 768, FloatType)
     const { pictures } = assets
     this.shared = {
       uRoom: { value: picture(pictures.room) },
       uCanopy: { value: picture(pictures.canopy) },
       uHall: { value: picture(pictures.hall) },
-      uHorizon: { value: picture(pictures.horizon, true) },
+      uHorizon: { value: picture(pictures.horizon, true, false) },
       uProbe: { value: picture(pictures.radiance, true) },
       uPaper: { value: picture(pictures.washi, true) },
       uWell: { value: picture(pictures.well) },
@@ -251,12 +260,19 @@ export class Stage {
   }
 
   // Pictures and the network for later chapters. The page opens without waiting for them.
-  async finish() {
-    void openJson<{ sizes: [number, number][]; data: string }>('pixels.json').then(({ sizes, data }) => this.learn(readNetwork(sizes, data)))
+  // Each one waits for a moment when nothing moves.
+  async finish(calm: () => Promise<void>) {
+    void openJson<{ sizes: [number, number][]; data: string }>('pixels.json').then(async ({ sizes, data }) => {
+      await calm()
+      this.film.halve()
+      await this.learn(readNetwork(sizes, data), calm)
+    })
     const later = { uStates: 'states', uValley: 'valley', uShore: 'shore' }
     await Promise.all(
       Object.entries(later).map(async ([uniform, name]) => {
-        const texture = picture(await openPicture(name + '.avif'))
+        const image = await openPicture(name + '.avif')
+        await calm()
+        const texture = picture(image, false, false)
         this.renderer.initTexture(texture)
         this.shared[uniform].value = texture
       }),
@@ -491,7 +507,7 @@ export class Stage {
       h = Math.max(2, 2 * Math.round((height * ratio) / 2))
     this.renderer.setSize(w, h, false)
     // Dense screens need fewer samples for the same smooth edge.
-    this.film.resize(w, h, ratio >= 1.4 ? 2 : 4)
+    this.film.resize(w, h, devicePixelRatio >= 1.4 ? 2 : 4)
     this.shared.uPixel.value = ratio
     // The name fills half of a wide screen and most of a narrow one.
     const aspect = width / height
@@ -514,6 +530,8 @@ export class Stage {
     for (const o of hidden) o.visible = false
     for (const o of shown) o.visible = true
     if (under) this.table.visible = false
+    // A walking player is measured in every frame, and the far hill costs more than it shows.
+    if (target === this.player) this.world.ridge.visible = false
     const deep = shared.uDeep.value
     const keep = [shared.uSeat.value, shared.uSeen.value, shared.uCull.value, shared.uMask.value, shared.uAsk.value]
     shared.uSeat.value = shared.uDeep.value = null
@@ -552,7 +570,10 @@ export class Stage {
     }
     // The view cone travels with the player.
     this.beam.matrixAutoUpdate = false
-    if (look.watch) {
+    if (look.watch && this.watched && this.watcher.equals(look.watch.eye) && this.watcherAim.equals(look.watch.aim)) {
+      // Standing still, so the last measurement is still right.
+    } else if (look.watch) {
+      this.watched = true
       this.watcher.copy(look.watch.eye)
       this.watcherAim.copy(look.watch.aim)
       seatEye.set({ eye: look.watch.eye, aim: look.watch.aim, focal: 2.9, shift: [0, 0] }, 1.5, 0.3, 260)
@@ -562,6 +583,7 @@ export class Stage {
       shared.uWatcher.value.copy(seatEye.position)
       this.beam.matrix.multiplyMatrices(seatEye.matrixWorld, this.beamHome)
     } else {
+      this.watched = false
       this.watcher.copy(SEAT)
       shared.uWatcher.value.copy(SEAT)
       this.beam.matrix.identity()
@@ -573,10 +595,33 @@ export class Stage {
     return this.upscaler !== null
   }
 
-  private async learn(network: Network) {
+  private async learn(network: Network, calm: () => Promise<void>) {
     const upscaler = new Upscaler(network)
-    await upscaler.warm(this.renderer)
+    await upscaler.warm(this.renderer, calm)
     this.upscaler = upscaler
+  }
+
+  // Compile every shader and upload every mesh before the page opens, at a tiny size, so
+  // nothing has to happen in the middle of a scroll. Returns what one full frame costs.
+  async warm(looks: Look[]) {
+    const { renderer, width, height, ratio } = this
+    renderer.setRenderTarget(this.film.frame)
+    await renderer.compileAsync(this.scene, this.eye)
+    this.resize(48, 30, ratio)
+    for (const look of looks) this.draw(look, 0)
+    this.resize(width, height, ratio)
+    const gl = renderer.getContext(),
+      pixel = new Uint8Array(4)
+    const frames = (n: number) => {
+      const begin = performance.now()
+      for (let i = 0; i < n; i++) this.draw(looks[0], 0)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      renderer.resetState()
+      return (performance.now() - begin) / n
+    }
+    frames(4)
+    return frames(6)
   }
 
   // Triangles in one frame from the seat: solids, twigs, leaves, lantern and name.
@@ -652,7 +697,8 @@ export class Stage {
     // The table mirrors the garden. At the end the lake mirrors the whole valley.
     const lake = look.evening > 0,
       plane = lake ? LAKE : WATER
-    const mirror = look.mirror > 0 && eye.position.y > plane
+    // Deep in the pixels the water is far outside the picture.
+    const mirror = look.mirror > 0 && eye.position.y > plane && look.loupe.zoom < 2.5
     ;(this.table.material as ShaderMaterial).uniforms.uMirror.value = mirror && !lake ? look.mirror : 0
     if (mirror) {
       if (!lake) this.water.run(renderer, film.flat, seconds)
@@ -661,8 +707,14 @@ export class Stage {
       const named = this.word.visible
       this.table.visible = this.world.shell.visible = this.word.visible = false
       shared.uFlip.value = 1
+      // Seen from outside, the table is too small to show the hill or the unused parts.
+      const { rest, ridge } = this.world,
+        whole = lake || shared.uStray.value < 1
+      const kept = [rest.visible, ridge.visible]
+      if (!whole) rest.visible = ridge.visible = false
       renderer.setRenderTarget(film.mirror)
       renderer.render(this.scene, twin)
+      ;[rest.visible, ridge.visible] = kept
       film.polish(renderer, lake ? 0.013 : 0.0012 * look.lens.focal)
       const echo = (this.table.material as ShaderMaterial).uniforms.uEcho
       echo.value = named ? film.echo.texture : this.blank
@@ -699,7 +751,15 @@ export class Stage {
       shared.uPixel.value = this.ratio
       shared.uSharp.value = -0.4
       if (this.upscaler) {
-        this.upscaler.run(renderer, film.small.texture, w / 2, h / 2, film.rebuilt)
+        // Close up, only a small part of the frame is on screen.
+        const { zoom } = look.loupe,
+          cx = (look.loupe.x * 0.5 + 0.5) * w,
+          cy = (look.loupe.y * 0.5 + 0.5) * h
+        const from = (c: number) => Math.max(0, Math.floor((c - c / zoom) / 2) - 14),
+          to = (c: number, size: number) => Math.min(size / 2, Math.ceil((c + (size - c) / zoom) / 2) + 14)
+        const x = from(cx),
+          y = from(cy)
+        this.upscaler.run(renderer, film.small.texture, w / 2, h / 2, film.rebuilt, 1, [x, y, to(cx, w) - x, to(cy, h) - y])
         picture = film.rebuilt
       } else picture = film.small
     } else {
