@@ -123,10 +123,15 @@ export function architecture(pair: Pair, A: Solid[], B: Solid[]) {
   const { arc, turn, start, end, aspect } = pair
   const k = 2 * Math.tan(0.5 * arc)
   const points: number[] = []
-  const density = 206
+  // At the end of the return turn the near edge of the water sits less
+  // than a metre from the eye. Allow the full lateral pointer excursion.
+  const water = pair.b.id === '03'
+  const width = water ? 0.708 : 0.585
+  const bottom = water ? -0.758 : -0.605
   const occupied = new Set<number>()
   const add = (x: number, y: number) => {
-    if (Math.abs(y) > 0.605 || x < -0.585 || x > turn + 0.585) return
+    if (y < bottom || y > 0.605 || x < -width || x > turn + width) return
+    const density = water && y < -0.115 ? 94 : 206
     const key = Math.round(((y + 0.7) * density) / aspect) * 4096 + Math.round((x + 0.6) * density)
     if (occupied.has(key)) return
     occupied.add(key)
@@ -137,7 +142,7 @@ export function architecture(pair: Pair, A: Solid[], B: Solid[]) {
   // Extend the chart smoothly into the parts rotating out of view. Avoid
   // a cut line where the two cameras' original viewing cones intersect.
   const edge = 0.245,
-    extent = 0.359
+    extent = water ? 0.607 : 0.359
   const contract = (x: number) => (x < edge ? x : edge + extent * (1 - Math.exp((edge - x) / extent)))
   const expand = (x: number) =>
     x < edge ? x : edge - extent * Math.log(Math.max(0.001, 1 - (x - edge) / extent))
@@ -148,8 +153,8 @@ export function architecture(pair: Pair, A: Solid[], B: Solid[]) {
     seed = (1664525 * seed + 1013904223) >>> 0
     return seed / 4294967296
   }
-  for (let y = -0.6; y <= 0.6; y += 0.021 * aspect) {
-    for (let x = -0.57; x <= 0.57 + turn; x += 0.021) {
+  for (let y = bottom + 0.005; y <= 0.6; y += 0.021 * aspect) {
+    for (let x = -width + 0.015; x <= width - 0.015 + turn; x += 0.021) {
       add(x + 0.016 * random(), y + 0.016 * aspect * random())
     }
   }

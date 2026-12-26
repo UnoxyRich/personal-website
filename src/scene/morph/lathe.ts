@@ -64,7 +64,7 @@ function survey({ origin, levels, solids }: Profile) {
   }
   return points
 }
-export function pendants(a: Solid[], b: Solid[]) {
+export function pendants(a: Solid[], b: Solid[], stone = false) {
   const levelsA: number[] = [],
     levelsB: number[] = []
   const marks = [
@@ -78,6 +78,11 @@ export function pendants(a: Solid[], b: Solid[]) {
     [0.234, 0.764, 21],
     [0.755, 1.48, 1],
   ]
+  if (stone) {
+    // Foot, plinth, fire box and mossy cap in the garden's stone light.
+    const landmarks = [-1.08, -0.391, -0.155, -0.092, 0.17, 0.31, 0.525, 0.686, 0.714]
+    marks.forEach((row, i) => (row[1] = landmarks[i]))
+  }
   for (let i = 1; i < marks.length; i++) {
     const [x, y, steps] = marks[i - 1]
     for (let j = 0; j < steps; j++) {
@@ -86,7 +91,20 @@ export function pendants(a: Solid[], b: Solid[]) {
     }
   }
   const first = survey({ origin: [0, 0], levels: levelsA, solids: a })
-  const second = survey({ origin: [-1.496, -8.72], levels: levelsB, solids: b })
+  const second = survey({ origin: stone ? [0.73, -6.68] : [-1.496, -8.72], levels: levelsB, solids: b })
+  if (stone) {
+    // The suspension chain starts at one point on the cap, rather than
+    // extending the whole top ring up the length of the hanging lamp.
+    const p = b[0].position
+    let peak = 0
+    for (let i = 3; i < p.length; i += 3) if (p[i + 1] > p[peak + 1]) peak = i
+    for (let i = levelsA.findIndex((h) => h >= 0.233) * n * 3; i < second.length; i += 3) {
+      second[i] = p[peak]
+      second[i + 1] = p[peak + 1]
+      second[i + 2] = p[peak + 2]
+    }
+    return connect(second, first)
+  }
   return connect(first, second)
 }
 

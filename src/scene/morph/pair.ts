@@ -321,13 +321,15 @@ function match(left: Field, right: Field, turn: number, leaves: boolean) {
 
 export function pairMeshes(original: Pair): Transport {
   const { a, b } = original
-  const pieces = (g: Garden) => g.solids.filter((s) => lamps[g.id].includes(s.name))
+  const models = (g: Garden) => (g === a && g.id === '09' ? ['stone'] : lamps[g.id])
+  const pieces = (g: Garden) => g.solids.filter((s) => models(g).includes(s.name))
   const fa = pieces(a),
     fb = pieces(b)
-  const lights = a.id === '03' ? pendants(fa, fb) : ornaments(fa[0], fb[0])
+  const lights =
+    a.id === '03' ? pendants(fa, fb) : b.id === '03' ? pendants(fb, fa, true) : ornaments(fa[0], fb[0])
   const natural = (g: Garden) => ({ ...g, solids: g.solids.filter(({ name }) => trees.has(name)) })
   const built = (g: Garden) =>
-    g.solids.filter(({ name }) => name !== 'steam' && !trees.has(name) && !lamps[g.id].includes(name))
+    g.solids.filter(({ name }) => name !== 'steam' && !trees.has(name) && !models(g).includes(name))
   const detail: Float32Array[] = []
   let buildingsA = built(a),
     buildingsB = built(b)

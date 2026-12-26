@@ -1,6 +1,6 @@
 import { clamp, mix } from './timeline.ts'
 
-import { lastStop } from './tour.ts'
+import { lastStop, loopEnd } from './tour.ts'
 
 export const bound = (p: number) => Math.max(0, Math.min(lastStop, p))
 
@@ -49,6 +49,7 @@ export class WheelGesture {
 }
 
 export class Journey {
+  private queuedReturn = false
   private move?: { from: number; to: number; elapsed: number; duration: number }
   private grip?: { id: number; start: number; y: number; distance: number; to: number }
   position = 0
@@ -63,16 +64,36 @@ export class Journey {
   }
 
   sync(p: number) {
+    this.queuedReturn = false
     this.move = this.grip = undefined
     this.position = bound(p)
   }
 
+  replay(reduced: boolean) {
+    if (reduced) return this.sync(0)
+    if (this.move?.to === loopEnd) return
+    // A click can arrive just before the last turn settles.
+    if (this.position < lastStop) {
+      this.go(lastStop, false)
+      if (this.move) {
+        this.queuedReturn = true
+        return
+      }
+    }
+    this.glideTo(loopEnd)
+  }
+
   go(p: number, reduced: boolean) {
+    this.queuedReturn = false
     this.grip = undefined
     p = bound(p)
     if (this.move?.to === p && !reduced) return
     const d = Math.abs(p - this.position)
     if (reduced || d < 0.0005 || d > 1.005) return this.sync(p)
+    this.glideTo(p)
+  }
+  private glideTo(p: number) {
+    const d = Math.abs(p - this.position)
     const duration = 0.14 + 1.54 * Math.pow(d, 0.81)
     this.move = { from: this.position, to: p, elapsed: 0, duration }
   }
@@ -80,10 +101,16 @@ export class Journey {
   step(direction: number, reduced: boolean) {
     if (this.held) return
     if (this.move && (this.move.to - this.position) * direction > 0) return
+    if (this.move?.to === loopEnd || this.position > lastStop) {
+      if (direction < 0) this.go(lastStop, reduced)
+      else this.replay(reduced)
+      return
+    }
     this.go(destination(this.position, direction), reduced)
   }
 
   press(id: number, y: number) {
+    if (this.position > lastStop || this.move?.to === loopEnd) return
     this.grip = { id, start: this.position, y, distance: 0, to: this.destination }
   }
 
@@ -117,7 +144,12 @@ export class Journey {
     if (!this.move || this.held) return
     const move = this.move
     move.elapsed += dt
-    if (reduced || move.elapsed >= move.duration) return this.sync(move.to)
+    if (reduced || move.elapsed >= move.duration) {
+      const restart = this.queuedReturn
+      this.sync(move.to === loopEnd ? 0 : move.to)
+      if (restart) this.replay(reduced)
+      return
+    }
     this.position = mix(move.from, move.to, glide(move.elapsed / move.duration))
   }
 }

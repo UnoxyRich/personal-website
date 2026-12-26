@@ -22,6 +22,7 @@ import { Mirror, surfaceUniforms, waves } from './mirror.ts'
 import { lettering, Rail } from './opening.ts'
 import { anchors, markers } from './labels.ts'
 import { type Frame } from '../timeline.ts'
+import { openingOffset } from '../tour.ts'
 import postVertex from './glsl/post.vert?raw'
 import glowShader from './glsl/glow.frag?raw'
 import gradeShader from './glsl/post.frag?raw'
@@ -285,12 +286,13 @@ export class Theatre {
   ) {
     // The multisampled, half-float film and its depth attachment are
     // only needed near the first lamp. Free them on the garden route.
-    if (position >= 1.48 && !this.parked && !f.inspection) {
+    const drift = openingOffset(position)
+    if (drift >= 1.48 && !this.parked && !f.inspection) {
       this.parked = true
       this.film.dispose()
       this.first.dispose()
       this.second.dispose()
-    } else if ((position < 1.21 || f.inspection) && this.parked) {
+    } else if ((drift < 1.21 || f.inspection) && this.parked) {
       this.parked = false
       this.renderer.initRenderTarget(this.film)
     }
@@ -301,10 +303,10 @@ export class Theatre {
     }
     this.flight.draw(this.renderer, { position, time, pointerX: x, pointerY: y, light }, (wire, output) => {
       if (output !== false)
-        this.drawLamp(f, 1 - wire, time, mouseX + position * 0.84, mouseY, headline, output, position)
+        this.drawLamp(f, 1 - wire, time, mouseX + drift * 0.84, mouseY, headline, output, drift)
       else {
-        this.rail.place(this.lens, f, this.offset, mouseX + position * 0.84, mouseY)
-        lead(this.lens, position)
+        this.rail.place(this.lens, f, this.offset, mouseX + drift * 0.84, mouseY)
+        lead(this.lens, drift)
       }
       return pose(this.lens, 5)
     })

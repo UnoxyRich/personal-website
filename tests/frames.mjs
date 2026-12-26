@@ -79,6 +79,13 @@ try {
         for (let j = 0; j < 60; j++) await sample()
         record(String(i))
       }
+      controls.click()
+      const start = t
+      while (current() > 0.002 || document.getElementById('travel-status').textContent) {
+        if (t - start > 12000) throw Error('Camera did not complete replay')
+        await sample()
+      }
+      record(turns + ' → 0')
       return { low, renderer, data }
     })
     assert.equal(report.low, low)

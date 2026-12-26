@@ -25,7 +25,7 @@ const opening = openingGarden({
   space: unpackSpace(read('space')),
   grove: unpackSpace(read('grove')),
 })
-const gardens = [opening, ...scenes]
+const gardens = [opening, ...scenes, opening]
 
 function mesh(step: number, aspect: number) {
   const frame = (index: number) => neutralCamera(lantern.view, aspect, scenes[index - 1])
@@ -42,7 +42,7 @@ function mesh(step: number, aspect: number) {
 
 test('Each turn pairs Blender faces and leaf instances at both ends, including the portrait crop', () => {
   for (const aspect of [1.6, 390 / 844])
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < route.length; i++) {
       const { faces, branches, matched, sprouts } = mesh(i, aspect)
       assert.ok(matched > 0 && sprouts > 0, 'Missing pair ' + i + ' at ' + aspect)
       for (const data of [faces, branches]) {
@@ -102,7 +102,7 @@ test('Each turn pairs Blender faces and leaf instances at both ends, including t
             last = j
             count++
           }
-        assert.equal(count, i === 0 ? 101 * 128 : 80 * 128)
+        assert.equal(count, i === 0 || i === 8 ? 101 * 128 : 80 * 128)
       }
       if (i < 2) {
         let rails = 0,

@@ -1,5 +1,5 @@
 import type { WebGLRenderer, WebGLRenderTarget } from 'three'
-import { lastStop, route } from '../tour.ts'
+import { lastStop, loopEnd, route } from '../tour.ts'
 import { loadView, type GalleryView } from './view.ts'
 import { Crossing, Print } from './transition.ts'
 import { pose, openingGarden, neutralCamera } from './morph/garden.ts'
@@ -16,7 +16,7 @@ export type FlightFrame = {
 }
 type Opening = (wire: number, output: WebGLRenderTarget | null | false) => Pose
 type Detail = { view: GalleryView; quality: 'preview' | 'compact' | 'large'; failed?: boolean }
-const routeId = (index: number) => route[index]
+const routeId = (index: number) => route[index % loopEnd]
 
 export class Flight {
   private views = new Map<number, Detail>()
@@ -98,7 +98,7 @@ export class Flight {
       if (!this.compiled.has(view)) {
         this.compiled.add(view)
         // Match the offscreen output mode so the warmed program is
-        // the same one used in the two-camera depth pass.
+        // the same one used as the material loses its colour.
         const output = renderer.getRenderTarget()
         renderer.setRenderTarget(this.print.source)
         void renderer.compileAsync(view.group, view.camera)
@@ -119,7 +119,7 @@ export class Flight {
     for (const i of [index, index + 1, index - 1]) void this.load(i)
   }
   buffered(index: number) {
-    return index === 0 || this.views.has(index)
+    return index === 0 || index === loopEnd || this.views.has(index)
   }
   ready(from: number, to: number) {
     if (!this.buffered(to)) return false
@@ -137,7 +137,7 @@ export class Flight {
   // Hold on the last live scene on slow networks. Never show an empty canvas.
   prepare(p: number, low: boolean, hold?: number) {
     this.low = low
-    const index = Math.round(p)
+    const index = Math.min(lastStop, Math.round(p))
     if (index !== this.center) this.manage(index)
     this.lastFrame = p
     for (const [i, item] of this.views) this.resolution(item, i)
@@ -185,7 +185,8 @@ export class Flight {
     const wire = 1 - light
     const print = this.print
     const shot = (index: number, render = false) => {
-      if (index === 0) return opening(wire, render ? (p === 0 ? null : print.source) : false)
+      if (index === 0 || index === loopEnd)
+        return opening(wire, render ? (p === 0 ? null : print.source) : false)
       const view = this.views.get(index)!.view
       const drift = (p - index) * 0.72
       const distance = view.place({ aspect, x: x + drift, y, time }, wire, this.low)
@@ -197,7 +198,7 @@ export class Flight {
       return pose(view.camera, distance)
     }
     const garden = (i: number): Garden => {
-      if (!i) return this.first
+      if (!i || i === loopEnd) return this.first
       const view = this.views.get(i)!.view
       return { id: routeId(i), solids: view.shapes, leaves: view.plants }
     }
@@ -205,12 +206,12 @@ export class Flight {
       neutralCamera(
         this.gate,
         aspect,
-        i ? { id: routeId(i), frame: this.views.get(i)!.view.frame } : undefined,
+        i && i !== loopEnd ? { id: routeId(i), frame: this.views.get(i)!.view.frame } : undefined,
       )
     const crossing = this.crossing
     crossing.keep(this.center, aspect, a !== b)
     for (const i of [a, this.center - 1, this.center]) {
-      if (i < 0 || i >= lastStop || crossing.has(i) || !this.buffered(i) || !this.buffered(i + 1)) continue
+      if (i < 0 || i > lastStop || crossing.has(i) || !this.buffered(i) || !this.buffered(i + 1)) continue
       crossing.plan(i, garden(i), garden(i + 1), neutral(i), neutral(i + 1), aspect)
     }
     if (p === 0) {
@@ -233,6 +234,6 @@ export class Flight {
       renderer.setRenderTarget(print.surface)
       mesh.draw(renderer, first, last, aspect, bodyAt(q), a, time, this.low)
     } else shot(live, true)
-    print.resolve(renderer, live, trace)
+    print.resolve(renderer, live % loopEnd, trace)
   }
 }

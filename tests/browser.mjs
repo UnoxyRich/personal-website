@@ -328,6 +328,10 @@ async function desktop() {
     assert.ok((await sample(page)) > 5, 'No shader output at ' + i)
   }
   await page.locator('#advance').click()
+  await page.waitForFunction(
+    () => document.querySelector('#field').hidden && document.querySelector('#opening').style.opacity === '0',
+  )
+  assert.ok((await sample(page)) < 1, 'Replay must pass through the unpainted stone-to-bronze geometry')
   await chapter(page, 0)
   assert.ok((await sample(page)) > 15, 'The opening film must be restored after the last scene')
   await page.keyboard.press('End')

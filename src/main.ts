@@ -1,6 +1,6 @@
 import { finishAt, mix, ramp, openingFrame } from './timeline.ts'
 import { poses, rest } from './parts.ts'
-import { lastStop, nameOf, notes, route } from './tour.ts'
+import { chapterAt, openingOffset, lastStop, nameOf, notes, route } from './tour.ts'
 import { bound, Journey, WheelGesture } from './chapters.ts'
 import { loadGeometry, loadSource } from './scene/geometry.ts'
 import { setupAudit } from './audit.ts'
@@ -67,7 +67,7 @@ const readPosition = () => {
 
 function syncScroll() {
   current = target = path.position
-  const pixel = Math.round(length * target)
+  const pixel = Math.round(length * bound(target))
   if (Math.abs(scrollY - pixel) > 0.5) {
     sent = pixel
     scrollTo({ top: pixel, behavior: 'instant' })
@@ -89,7 +89,7 @@ function study(open: boolean) {
   if (showingSource) void toggleSource(false)
   updatePlayback()
   if (open) {
-    path.sync(Math.round(current))
+    path.sync(chapterAt(current))
     syncScroll()
   }
   wake()
@@ -253,7 +253,8 @@ function resize() {
   // changes made by mobile browser chrome during a native scroll gesture.
   // Preserve an explicit navigation that arrived before this resize event.
   const stillAtOldOffset = Math.abs(scrollY - Math.min(before * target, length * lastStop)) < 2
-  if (stillAtOldOffset && Math.abs(length / before - 1) > 0.065) scrollTo(0, Math.round(length * target))
+  if (stillAtOldOffset && Math.abs(length / before - 1) > 0.065)
+    scrollTo(0, Math.round(length * bound(target)))
   target = readPosition()
   if (!scenes.open && !workflow.open)
     engine?.resize(stage.clientWidth, stage.clientHeight, queries.portrait.matches)
@@ -326,7 +327,7 @@ function setup() {
   current = target = 0
   inspecting = ['#assembly', '#topology', '#scale', '#precision'].includes(location.hash)
   path.sync(current)
-  scrollTo(0, Math.round(length * target))
+  scrollTo(0, Math.round(length * bound(target)))
   controls()
   $('#study-open').addEventListener('click', () => {
     workflow.close()
@@ -421,14 +422,19 @@ function setup() {
   })
   advance.addEventListener('click', () => {
     if (inspecting) study(false)
-    else if (activeStop === lastStop) go(0)
-    else step(1)
+    else if (activeStop === lastStop) {
+      engine?.flight.retry()
+      path.replay(reduced)
+      syncScroll()
+      wake()
+    } else step(1)
   })
   display.addEventListener('click', () => lockFinish(light > 0.5 ? 0 : 1))
   addEventListener(
     'scroll',
     () => {
       if (suspended || overlay()) return
+      if (current > lastStop && Math.abs(scrollY - length * lastStop) <= 1) return
       if (sent >= 0 && Math.abs(scrollY - sent) <= 1) {
         sent = -1
         return
@@ -486,8 +492,8 @@ function render(now: number) {
   }
   const p = engine.flight.prepare(current, engine.budget.low, hold)
   const frame = openingFrame(inspecting)
-  if (!inspecting) frame.copy[0] = 1 - ramp(0.007, 0.171, p)
-  const stop = Math.round(p)
+  if (!inspecting) frame.copy[0] = 1 - ramp(0.007, 0.171, Math.abs(openingOffset(p)))
+  const stop = chapterAt(p)
   if (activeStop !== stop) {
     activeStop = stop
     body.classList.toggle('inspecting', inspecting)
@@ -512,7 +518,7 @@ function render(now: number) {
       field.dataset.scene = id
     }
   }
-  const shift = p - stop
+  const shift = p - Math.round(p)
   const cueAlpha = inspecting || reduced ? 1 : 1 - ramp(0.07, 0.31, Math.abs(shift))
   cue.style.opacity = String(cueAlpha)
   if (!field.hidden && route[stop] === '02' && field.dataset.budget !== String(engine.budget.low)) {
@@ -520,7 +526,7 @@ function render(now: number) {
     updateTotals(stop)
   }
   if (!field.hidden) {
-    const reveal = 1 - ramp(0.005, 0.211, Math.abs(p - stop))
+    const reveal = 1 - ramp(0.005, 0.211, Math.abs(shift))
     noteArea.style.translate = reduced ? '' : Math.sign(-shift) * 36 * (1 - reveal) + 'px 0'
     field.style.opacity = String(reveal)
     field.inert = reveal < 0.25
@@ -560,7 +566,7 @@ function render(now: number) {
     if (passage.style.opacity === String(opacity)) return
     passage.inert = opacity < 0.3
     passage.style.opacity = String(opacity)
-    const dx = reduced || inspecting ? 0 : -36 * (1 - opacity)
+    const dx = reduced || inspecting ? 0 : (p > lastStop ? 36 : -36) * (1 - opacity)
     passage.style.transform = 'translate3d(' + dx + 'px,-50%,0)'
   })
   if (!reduced) time += delta

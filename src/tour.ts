@@ -2,6 +2,10 @@
 // Blender cameras and are also the shortcuts in the collection.
 export const route = ['03', '07', '05', '06', '01', '04', '02', '08', '09']
 export const lastStop = route.length - 1
+// The return button has a last turn, with no extra scroll distance.
+export const loopEnd = route.length
+export const chapterAt = (p: number) => Math.round(p) % loopEnd
+export const openingOffset = (p: number) => (p > lastStop ? p - loopEnd : p)
 export const sceneNames = [
   'A paper lamp',
   'Lanterns in the maple',
